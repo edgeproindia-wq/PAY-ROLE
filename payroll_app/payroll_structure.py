@@ -21,6 +21,7 @@ STRUCTURE = """
   Branch Master|
   Department & Cost Centre|
   Payroll Calendar|pay_cycles
+  Statutory Rates (PF and ESI limits)|statutory_rules
   Payroll Frequency|
   Working Days Configuration|
   Salary Calculation Method|

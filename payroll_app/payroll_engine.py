@@ -116,9 +116,16 @@ def monthly_tds(annual_gross, tax_year=CURRENT_TAX_YEAR):
 PF_WAGE_CEILINGS = [(datetime.date(1900, 1, 1), Decimal('15000')), (datetime.date(2026, 9, 17), Decimal('25000'))]
 
 
+def _pf_table():
+    """The built-in ceilings above plus any row saved in Settings > Statutory Rates."""
+    from .statutory_rules import table_for
+    return table_for('PF_CEILING', PF_WAGE_CEILINGS)
+
+
 def pf_ceiling_on(day):
-    ceiling = PF_WAGE_CEILINGS[0][1]
-    for first_day, value in PF_WAGE_CEILINGS:
+    table = _pf_table()
+    ceiling = table[0][1]
+    for first_day, value in table:
         if day >= first_day:
             ceiling = value
     return ceiling
@@ -128,7 +135,7 @@ def pf_wage_for_month(basic, start, end):
     """PF wages for a FULL month (start..end): the basic, capped at the ceiling in force on each day of the month."""
     basic = Decimal(basic)
     days = (end - start).days + 1
-    cuts = [d for d, _ in PF_WAGE_CEILINGS if start < d <= end]
+    cuts = [d for d, _ in _pf_table() if start < d <= end]
     bounds = [start] + cuts + [end + datetime.timedelta(days=1)]
     total = Decimal('0')
     for i in range(len(bounds) - 1):
@@ -204,7 +211,8 @@ def calculate_line(run, employee, period):
     reimb_qs.update(paid_in_run=run)
 
     pf = q(pf_wages * pf_rate)
-    esi = q(earned_gross * esi_rate) if gross <= ESI_GROSS_LIMIT else Decimal('0.00')
+    from .statutory_rules import esi_limit_on
+    esi = q(earned_gross * esi_rate) if gross <= esi_limit_on(period[1] if period else datetime.date.today()) else Decimal('0.00')
     tax_year = tax_year_for_period(period)
     tds = monthly_tds(gross * 12, tax_year)
     # Optional deductions: all 0 unless HR configured PT slabs, loans or insurance.

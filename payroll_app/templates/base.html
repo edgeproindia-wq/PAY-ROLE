@@ -314,6 +314,7 @@
         <div class="sb-sub">
           {% url 'settings' as u_s2_1 %}{% if u_s2_1 %}<a href="{{ u_s2_1 }}"><span class="tx">Company Master</span></a>{% endif %}
           {% url 'pay_cycles' as u_s2_2 %}{% if u_s2_2 %}<a href="{{ u_s2_2 }}"><span class="tx">Payroll Calendar</span></a>{% endif %}
+          {% url 'statutory_rules' as u_sr1 %}{% if u_sr1 %}<a href="{{ u_sr1 }}"><span class="tx">Statutory Rates</span></a>{% endif %}
         </div>
       </div>
       <div class="sb-group" data-group="employee-payroll-master">

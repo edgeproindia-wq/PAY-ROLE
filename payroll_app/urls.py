@@ -255,3 +255,6 @@ urlpatterns += _monitor.urlpatterns
 # ---- Assign Shifts and Daily Working Hours ----
 from . import shift_pages as _shift_pages  # noqa: E402
 urlpatterns += _shift_pages.urlpatterns
+
+from . import statutory_rules as _sr  # noqa: E402
+urlpatterns += _sr.urlpatterns

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Statutory Rates{% endblock %}
+{% block content %}{% include "features/_ui.html" %}
+<div class="fx">
+  <div class="fx-card"><h1>Statutory Rates</h1><div class="muted">PF wage ceiling and ESI gross limit, each from the day it starts. Payroll uses the limit in force for the month being processed, so past months keep their old limit. Built-in values are already correct today; add a row only when the law changes.</div></div>
+  <div class="fx-card">
+    <form method="post" class="fx-filters">{% csrf_token %}<input type="hidden" name="act" value="add">
+      <label>Limit <select name="kind">{% for k, l in kinds %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+      <label>Starts from <input type="date" name="effective_from" required></label>
+      <label>New amount (Rs) <input name="value" inputmode="decimal" required></label>
+      <label>Note (optional) <input name="note" maxlength="200" placeholder="Notification number"></label>
+      <button class="fx-btn" type="submit">Save</button>
+    </form>
+  </div>
+  {% for s in sections %}
+  <div class="fx-card fx-table"><h3>{{ s.label }}</h3>
+    <table><tr><th>Starts from</th><th>Limit (Rs)</th><th>Source</th><th></th></tr>
+      {% for r in s.rows %}<tr><td>{% if forloop.first %}Before and until the next row{% else %}{{ r.day|date:"d M Y" }}{% endif %}</td><td>{{ r.value }}</td><td>{{ r.source }}{% if r.row.note %} - {{ r.row.note }}{% endif %}</td>
+        <td>{% if r.row %}<form method="post">{% csrf_token %}<input type="hidden" name="act" value="delete"><input type="hidden" name="pk" value="{{ r.row.pk }}"><button class="fx-btn danger" type="submit">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+    </table></div>
+  {% endfor %}
+</div>{% endblock %}

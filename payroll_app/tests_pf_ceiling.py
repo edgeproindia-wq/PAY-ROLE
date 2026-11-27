@@ -14,7 +14,7 @@ from .tests import make_company, make_employee, make_user
 DATE = datetime.date
 
 
-class CeilingTests(SimpleTestCase):
+class CeilingTests(TestCase):
     def test_the_ceiling_changes_on_17_september_2026(self):
         self.assertEqual(pf_ceiling_on(DATE(2025, 1, 1)), D('15000'))
         self.assertEqual(pf_ceiling_on(DATE(2026, 9, 16)), D('15000'))
