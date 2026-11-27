@@ -163,15 +163,40 @@ class Loan(models.Model):
         ordering = ['-start_date']
         constraints = [models.UniqueConstraint(fields=['company', 'reference_no'], name='unique_loan_ref_per_company')]
 
+    def manual_paid(self):
+        """Amount recorded by hand: repaid before the loan was entered here, or paid back outside payroll."""
+        return self.manual_payments.aggregate(s=models.Sum('amount'))['s'] or 0
+
     def recovered(self, exclude_run=None):
         qs = self.repayments.all()
         if exclude_run is not None:
             qs = qs.exclude(line__payroll_run=exclude_run)
-        return qs.aggregate(s=models.Sum('amount'))['s'] or 0
+        return (qs.aggregate(s=models.Sum('amount'))['s'] or 0) + self.manual_paid()
 
     @property
     def balance(self):
         return max(self.loan_amount - self.recovered(), 0)
+
+    @property
+    def repaid(self):
+        return min(self.recovered(), self.loan_amount)
+
+
+class LoanPayment(models.Model):
+    """An amount of a loan paid back by hand (not through payroll): money already repaid when the loan was
+    entered here, or a part/full repayment made later. It reduces the balance exactly like an EMI does."""
+    loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name='manual_payments')
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    paid_on = models.DateField()
+    note = models.CharField(max_length=120, blank=True)
+    created_by = models.ForeignKey('payroll_app.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = 'payroll_app'
+        ordering = ['-paid_on', '-id']
+
+
 
 
 class LoanRepayment(models.Model):

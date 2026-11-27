@@ -743,7 +743,7 @@ class BankPayment(VersionedModel):
 # Phase-3 models live in their own modules; importing them here registers them with the app.
 from .models_documents import EmployeeDocument  # noqa: E402,F401
 from .models_features import (Announcement, DemoRequestActivity, Grievance, GrievanceUpdate,  # noqa: E402,F401
-                              InsurancePolicy, Loan, LoanRepayment, ProfessionalTaxSlab)
+                              InsurancePolicy, Loan, LoanPayment, LoanRepayment, ProfessionalTaxSlab)
 from .models_phase4 import PayComponent, Shift, ShiftAssignment  # noqa: E402,F401
 from .models_phase5 import AnnouncementRead  # noqa: E402,F401
 

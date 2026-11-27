@@ -226,6 +226,10 @@ def announcements(request):
 
 # ================================================================ loans / insurance / PT (HR)
 class LoanForm(forms.ModelForm):
+    balance_now = forms.DecimalField(
+        required=False, min_value=0, max_digits=12, decimal_places=2, label='Balance amount now',
+        help_text='Only if part of this loan is already repaid: enter what is still to be recovered. Leave empty for a new loan.')
+
     class Meta:
         model = Loan
         fields = ['employee', 'reference_no', 'loan_amount', 'interest_rate', 'tenure_months', 'emi_amount', 'start_date', 'notes']
@@ -239,6 +243,12 @@ class LoanForm(forms.ModelForm):
 
     def clean(self):
         c = super().clean()
+        bal, amt = c.get('balance_now'), c.get('loan_amount')
+        if bal is not None and amt:
+            if bal > amt:
+                self.add_error('balance_now', 'The balance cannot be more than the loan amount.')
+            elif bal == 0:
+                self.add_error('balance_now', 'A balance of 0 means the loan is fully repaid, so there is nothing to add.')
         if c.get('emi_amount') and c.get('loan_amount') and c['emi_amount'] > c['loan_amount']:
             self.add_error('emi_amount', 'EMI cannot be more than the loan amount.')
         if c.get('reference_no') and Loan.objects.filter(company=self.company, reference_no=c['reference_no']).exists():
@@ -275,10 +285,39 @@ def hr_loans(request):
         loan.save(update_fields=['status'])
         messages.success(request, f'Loan {loan.reference_no} closed.')
         return redirect('hr_loans')
+    if request.method == 'POST' and request.POST.get('repay'):
+        from decimal import Decimal, InvalidOperation
+        from .models_features import LoanPayment
+        loan = get_object_or_404(Loan, pk=request.POST['repay'], company=company, status='ACTIVE')
+        try:
+            paid = Decimal(request.POST.get('repay_amount', '').strip())
+        except InvalidOperation:
+            paid = Decimal('0')
+        paid = paid.quantize(Decimal('0.01'))
+        if paid <= 0:
+            messages.error(request, 'Enter the amount repaid (more than 0).')
+        elif paid > loan.balance:
+            messages.error(request, f'Repayment is more than the balance (\u20b9{loan.balance}). Loan {loan.reference_no} was not changed.')
+        else:
+            LoanPayment.objects.create(loan=loan, amount=paid, paid_on=timezone.localdate(), note=request.POST.get('repay_note', '')[:120],
+                                       created_by=request.user)
+            log_action(request, 'UPDATE', loan, details=f'Loan {loan.reference_no}: repayment {paid} recorded')
+            if loan.balance <= 0:
+                loan.status = 'CLOSED'
+                loan.save(update_fields=['status'])
+                messages.success(request, f'Repayment of \u20b9{paid} recorded. Loan {loan.reference_no} is fully repaid and closed.')
+            else:
+                messages.success(request, f'Repayment of \u20b9{paid} recorded. Balance is now \u20b9{loan.balance}.')
+        return redirect('hr_loans')
     if request.method == 'POST' and form.is_valid():
+        from .models_features import LoanPayment
         loan = form.save(commit=False)
         loan.company = company
         loan.save()
+        bal = form.cleaned_data.get('balance_now')
+        if bal is not None and bal < loan.loan_amount:
+            LoanPayment.objects.create(loan=loan, amount=loan.loan_amount - bal, paid_on=timezone.localdate(),
+                                       note='Already repaid before this loan was entered', created_by=request.user)
         log_action(request, 'CREATE', loan, details=f'Loan {loan.reference_no} added')
         if loan.employee.user_id:
             _notify([loan.employee.user], f'Loan {loan.reference_no} added: EMI {loan.emi_amount} from {loan.start_date:%b %Y}', '/me/')

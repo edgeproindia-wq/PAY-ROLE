@@ -57,8 +57,8 @@
 })();
 </script>
 </form></div>
-  <div class="fx-card fx-table">{% if items %}<table><tr><th>Reference</th><th>Employee</th><th>Amount</th><th>EMI</th><th>Tenure</th><th>Start</th><th>Balance</th><th>Status</th><th></th></tr>
-    {% for l in items %}<tr><td>{{ l.reference_no }}</td><td>{{ l.employee }}</td><td>&#8377;{{ l.loan_amount }}</td><td>&#8377;{{ l.emi_amount }}</td><td>{{ l.tenure_months }} m</td><td>{{ l.start_date|date:"M Y" }}</td><td>&#8377;{{ l.balance }}</td><td><span class="fx-tag {{ l.status }}">{{ l.get_status_display }}</span></td>
-      <td>{% if l.status == 'ACTIVE' %}<form method="post">{% csrf_token %}<button class="fx-btn danger" name="close" value="{{ l.pk }}">Close</button></form>{% endif %}</td></tr>{% endfor %}</table>
+  <div class="fx-card fx-table">{% if items %}<table><tr><th>Reference</th><th>Employee</th><th>Amount</th><th>EMI</th><th>Tenure</th><th>Start</th><th>Repaid</th><th>Balance</th><th>Status</th><th></th></tr>
+    {% for l in items %}<tr><td>{{ l.reference_no }}</td><td>{{ l.employee }}</td><td>&#8377;{{ l.loan_amount }}</td><td>&#8377;{{ l.emi_amount }}</td><td>{{ l.tenure_months }} m</td><td>{{ l.start_date|date:"M Y" }}</td><td>&#8377;{{ l.repaid }}</td><td>&#8377;{{ l.balance }}</td><td><span class="fx-tag {{ l.status }}">{{ l.get_status_display }}</span></td>
+      <td>{% if l.status == 'ACTIVE' %}<form method="post" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">{% csrf_token %}<input type="number" name="repay_amount" step="0.01" min="0.01" max="{{ l.balance }}" placeholder="Amount repaid" style="width:130px;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"><button class="fx-btn" name="repay" value="{{ l.pk }}">Record repayment</button><button class="fx-btn danger" name="close" value="{{ l.pk }}" formnovalidate>Close</button></form>{% endif %}</td></tr>{% endfor %}</table>
   {% else %}<p class="muted">No loans.</p>{% endif %}</div>
 </div>{% endblock %}
