@@ -43,6 +43,8 @@ class Company(models.Model):
     rejection_reason = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     approved_at = models.DateTimeField(null=True, blank=True)
+    # Auto-generated at approval (e.g. CMP0007); usable as a login ID for the owner.
+    company_code = models.CharField(max_length=20, blank=True, default='', db_index=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -68,6 +70,7 @@ class User(AbstractUser):
         ('ADMIN', 'Admin'),
         ('COMPANY_OWNER', 'Company Owner'),
         ('EMPLOYEE', 'Employee'),
+        ('PAYROLL_ADMIN', 'Payroll Admin'),
     ]
 
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='EMPLOYEE')
@@ -78,6 +81,9 @@ class User(AbstractUser):
     # migration; self-registration explicitly sets it to False until the OTP
     # is confirmed.
     email_verified = models.BooleanField(default=True)
+    # True while the account still uses a system-generated / reset password;
+    # the user is sent to the change-password page until they set their own.
+    must_change_password = models.BooleanField(default=False)
 
     class Meta:
         pass
@@ -743,7 +749,7 @@ class BankPayment(VersionedModel):
 # Phase-3 models live in their own modules; importing them here registers them with the app.
 from .models_documents import EmployeeDocument  # noqa: E402,F401
 from .models_features import (Announcement, DemoRequestActivity, Grievance, GrievanceUpdate,  # noqa: E402,F401
-                              InsurancePolicy, Loan, LoanPayment, LoanRepayment, ProfessionalTaxSlab)
+                              InsurancePolicy, Loan, LoanRepayment, ProfessionalTaxSlab)
 from .models_phase4 import PayComponent, Shift, ShiftAssignment  # noqa: E402,F401
 from .models_phase5 import AnnouncementRead  # noqa: E402,F401
 
@@ -756,5 +762,3 @@ from .bank_batch_models import BankBatch, BankBatchItem  # noqa: E402,F401
 from .accounting_models import AccountingSettings, JournalEntry, JournalLine, JournalPaymentLink, LedgerMapping  # noqa: E402,F401
 from .biometric_models import BiometricDevice, BiometricIdMap, BiometricPunch  # noqa: E402,F401
 from .biometric_pairing_models import BiometricPairing  # noqa: E402,F401
-
-from . import statutory_rule_models  # noqa: E402,F401

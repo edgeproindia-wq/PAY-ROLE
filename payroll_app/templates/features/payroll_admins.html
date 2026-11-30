@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Payroll Admins{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Payroll Admin logins</h1>
+<p class="page-subtitle">Payroll Admins can open salary, payroll runs, payslips and statutory reports only &mdash; not employee records, attendance or leave.</p></div></div>
+<div class="card"><div class="card-body">
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="create">
+  <input class="form-control" name="name" placeholder="Full name" required style="display:inline-block;max-width:220px">
+  <input class="form-control" type="email" name="email" placeholder="Email" required style="display:inline-block;max-width:260px">
+  <button class="btn btn-primary" type="submit">Create login</button></form>
+</div></div>
+<div class="card"><div class="table-wrap"><table>
+<thead><tr><th>Login ID</th><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for a in admins %}<tr><td><code>{{ a.username }}</code></td><td>{{ a.get_full_name }}</td><td>{{ a.email }}</td>
+<td>{% if a.is_active %}Active{% else %}Disabled{% endif %}{% if a.must_change_password %} (password not yet changed){% endif %}</td>
+<td><form method="post" style="display:flex;gap:4px">{% csrf_token %}<input type="hidden" name="user" value="{{ a.pk }}">
+<button class="btn btn-outline btn-sm" name="action" value="reset">Reset password</button>
+<button class="btn btn-outline btn-sm" name="action" value="toggle">{% if a.is_active %}Disable{% else %}Enable{% endif %}</button></form></td></tr>
+{% empty %}<tr><td colspan="5">No Payroll Admin logins yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

@@ -3,7 +3,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Employee
+from .models import Employee, User
 from .tests_audit import PWD, company, employee, user
 
 
@@ -32,6 +32,7 @@ class EmployeeLoginsTests(TestCase):
         self.bulk()
         self.assertEqual(Employee.objects.filter(company=self.c1, user__isnull=False).count(), 2)
         self.assertIsNone(Employee.objects.get(pk=self.b1.pk).user)
+        User.objects.filter(company=self.c1, role='EMPLOYEE').update(must_change_password=False)  # first-login change done
         uid = self.sign_in('EPRO0119', 'EPRO@2026')
         self.assertEqual(str(uid), str(Employee.objects.get(pk=self.e1.pk).user_id))
         self.assertRedirects(self.client.get(reverse('post_login_redirect')), reverse('employee_home'),

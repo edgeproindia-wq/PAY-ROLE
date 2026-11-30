@@ -61,7 +61,8 @@ def hr_employee_logins(request):
                 username = f"{base}-{n}"
             taken.add(username.lower())
             users.append(User(username=User.normalize_username(username), password=shared_hash, role='EMPLOYEE', company=company,
-                              email=e.email or '', first_name=e.first_name, last_name=e.last_name))
+                              email=e.email or '', first_name=e.first_name, last_name=e.last_name,
+                                              must_change_password=True))
         with transaction.atomic():
             User.objects.bulk_create(users)
             for e, u in zip(pending_people, users):
@@ -71,6 +72,22 @@ def hr_employee_logins(request):
         log_action(request, 'CREATE', company, details=f'Bulk employee logins created: {created}')
         messages.success(request, f'{created} employee login(s) created. Employees sign in with their Employee ID.')
         return redirect('hr_employee_logins')
+    if action == 'auto':                                         # random default password, shown once + emailed
+        from . import credentials as _cr
+        e = Employee.objects.filter(company=company, employee_code__iexact=(request.POST.get('employee_code') or '').strip()).select_related('user').first()
+        if e is None:
+            messages.error(request, 'No employee with this ID in your company.')
+            return redirect('hr_employee_logins')
+        if e.user is None:
+            u, pw = _cr.create_employee_login(e)
+        else:
+            u, pw = e.user, _cr.set_default_password(e.user)
+            if not u.is_active:
+                u.is_active = True
+                u.save(update_fields=['is_active'])
+        log_action(request, 'UPDATE', e, details='Employee default password generated')
+        _cr.stash(request, [_cr.entry(request, u, e.employee_code, pw, 'Employee', extra=f'Company: {company.name}')])
+        return redirect('issued_credentials')
     if action == 'reset' and reset.is_valid():
         code = reset.cleaned_data['employee_code'].strip()
         e = Employee.objects.filter(company=company, employee_code__iexact=code).select_related('user').first()
@@ -87,6 +104,7 @@ def hr_employee_logins(request):
                 u = e.user
                 u.set_password(reset.cleaned_data['password1'])
                 u.is_active = True
+                u.must_change_password = True
                 if hasattr(u, 'email_verified'):
                     u.email_verified = True
                 u.save()

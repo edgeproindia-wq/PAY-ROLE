@@ -39,7 +39,10 @@ def role_required(*allowed_roles):
                 return redirect('login')
             if user.role == 'EMPLOYEE' and not hasattr(user, 'employee_profile'):
                 raise PermissionDenied("Your login is not linked to an employee record. Contact your HR admin.")
-            if getattr(user, 'role', None) in allowed_roles:
+            # Payroll Admin = company staff limited to payroll pages (enforced by
+            # ForcePasswordChangeMiddleware's allow-list); decorators treat it as owner-level.
+            role = 'COMPANY_OWNER' if user.role == 'PAYROLL_ADMIN' else getattr(user, 'role', None)
+            if role in allowed_roles:
                 return view_func(request, *args, **kwargs)
             raise PermissionDenied("You do not have permission to access this page.")
         return _wrapped
@@ -85,7 +88,7 @@ def scope_employees(request, queryset):
     user = request.user
     if effective_role(user) == 'ADMIN':
         return queryset.none()  # platform admin never reads company payroll data
-    if user.role == 'COMPANY_OWNER':
+    if user.role in ('COMPANY_OWNER', 'PAYROLL_ADMIN'):
         return queryset.filter(company=user.company)
     if user.role == 'EMPLOYEE':
         return queryset.filter(user=user)
@@ -98,7 +101,7 @@ def scope_by_employee_fk(request, queryset, employee_field='employee'):
     user = request.user
     if effective_role(user) == 'ADMIN':
         return queryset.none()  # platform admin never reads company payroll data
-    if user.role == 'COMPANY_OWNER':
+    if user.role in ('COMPANY_OWNER', 'PAYROLL_ADMIN'):
         return queryset.filter(**{f'{employee_field}__company': user.company})
     if user.role == 'EMPLOYEE':
         return queryset.filter(**{employee_field: getattr(user, 'employee_profile', None)})
@@ -117,7 +120,7 @@ def get_object_scoped(request, model, employee_field='employee', **lookup):
         target = getattr(target, part, None)
         if target is None:
             break
-    if user.role == 'COMPANY_OWNER':
+    if user.role in ('COMPANY_OWNER', 'PAYROLL_ADMIN'):
         emp = obj if employee_field == '' else getattr(obj, employee_field.split('__')[0], obj)
         company = getattr(emp, 'company', None) if hasattr(emp, 'company') else None
         if company is None and hasattr(obj, 'company'):

@@ -48,5 +48,6 @@ class RegistrationWithoutEmailVerificationTests(TestCase):
         self.client.force_login(admin)
         self.client.post(reverse('admin_company_decide', args=[owner.company.pk]), {'decision': 'APPROVED'})
         self.client.post(reverse('logout'))
+        owner.refresh_from_db(); owner.set_password(PWD); owner.must_change_password = False; owner.save()
         resp = self.client.post(reverse('login'), {'username': 'plainowner', 'password': PWD})
         self.assertRedirects(resp, reverse('post_login_redirect'), fetch_redirect_response=False)

@@ -12,6 +12,11 @@
     <p class="muted" style="margin-top:10px">Employee IDs: {% for e in pending %}{{ e.employee_code }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
     {% else %}<p class="muted">Every employee already has a login.</p>{% endif %}
   </div>
+  <div class="fx-card"><h2>Generate a default password (recommended)</h2>
+    <div class="muted">Creates the login if missing, or resets it, with a random password shown once and emailed to the employee. They must change it at first sign-in.</div>
+    <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="auto">
+      <input class="form-control" name="employee_code" placeholder="Employee ID" required style="max-width:240px;display:inline-block">
+      <button class="fx-btn" type="submit">Generate</button></form></div>
   <div class="fx-card"><h2>2. Reset (or create) one employee's login</h2>
     <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="reset">
       {% with form=reset %}{% include "features/_form.html" %}{{ form.non_field_errors }}{% endwith %}

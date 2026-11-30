@@ -481,6 +481,14 @@ def admin_company_decide(request, pk):
         company.rejection_reason = ''
         company.save()
         owners.update(is_active=True, email_verified=True)
+        from . import credentials as _cr
+        company_code = _cr.ensure_company_code(company)
+        issued = []
+        for owner in owners:
+            pw = _cr.set_default_password(owner)
+            issued.append(_cr.entry(request, owner, company_code, pw, 'Company Admin',
+                                    extra=f'Company: {company.name}. User ID: {owner.username} (also works).'))
+        _cr.stash(request, issued)
         log_action(request, 'APPROVE', company,
                    details='Company registration approved' + (' (email unverified - admin override)' if unverified else ''))
         login_link = request.build_absolute_uri(reverse('login'))
@@ -498,7 +506,7 @@ def admin_company_decide(request, pk):
             if not ok:
                 logger.warning('Approval email to user #%s failed: %s', owner.pk, err)
                 email_failed.append(to_addr or owner.username)
-        messages.success(request, f"{company.name} approved. The owner's account is now active.")
+        messages.success(request, f"{company.name} approved. Company ID {company_code} and a default password were generated.")
         if email_failed:
             messages.warning(request, 'The approval email could not be sent to: ' + ', '.join(email_failed)
                              + '. The account IS active - please tell them they can sign in now.')
@@ -530,6 +538,14 @@ def admin_company_decide(request, pk):
         company.save(update_fields=['status'])
         log_action(request, 'UPDATE', company, details='Company suspended (all its users blocked from login)')
         messages.success(request, f"{company.name} suspended. Its users can no longer sign in; no data was deleted.")
+    elif decision == 'RESET_PASSWORD' and company.status == 'APPROVED':
+        from . import credentials as _cr
+        code = _cr.ensure_company_code(company)
+        issued = [_cr.entry(request, o, code, _cr.set_default_password(o), 'Company Admin',
+                            extra=f'Company: {company.name}. User ID: {o.username} (also works).') for o in owners]
+        _cr.stash(request, issued)
+        log_action(request, 'UPDATE', company, details='Company admin password reset by platform admin')
+        return redirect('issued_credentials')
     elif decision == 'REACTIVATE' and company.status == 'SUSPENDED':
         company.status = 'APPROVED'
         company.save(update_fields=['status'])
@@ -537,6 +553,8 @@ def admin_company_decide(request, pk):
         messages.success(request, f"{company.name} reactivated.")
     else:
         messages.error(request, 'That action is not allowed for the current status.')
+    if decision == 'APPROVED' and request.session.get('issued_credentials'):
+        return redirect('issued_credentials')
     return redirect(next_url)
 
 
@@ -784,7 +802,7 @@ def dashboard(request):
         'recent_leaves': leaves.order_by('-id')[:5],
         'recent_reimbursements': reimbursements.order_by('-id')[:5],
     }
-    if request.user.role == 'COMPANY_OWNER':
+    if request.user.role in ('COMPANY_OWNER', 'PAYROLL_ADMIN'):
         from .dashboard_extras import owner_extras
         context.update(owner_extras(request, employees, today, runs, context))       # the extra panels; a failing panel is logged and skipped
     return render(request, 'Dashboard.html', context)
@@ -834,6 +852,12 @@ def employee_master(request):
             employee.save()
             log_action(request, 'CREATE', employee, details='Employee created')
             messages.success(request, f"Employee {employee.full_name} ({employee.employee_code}) added.")
+            from . import credentials as _cr
+            login_user, login_pw = _cr.create_employee_login(employee)
+            if login_user:
+                _cr.stash(request, [_cr.entry(request, login_user, employee.employee_code, login_pw, 'Employee',
+                                              extra=f'Company: {employee.company.name}')])
+                return redirect('issued_credentials')
             return redirect('employee_master')
         messages.error(request, 'Please correct the highlighted fields.')
     else:
@@ -1315,7 +1339,7 @@ def scope_runs(request, queryset=None):
     user = request.user
     if user.is_superuser or user.role == 'ADMIN':
         return qs.none()            # the platform admin never reads company payroll data
-    if user.role == 'COMPANY_OWNER':
+    if user.role in ('COMPANY_OWNER', 'PAYROLL_ADMIN'):
         return qs.filter(company=user.company)
     return qs.none()
 
@@ -1576,7 +1600,7 @@ def _scope_payments(request):
     user = request.user
     if user.is_superuser or user.role == 'ADMIN':
         return qs.none()            # the platform admin never reads company payroll data
-    if user.role == 'COMPANY_OWNER':
+    if user.role in ('COMPANY_OWNER', 'PAYROLL_ADMIN'):
         return qs.filter(company=user.company)
     return qs.none()
 

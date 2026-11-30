@@ -24,7 +24,12 @@ def find_login_users(ident):
         return users
     from .models import Employee
     emps = list(Employee.objects.filter(employee_code__iexact=ident, user__isnull=False).select_related('user')[:2])
-    return [e.user for e in emps]
+    if emps:
+        return [e.user for e in emps]
+    # Company ID (e.g. CMP0007): signs in the company's single owner account
+    from .models import Company
+    owners = list(UserModel._default_manager.filter(role='COMPANY_OWNER', company__company_code__iexact=ident)[:2])
+    return owners
 
 
 class EmailOrUsernameBackend(ModelBackend):

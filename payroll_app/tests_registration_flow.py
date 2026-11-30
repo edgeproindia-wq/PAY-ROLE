@@ -85,6 +85,8 @@ class RegistrationApprovalFlowTests(TestCase):
         self.assertEqual(len(approval), 1)
         self.assertEqual(approval[0].to, ['ravi@newtraders.example'])
 
+        # approval issues a generated default password; simulate the owner having changed it to their own
+        owner.set_password(NEW_PW); owner.must_change_password = False; owner.save()
         # 5. now the registrant can sign in
         after = self.client_class()
         self._login(after, 'ravinew', NEW_PW)

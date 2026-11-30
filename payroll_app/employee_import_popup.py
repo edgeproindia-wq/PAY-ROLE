@@ -43,7 +43,8 @@ def create_employees(company, good_rows, create_logins, password):
                     username = f'{base}-{n}'
                 taken.add(username.lower())
                 users.append(User(username=User.normalize_username(username), password=shared_hash, role='EMPLOYEE', company=company,
-                                  email=e.email, first_name=e.first_name, last_name=e.last_name))
+                                  email=e.email, first_name=e.first_name, last_name=e.last_name,
+                                              must_change_password=True))
             User.objects.bulk_create(users)
             for e, u in zip(people, users):
                 e.user = u

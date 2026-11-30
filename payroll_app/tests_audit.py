@@ -94,6 +94,8 @@ class RegistrationOtpApprovalLoginTests(TestCase):
         self.client.force_login(admin)
         self.client.post(reverse('admin_company_decide', args=[owner.company.pk]), {'decision': 'APPROVED'})
         self.client.post(reverse('logout'))
+        # approval now issues a generated default password; simulate the owner having set their own
+        owner.refresh_from_db(); owner.set_password(PWD); owner.must_change_password = False; owner.save()
 
         resp = self.client.post(reverse('login'), {'username': 'OWNER@REGCO.COM', 'password': PWD})
         self.assertRedirects(resp, reverse('post_login_redirect'), fetch_redirect_response=False)
@@ -363,7 +365,7 @@ class EmployeeManagementTests(TestCase):
 
     def test_owner_creates_edits_employee_with_bank_details(self):
         self.client.force_login(self.owner)
-        self.assertRedirects(self.post_employee(), reverse('employee_master'))
+        self.assertRedirects(self.post_employee(), reverse('issued_credentials'), fetch_redirect_response=False)
         e = Employee.objects.get(employee_code='EPRO001')
         self.assertEqual(e.company, self.comp)
         self.assertEqual(e.ifsc_code, 'SBIN0001234')

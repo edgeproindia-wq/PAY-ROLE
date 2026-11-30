@@ -12,10 +12,11 @@
     <button class="btn btn-outline btn-sm" type="submit">Search</button>
   </form>
   <div class="table-wrap"><table>
-<thead><tr><th>Company</th><th>Client (Owner)</th><th>Email</th><th>Mobile</th><th>Employees</th><th>Registered</th><th>Approval</th><th>Login</th><th>Action</th></tr></thead>
+<thead><tr><th>Company ID</th><th>Company</th><th>Client (Owner)</th><th>Email</th><th>Mobile</th><th>Employees</th><th>Registered</th><th>Approval</th><th>Login</th><th>Action</th></tr></thead>
 <tbody>
 {% for c in companies %}
 <tr>
+  <td><code>{{ c.company_code|default:"&mdash;" }}</code></td>
   <td class="cell-title">{{ c.name }}</td>
   <td>{% for u in c.users.all %}{% if u.role == 'COMPANY_OWNER' %}{{ u.get_full_name|default:u.username }}{% if not u.email_verified %} <span class="badge badge-warn">email unverified</span>{% endif %}<br>{% endif %}{% endfor %}</td>
   <td>{{ c.contact_email }}</td>
@@ -28,6 +29,7 @@
     <form method="post" action="{% url 'admin_company_decide' c.pk %}" style="display:flex; gap:4px; flex-wrap:wrap;">
       {% csrf_token %}<input type="hidden" name="next" value="admin_company_list">
       {% if c.status == 'APPROVED' %}
+        <button class="btn btn-outline btn-sm" name="decision" value="RESET_PASSWORD" onclick="return confirm('Generate a new default password for {{ c.name|escapejs }}?');">Reset password</button>
         <button class="btn btn-danger btn-sm" name="decision" value="SUSPENDED" onclick="return confirm('Suspend {{ c.name|escapejs }}? Its users will be signed out. No data is deleted.');">Suspend</button>
       {% elif c.status == 'SUSPENDED' %}
         <button class="btn btn-success btn-sm" name="decision" value="REACTIVATE">Reactivate</button>
@@ -40,7 +42,7 @@
     </form>
   </td>
 </tr>
-{% empty %}<tr><td colspan="9"><div class="empty-state"><div class="title">No clients found</div></div></td></tr>{% endfor %}
+{% empty %}<tr><td colspan="10"><div class="empty-state"><div class="title">No clients found</div></div></td></tr>{% endfor %}
 </tbody></table></div>
 <div class="pagination">
   {% if companies.has_previous %}<a href="?page={{ companies.previous_page_number }}&q={{ q|urlencode }}&status={{ status }}">&laquo; Prev</a>{% endif %}
