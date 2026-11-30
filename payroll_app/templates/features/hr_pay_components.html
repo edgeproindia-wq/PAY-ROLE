@@ -46,7 +46,20 @@
   }
   pct.addEventListener('input', fromPercent);
   amt.addEventListener('input', fromAmount);
-  emp.addEventListener('change', function () { info(); if (amt.value) fromAmount(); });
+  /* NAME follows the chosen employee: it is filled by itself, and only replaced while it still holds the last automatic name,
+     so a name typed by hand is never overwritten. */
+  var nameBox = document.getElementById('id_name'), lastAuto = '';
+  function empName() {
+    var o = emp.options[emp.selectedIndex];
+    return (o && o.value && o.getAttribute('data-name')) || '';
+  }
+  function fillName() {
+    if (!nameBox) return;
+    var n = empName();
+    if (nameBox.value === '' || nameBox.value === lastAuto) { nameBox.value = n; lastAuto = n; }
+  }
+  emp.addEventListener('change', function () { info(); fillName(); if (amt.value) fromAmount(); });
   info();
+  fillName();
 })();
 </script>{% endblock %}

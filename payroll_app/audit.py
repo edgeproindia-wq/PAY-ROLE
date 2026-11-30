@@ -1,4 +1,7 @@
+import ipaddress
 import logging
+
+from django.db import transaction
 
 from .models import AuditLog
 
@@ -6,8 +9,16 @@ logger = logging.getLogger('payroll_app.audit')
 
 
 def _client_ip(request):
+    """The client address for the audit trail, or None when it is not a real IP address.
+    The database column only accepts real addresses (PostgreSQL refuses text such as "unknown"),
+    so a missing or invented value is stored as empty instead of failing the whole request."""
     from .login_throttle import _ip
-    return _ip(request)
+    value = _ip(request)
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return None
+    return value
 
 
 def log_action(request, action, obj=None, details='', company=None):
@@ -20,15 +31,16 @@ def log_action(request, action, obj=None, details='', company=None):
     if company is None and obj is not None:
         company = getattr(obj, 'company', None)
     try:
-        AuditLog.objects.create(
-            actor=actor,
-            action=action,
-            model_name=model_name,
-            object_id=object_id,
-            company=company,
-            details=details[:500],
-            ip_address=_client_ip(request) if request is not None else None,
-        )
+        with transaction.atomic():              # a failed audit write must not break the surrounding request transaction
+            AuditLog.objects.create(
+                actor=actor,
+                action=action,
+                model_name=model_name,
+                object_id=object_id,
+                company=company,
+                details=details[:500],
+                ip_address=_client_ip(request) if request is not None else None,
+            )
     except Exception:
         # Audit logging must never break the primary workflow — but the
         # failure is recorded, not silently swallowed.

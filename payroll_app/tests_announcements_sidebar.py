@@ -1,6 +1,5 @@
 """Database-driven announcements: priority, schedule (publish / expiry date), role visibility, company isolation,
 the sidebar panel, and management by the company owner (and the platform admin through the Django admin)."""
-import unittest
 import datetime
 
 from django.test import TestCase
@@ -81,25 +80,13 @@ class SidebarPanelTests(Base):
             self.assertEqual(response.status_code, 200)
             self.assertNotIn('Open announcements', response.content.decode())
 
-    @unittest.skip("The sidebar Announcements box was removed on request.")
-    def test_the_panel_is_read_from_the_database_and_limited_to_three(self):
-        for i, p in enumerate(['LOW', 'NORMAL', 'HIGH', 'URGENT']):
-            self.make('Notice %s' % p, priority=p)
-        panel = self.panel(self.owner, 'dashboard')
-        self.assertIn('Notice URGENT', panel)
-        self.assertIn('Notice HIGH', panel)
-        self.assertIn('Notice NORMAL', panel)
-        self.assertNotIn('Notice LOW', panel)                       # only the 3 most important
-        self.assertIn('View all 4', panel)
-
-    @unittest.skip("The sidebar Announcements box was removed on request.")
-    def test_a_role_only_notice_is_not_in_the_other_roles_sidebar(self):
+    def test_a_role_only_notice_is_not_on_the_other_roles_page(self):
         self.make('Owners eyes only', audience='OWNERS')
         self.make('Staff notice', audience='EMPLOYEES')
-        self.assertIn('Owners eyes only', self.panel(self.owner, 'dashboard'))
-        self.assertNotIn('Staff notice', self.panel(self.owner, 'dashboard'))
-        self.assertIn('Staff notice', self.panel(self.emp, 'employee_home'))
-        self.assertNotIn('Owners eyes only', self.panel(self.emp, 'employee_home'))
+        self.client.force_login(self.emp)
+        page = self.client.get(reverse('announcements')).content.decode()
+        self.assertIn('Staff notice', page)
+        self.assertNotIn('Owners eyes only', page)
 
     def test_no_panel_when_there_is_nothing_live_and_none_for_the_platform_admin(self):
         self.make('Future', publish_date=TODAY + DAY)
@@ -109,25 +96,26 @@ class SidebarPanelTests(Base):
         self.client.force_login(make_user('ann_admin2', 'ADMIN', is_superuser=True))
         self.assertEqual(self.client.get(reverse('admin_dashboard')).status_code, 200)
 
-    @unittest.skip("The sidebar Announcements box was removed on request.")
-    def test_changing_the_database_row_changes_the_sidebar(self):
-        a = self.make('First headline')
-        self.assertIn('First headline', self.panel(self.emp, 'employee_home'))
+    def test_changing_the_database_row_changes_the_announcements_page(self):
+        a = self.make('First headline', message='Plain message')
+        self.client.force_login(self.emp)
+        self.assertIn('First headline', self.client.get(reverse('announcements')).content.decode())
         a.title = 'Edited headline'
         a.save()
-        self.assertIn('Edited headline', self.panel(self.emp, 'employee_home'))
+        page = self.client.get(reverse('announcements')).content.decode()
+        self.assertIn('Edited headline', page)
+        self.assertNotIn('First headline', page)
         a.status = 'ARCHIVED'
         a.save()
-        self.assertEqual(self.panel(self.emp, 'employee_home'), '')
+        self.assertNotIn('Edited headline', self.client.get(reverse('announcements')).content.decode())
 
-    @unittest.skip("The sidebar Announcements box was removed on request.")
     def test_opening_the_announcements_page_marks_them_read_for_an_employee(self):
+        from .models_phase5 import AnnouncementRead
         a = self.make('Read me')
-        self.assertIn('p-normal unread', self.panel(self.emp, 'employee_home'))
+        self.assertFalse(AnnouncementRead.objects.filter(announcement=a, user=self.emp).exists())
+        self.client.force_login(self.emp)
         self.client.get(reverse('announcements'))
-        panel = self.panel(self.emp, 'employee_home')
-        self.assertIn('Read me', panel)
-        self.assertNotIn('p-normal unread', panel)
+        self.assertTrue(AnnouncementRead.objects.filter(announcement=a, user=self.emp).exists())
 
 
 class ManagementTests(Base):

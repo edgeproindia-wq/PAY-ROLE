@@ -485,7 +485,8 @@ class AttendanceLeaveReimbursementTests(TestCase):
         self.assertTrue(r.receipt)
         dl = self.client.get(reverse('reimbursement_receipt', args=[r.pk]))
         self.assertEqual(dl.status_code, 200)
-        dl.close()  # release the file handle (Windows cannot delete open files)
+        for closer in list(getattr(dl, '_resource_closers', [])):
+            closer()  # release the file handle (Windows cannot delete open files); dl.close() would also close the database connection
 
         exe = SimpleUploadedFile('virus.exe', b'MZ', content_type='application/octet-stream')
         resp = self.client.post(reverse('reimbursement'), {'category': 'TRAVEL', 'amount': '5', 'date': '2026-01-10', 'receipt': exe})

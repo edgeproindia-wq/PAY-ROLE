@@ -134,7 +134,7 @@ def process_cycle(cycle, user, request=None):
         return False, ('Processing is available for monthly pay cycles. Weekly, bi-weekly and custom cycles can be '
                        'defined, but the rule for splitting a monthly salary across them has not been set up yet.')
     with transaction.atomic():
-        cycle = PayCycle.objects.select_for_update().select_related('payroll_run', 'company').get(pk=cycle.pk)
+        cycle = PayCycle.objects.select_for_update(of=('self',)).select_related('payroll_run', 'company').get(pk=cycle.pk)   # lock only the cycle row: PostgreSQL cannot lock the nullable side of the join
         problem = _guard(cycle)
         if problem:
             return False, problem
