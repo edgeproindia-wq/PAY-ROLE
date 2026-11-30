@@ -236,14 +236,15 @@ def r_earnings_deductions(c):
 @report('pf', 'PF Report', 'rep_pf', 'Provident fund of each employee: employee share, employer share and the total to pay.')
 def r_pf(c):
     rates = employer_rates(c['company'])
-    ceiling = rates[4]
+    from .payroll_engine import parse_month, pf_ceiling_on, pf_wage_for_month   # the statutory ceiling payroll really uses
+    period = parse_month(c['run'].month) if c['run'] is not None else None
     cols = [('code', 'Code', T), ('name', 'Employee', T), ('wage', 'PF wage (basic, capped)', M), ('ee', 'Employee PF', M), ('er', 'Employer PF', M), ('total', 'Total PF', M)]
     rows = []
     for l in run_lines(c['company'], c['run']):
         if not _d(l.pf):
             continue
         basic = _d(l.basic)
-        wage = min(basic, ceiling) if ceiling else basic
+        wage = pf_wage_for_month(basic, *period) if period else min(basic, pf_ceiling_on(timezone.localdate()))
         er = employer_pf(l, rates)
         rows.append({'code': l.employee.employee_code, 'name': l.employee.full_name, 'wage': wage, 'ee': _d(l.pf), 'er': er, 'total': _d(l.pf) + er})
     notes = ['UAN numbers are not stored yet, so they are not shown.']

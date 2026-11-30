@@ -65,6 +65,12 @@
     suppress = true;
     try {
       input.value = value;
+      // The amount formatter hides the real field and shows a formatted twin just before it. Update the twin too,
+      // otherwise the box on screen keeps showing 0.00 and saving after a Tab through it would overwrite the value with 0.
+      var shown = input.previousElementSibling;
+      if (input.type === 'hidden' && shown && shown.dataset && shown.dataset.amountReady) {
+        shown.value = Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     } finally { suppress = false; }

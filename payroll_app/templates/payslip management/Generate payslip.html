@@ -24,14 +24,20 @@
     <tr><td>Conveyance</td><td>&#8377;{{ line.conveyance }}</td></tr>
     <tr><td>Special Allowance</td><td>&#8377;{{ line.special_allowance }}</td></tr>
     <tr><td>Less: Loss of Pay</td><td>-&#8377;{{ line.lop_amount }}</td></tr>
+    {% if not_joined %}<tr><td>Less: Days before joining</td><td>-&#8377;{{ not_joined }}</td></tr>{% endif %}
     <tr><td>Arrears</td><td>&#8377;{{ line.arrears }}</td></tr>
     <tr><td>Reimbursements</td><td>&#8377;{{ line.reimbursements }}</td></tr>
+    {% if line.other_earnings %}<tr><td>Other Allowances</td><td>&#8377;{{ line.other_earnings }}</td></tr>{% endif %}
     <tr><td class="cell-title">Total Earnings</td><td class="cell-title">&#8377;{{ line.total_earnings }}</td></tr>
   </tbody></table></div></div></div>
   <div class="card"><div class="card-header"><h3>Deductions</h3></div><div class="card-body flush"><div class="table-wrap"><table><tbody>
     <tr><td>Provident Fund</td><td>&#8377;{{ line.pf }}</td></tr>
     <tr><td>ESI</td><td>&#8377;{{ line.esi }}</td></tr>
     <tr><td>TDS</td><td>&#8377;{{ line.tds }}</td></tr>
+    {% if line.professional_tax %}<tr><td>Professional Tax</td><td>&#8377;{{ line.professional_tax }}</td></tr>{% endif %}
+    {% if line.loan_deduction %}<tr><td>Loan EMI</td><td>&#8377;{{ line.loan_deduction }}</td></tr>{% endif %}
+    {% if line.insurance_deduction %}<tr><td>Insurance</td><td>&#8377;{{ line.insurance_deduction }}</td></tr>{% endif %}
+    {% if line.other_deductions %}<tr><td>Other Deductions</td><td>&#8377;{{ line.other_deductions }}</td></tr>{% endif %}
     <tr><td class="cell-title">Total Deductions</td><td class="cell-title">&#8377;{{ line.total_deductions }}</td></tr>
   </tbody></table></div></div></div>
 </div>

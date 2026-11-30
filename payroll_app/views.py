@@ -1227,7 +1227,11 @@ def income_tax(request):
 def compliance_reports(request):
     employees = scope_employees(request, Employee.objects.all())
     structures = SalaryStructure.objects.filter(employee__in=employees)
-    total_pf = sum((s.basic * Decimal('0.12') for s in structures), Decimal('0'))
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+    month_end = month_start.replace(day=calendar.monthrange(today.year, today.month)[1])
+    # Same PF wage ceiling as the payslip and the Statutory Compliance page (Basic is capped before the 12%).
+    total_pf = sum((pf_wage_for_month(s.basic, month_start, month_end) * Decimal('0.12') for s in structures), Decimal('0'))
     total_esi = sum((s.gross_salary * Decimal('0.0075') for s in structures if s.gross_salary <= 21000), Decimal('0'))
     total_gross = sum((s.gross_salary for s in structures), Decimal('0'))
     chart_labels = _js(['PF', 'ESI', 'Gross'])
@@ -1853,7 +1857,10 @@ def download_pdf(request):
 @owner_or_employee_required
 def payslip_detail(request, pk):
     line = get_object_or_404(_scoped_released_lines(request), pk=pk)
-    return render(request, 'payslip management/Generate payslip.html', {'line': line, 'net_in_words': rupees_in_words(line.net_pay)})
+    # Days before the joining date (mid-month joiner), worked out the same way as the PDF so the columns add up.
+    not_joined = line.gross_salary - line.lop_amount + line.arrears + line.reimbursements + (line.other_earnings or 0) - line.total_earnings
+    return render(request, 'payslip management/Generate payslip.html', {'line': line, 'net_in_words': rupees_in_words(line.net_pay),
+                                                                         'not_joined': not_joined if not_joined > 0 else 0})
 
 
 @owner_or_employee_required

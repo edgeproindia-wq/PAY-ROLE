@@ -322,7 +322,12 @@ class CompanySettingsForm(forms.ModelForm):
         ceiling = self.fields.get('pf_wage_ceiling')
         if ceiling is not None:                 # PF is capped at the statutory ceiling by law, not by a company setting
             ceiling.disabled = True
+            from .payroll_engine import pf_ceiling_on
+            self.initial['pf_wage_ceiling'] = pf_ceiling_on(timezone.localdate())   # show the ceiling payroll really uses, not the old stored default
             ceiling.help_text = 'Set by law, not editable: Rs 15,000 until 16 Sep 2026, Rs 25,000 from 17 Sep 2026. Payroll caps PF at this ceiling.'
+
+    def clean_pf_wage_ceiling(self):
+        return self.instance.pf_wage_ceiling       # the box only DISPLAYS the statutory ceiling; never write the displayed value back
 
 
 class InvestmentDeclarationForm(forms.ModelForm):

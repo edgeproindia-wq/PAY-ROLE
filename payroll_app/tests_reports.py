@@ -184,7 +184,7 @@ class FigureTests(RepBase):
         r = self.get('pf', **self.sep_params())
         rows = rows_of(r)
         self.assertEqual(len(rows), 2)                               # E3 has no PF
-        self.assertEqual((rows[0][2][0], rows[0][3][0], rows[0][4][0], rows[0][5][0]), ('15,000.00', '1,800.00', '1,800.00', '3,600.00'))
+        self.assertEqual((rows[0][2][0], rows[0][3][0], rows[0][4][0], rows[0][5][0]), ('19,666.67', '1,800.00', '1,800.00', '3,600.00'))   # September 2026: day-weighted wage ceiling, 16 days at 15,000 and 14 days at 25,000
         self.assertEqual(rows[1][2][0], '9,000.00')                  # basic below the ceiling is used as it is
         r2 = self.get('pf', **self.sep_params())
         self.assertContains(r2, 'UAN numbers are not stored')

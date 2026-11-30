@@ -102,7 +102,7 @@
           {{ form.month }}
           <div class="helptext">Lines are calculated for all active employees with a salary structure: gross, loss of pay (absent/half-day attendance), arrears, approved reimbursements, PF, ESI and TDS. One run per company per month.</div>
           {{ form.month.errors }}
-          <a class="btn btn-outline" href="{% url 'payroll_preview' %}" style="margin-top:8px">Preview before creating</a>
+          <a class="btn btn-outline" href="{% url 'payroll_preview' %}" data-base="{% url 'payroll_preview' %}" onclick="var m=document.getElementById('id_month'); if(m && m.value){ this.href=this.getAttribute('data-base')+'?month='+encodeURIComponent(m.value); }" style="margin-top:8px">Preview before creating</a>
         </div>
       </div>
       <div class="modal-foot">
