@@ -16,6 +16,36 @@
   var emp = document.getElementById('id_employee'), amt = document.getElementById('id_amount'),
       pct = document.getElementById('id_percent'), calc = document.getElementById('id_calc_type');
   if (!emp || !amt || !pct) return;
+  /* The Amount box shows Indian grouping while you type (22,134.00). A hidden twin sends the plain number to the server. */
+  var amtRaw = document.createElement('input');
+  amtRaw.type = 'hidden'; amtRaw.name = amt.name;
+  amt.removeAttribute('name');
+  amt.type = 'text';
+  ['min', 'max', 'step'].forEach(function (a) { amt.removeAttribute(a); });
+  amt.setAttribute('inputmode', 'decimal'); amt.setAttribute('autocomplete', 'off');
+  amt.parentNode.insertBefore(amtRaw, amt.nextSibling);
+  function group(d) { return d.length <= 3 ? d : d.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + d.slice(-3); }
+  function fmt(text, final) {
+    var c = String(text).replace(/^\s*(rs\.?|inr|\u20b9)\s*/i, '').replace(/[^0-9.]/g, ''), dot = c.indexOf('.');
+    var ip = (dot === -1 ? c : c.slice(0, dot)).replace(/^0+(?=\d)/, ''), dec = dot === -1 ? null : c.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+    if (ip === '' && dec !== null) ip = '0';
+    if (ip === '') return {text: '', raw: ''};
+    if (final) dec = (dec || '').padEnd(2, '0');
+    return {text: group(ip) + (dec !== null ? '.' + dec : ''), raw: ip + (dec ? '.' + dec : '')};
+  }
+  function syncAmt(final) { var r = fmt(amt.value, final); amt.value = r.text; amtRaw.value = r.raw; }
+  function setAmt(v) { amt.value = String(v); syncAmt(true); }
+  syncAmt(true);
+  amt.addEventListener('blur', function () { syncAmt(true); });
+  var justFocused = false;
+  amt.addEventListener('focus', function () {            // a box still showing 0.00 is selected, so typing replaces it
+    if (amtRaw.value !== '' && parseFloat(amtRaw.value) === 0) {
+      justFocused = true;
+      try { amt.select(); } catch (x) {}
+    }
+  });
+  amt.addEventListener('mouseup', function (e) { if (justFocused) { e.preventDefault(); justFocused = false; } });   // the click must not undo the selection
+  amt.addEventListener('keydown', function () { justFocused = false; });
   var note = document.createElement('div');
   note.style.cssText = 'font-size:12px;margin-top:4px;color:#14532d;min-height:16px';
   pct.parentNode.appendChild(note);
@@ -31,11 +61,11 @@
   function fromPercent() {
     var b = basic(), p = parseFloat(pct.value);
     if (!b || isNaN(p)) return;
-    amt.value = r2(b * p / 100);
+    setAmt(r2(b * p / 100));
     if (calc && p > 0) calc.value = 'PERCENT_BASIC';
   }
   function fromAmount() {
-    var b = basic(), a = parseFloat(amt.value);
+    var b = basic(), a = parseFloat(amtRaw.value);
     if (!b || isNaN(a)) return;
     var p = a / b * 100;
     pct.value = r2(p);
@@ -45,7 +75,14 @@
     else if (calc && p > 100) calc.value = 'FIXED';
   }
   pct.addEventListener('input', fromPercent);
-  amt.addEventListener('input', fromAmount);
+  amt.addEventListener('input', function () {
+    var pos = amt.selectionStart, before = amt.value.slice(0, pos).replace(/[^0-9.]/g, '').length;
+    syncAmt(false);
+    var seen = 0, i = 0;
+    while (i < amt.value.length && seen < before) { if (/[0-9.]/.test(amt.value.charAt(i))) seen++; i++; }
+    try { amt.setSelectionRange(i, i); } catch (x) {}
+    fromAmount();
+  });
   /* NAME follows the chosen employee: it is filled by itself, and only replaced while it still holds the last automatic name,
      so a name typed by hand is never overwritten. */
   var nameBox = document.getElementById('id_name'), lastAuto = '';
@@ -58,7 +95,7 @@
     var n = empName();
     if (nameBox.value === '' || nameBox.value === lastAuto) { nameBox.value = n; lastAuto = n; }
   }
-  emp.addEventListener('change', function () { info(); fillName(); if (amt.value) fromAmount(); });
+  emp.addEventListener('change', function () { info(); fillName(); if (amtRaw.value) fromAmount(); });
   info();
   fillName();
 })();
