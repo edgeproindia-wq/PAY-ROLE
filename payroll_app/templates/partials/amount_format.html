@@ -1,7 +1,14 @@
 <script>
 (function () {
   // Salary amount boxes show Indian grouping while you type (25,00,000.50). A hidden twin sends the plain number to the server.
-  var NAMES = ['basic', 'hra', 'conveyance', 'special_allowance'];
+  // Money boxes anywhere in the app: matched by field name (percent / rate / days / dates are never touched).
+  var MONEY = /(amount|basic|hra|conveyance|special_allowance|arrears|deduction|earning|premium|contribution|salary|gross|net_pay|sum_insured|encashment|reimbursement|ceiling|monthly_gross|emi|loan|advance|bonus|ctc)/i;
+  var NOT_MONEY = /(percent|rate|days|date|count|number|year|month$|code|mobile|phone|pin|ifsc|account|age|hours|minutes|qty|quantity)/i;
+  function isMoney(el) {
+    if (!el.name || el.dataset.noFormat !== undefined || el.readOnly || el.disabled) return false;
+    if (el.min !== '' && parseFloat(el.min) < 0) return false;          // negative amounts allowed here: leave the box alone
+    return MONEY.test(el.name) && !NOT_MONEY.test(el.name);
+  }
   function group(digits) {
     if (digits.length <= 3) return digits;
     return digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + digits.slice(-3);
@@ -50,6 +57,31 @@
     });
     el.addEventListener('mouseup', function (e) { if (justFocused) { e.preventDefault(); justFocused = false; } });   // a click must not undo the selection
   }
-  document.querySelectorAll('input[type=number]').forEach(function (el) { if (NAMES.indexOf(el.name) !== -1) enhance(el); });
+  document.querySelectorAll('input[type=number]').forEach(function (el) { if (isMoney(el)) enhance(el); });
+
+  // Read-only amounts (tables, cards, totals): 25000.00 -> 25,000.00 and Rs 1250000 -> Rs 12,50,000. Only a lone number with
+  // exactly 2 decimals, or one right after the rupee sign, is touched, so years, IDs, counts and phone numbers stay as they are.
+  var SHOW = /^(\s*(?:\u20b9|Rs\.?|INR)?\s*)(-?)(\d{4,})(\.\d{2})?(\s*)$/;
+  var SKIP = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, CODE: 1};
+  function showFormat(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, todo = [];
+    while ((n = w.nextNode())) todo.push(n);
+    todo.forEach(function (t) {
+      var par = t.parentNode;
+      if (!par || SKIP[par.tagName] || par.closest('[data-no-format]')) return;
+      var m = SHOW.exec(t.nodeValue);
+      if (!m) return;
+      var hasSym = /\u20b9|Rs|INR/i.test(m[1]);
+      if (!hasSym && !m[4]) return;                                       // bare whole number: could be a year or an ID
+      t.nodeValue = m[1] + m[2] + group(m[3]) + (m[4] || '') + m[5];
+    });
+  }
+  function runShow() { try { showFormat(document.body); } catch (e) {} }
+  runShow();
+  if (window.MutationObserver) {
+    var tm = null;
+    new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(runShow, 150); })
+      .observe(document.body, {childList: true, subtree: true, characterData: true});
+  }
 })();
 </script>

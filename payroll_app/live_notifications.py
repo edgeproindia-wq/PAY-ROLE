@@ -1,6 +1,8 @@
 """Live notifications: the bell and a small popup update by themselves, like Teams, without reloading the page.
 This only READS the notifications your project already stores; how they are created and marked read is unchanged."""
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.signals import user_logged_in
+from django.dispatch import receiver
 from django.http import JsonResponse
 from django.urls import path, reverse
 from django.views.decorators.cache import never_cache
@@ -9,6 +11,13 @@ from django.views.decorators.http import require_GET
 from .models import Notification
 
 MAX_ITEMS = 5                                         # at most this many popups at once; the rest are summarised as "N more"
+
+
+@receiver(user_logged_in, dispatch_uid='np_welcome_flag')
+def _flag_welcome(sender, request, user, **kw):
+    """A fresh sign-in: the first poll of the session also returns the unread notifications so they pop up once."""
+    if request is not None and hasattr(request, 'session'):
+        request.session['np_welcome'] = True
 
 
 @login_required
@@ -32,7 +41,11 @@ def notification_poll(request):
         new_total = fresh.count()
         for n in fresh.order_by('-id')[:MAX_ITEMS]:
             items.append({'id': n.id, 'message': n.message, 'url': reverse('notification_open', args=[n.id]), 'created': n.created_at.isoformat()})
-    return JsonResponse({'unread': unread, 'latest': latest, 'items': items, 'new_total': new_total})
+    welcome = []
+    if after is None and request.session.pop('np_welcome', False):
+        for n in mine.filter(is_read=False).order_by('-id')[:MAX_ITEMS]:
+            welcome.append({'id': n.id, 'message': n.message, 'url': reverse('notification_open', args=[n.id]), 'created': n.created_at.isoformat()})
+    return JsonResponse({'unread': unread, 'latest': latest, 'items': items, 'new_total': new_total, 'welcome': welcome})
 
 
 urlpatterns = [path('notifications/poll/', notification_poll, name='notification_poll')]

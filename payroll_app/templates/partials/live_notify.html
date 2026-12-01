@@ -87,7 +87,7 @@
       return r.json();
     }).then(function (d) {
       failures = 0; unread = d.unread; setBadge(unread); applyTitle();
-      if (last === null) { last = d.latest; }                                           // the first answer only sets the starting point: no popups for old notifications
+      if (last === null) { last = d.latest; if (d.welcome && d.welcome.length) show({items: d.welcome, new_total: d.unread}); }                                           // the first answer only sets the starting point: no popups for old notifications
       else { if (d.latest > last) last = d.latest; if (d.items && d.items.length) show(d); }
     }).catch(function (e) { if (e !== 'signed-out') failures = Math.min(failures + 1, 5); }).then(function () { inflight = false; schedule(); });
   }

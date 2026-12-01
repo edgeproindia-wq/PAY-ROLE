@@ -119,3 +119,15 @@ class CredentialFlowTests(TestCase):
     def test_existing_users_flagged_by_migration_logic_and_admin_blocked(self):
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get(reverse('employee_master')).status_code, 403)
+
+
+class WelcomePopupTests(TestCase):
+    def test_unread_returned_once_after_login(self):
+        from .models import Notification
+        co = Company.objects.create(name='W', contact_email='w@w.com', status='APPROVED')
+        u = User.objects.create_user('wu', 'w@w.com', 'Zx#Quartz7788', role='COMPANY_OWNER', company=co)
+        Notification.objects.create(recipient=u, message='Hello one')
+        self.assertTrue(self.client.login(username='wu', password='Zx#Quartz7788'))
+        first = self.client.get(reverse('notification_poll')).json()
+        self.assertEqual([n['message'] for n in first['welcome']], ['Hello one'])
+        self.assertEqual(self.client.get(reverse('notification_poll')).json()['welcome'], [])
