@@ -260,3 +260,6 @@ urlpatterns += [
     path('employee/<int:pk>/reset-password/', _cred.employee_reset_password, name='employee_reset_password'),
     path('hr/payroll-admins/', _cred.payroll_admins, name='payroll_admins'),
 ]
+
+from . import statutory_rules as _sr  # noqa: E402
+urlpatterns += _sr.urlpatterns

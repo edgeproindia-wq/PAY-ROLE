@@ -749,7 +749,7 @@ class BankPayment(VersionedModel):
 # Phase-3 models live in their own modules; importing them here registers them with the app.
 from .models_documents import EmployeeDocument  # noqa: E402,F401
 from .models_features import (Announcement, DemoRequestActivity, Grievance, GrievanceUpdate,  # noqa: E402,F401
-                              InsurancePolicy, Loan, LoanRepayment, ProfessionalTaxSlab)
+                              InsurancePolicy, Loan, LoanPayment, LoanRepayment, ProfessionalTaxSlab)
 from .models_phase4 import PayComponent, Shift, ShiftAssignment  # noqa: E402,F401
 from .models_phase5 import AnnouncementRead  # noqa: E402,F401
 
@@ -762,3 +762,4 @@ from .bank_batch_models import BankBatch, BankBatchItem  # noqa: E402,F401
 from .accounting_models import AccountingSettings, JournalEntry, JournalLine, JournalPaymentLink, LedgerMapping  # noqa: E402,F401
 from .biometric_models import BiometricDevice, BiometricIdMap, BiometricPunch  # noqa: E402,F401
 from .biometric_pairing_models import BiometricPairing  # noqa: E402,F401
+from . import statutory_rule_models  # noqa: E402,F401
