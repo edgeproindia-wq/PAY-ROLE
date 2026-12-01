@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Email Payslip{% endblock %}
 {% block content %}
-<div class="page-header"><div><h1 class="page-title">Email Payslip</h1></div></div>
+<div class="page-header"><div><h1 class="page-title">Email Payslip</h1>
+<p class="page-subtitle">The payslip PDF is sent to the address in the box. Employees with a placeholder address (no-email.invalid) need a real address typed in first.</p></div></div>
 <div class="card"><div class="card-body flush"><div class="table-wrap"><table>
-<thead><tr><th>Month</th><th>Employee</th><th>Email</th><th>Net Pay</th><th></th></tr></thead>
+<thead><tr><th>Month</th><th>Employee</th><th>Send to</th><th>Net Pay</th><th></th></tr></thead>
 <tbody>
 {% for line in lines %}
-<tr><td>{{ line.payroll_run.month }}</td><td>{{ line.employee.full_name }}</td><td class="text-sm">{{ line.employee.email }}</td><td>&#8377;{{ line.net_pay }}</td>
-<td><form method="post"><input type="hidden" name="line_id" value="{{ line.pk }}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Email</button></form></td></tr>
+<tr><td>{{ line.payroll_run.month }}</td><td>{{ line.employee.full_name }}</td>
+<td><input type="email" name="to_email" form="f{{ line.pk }}" class="form-control" style="min-width:240px"
+  value="{% if '.invalid' not in line.employee.email %}{{ line.employee.email }}{% endif %}"
+  placeholder="{% if '.invalid' in line.employee.email %}Type a real email address{% else %}employee email{% endif %}" required></td>
+<td>&#8377;{{ line.net_pay }}</td>
+<td><form id="f{{ line.pk }}" method="post">{% csrf_token %}<input type="hidden" name="line_id" value="{{ line.pk }}"><button class="btn btn-outline btn-sm" type="submit">Email</button></form></td></tr>
 {% empty %}<tr><td colspan="5">No released payslips yet.</td></tr>{% endfor %}
 </tbody></table></div></div></div>
 {% endblock %}

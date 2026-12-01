@@ -131,3 +131,26 @@ class WelcomePopupTests(TestCase):
         first = self.client.get(reverse('notification_poll')).json()
         self.assertEqual([n['message'] for n in first['welcome']], ['Hello one'])
         self.assertEqual(self.client.get(reverse('notification_poll')).json()['welcome'], [])
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class PayslipEmailAddressTests(TestCase):
+    def setUp(self):
+        from .models import PayrollRun, PayrollRunLine
+        self.co = Company.objects.create(name='PE', contact_email='p@pe.com', status='APPROVED')
+        self.owner = User.objects.create_user('peo', 'o@pe.com', 'Zx#Quartz7788', role='COMPANY_OWNER', company=self.co)
+        self.emp = Employee.objects.create(company=self.co, employee_code='P1', first_name='A', last_name='B',
+                                           date_of_joining='2026-01-01', email='p1@no-email.invalid')
+        run = PayrollRun.objects.create(company=self.co, month='November 2026', status='RELEASED')
+        self.line = PayrollRunLine.objects.create(payroll_run=run, employee=self.emp, basic=1000, hra=0, conveyance=0, special_allowance=0, gross_salary=1000, net_pay=900)
+        self.client.force_login(self.owner)
+
+    def test_placeholder_address_is_refused_not_faked(self):
+        r = self.client.post(reverse('email_payslip'), {'line_id': self.line.pk})
+        self.assertContains(r, 'no real email address')
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_typed_address_is_used(self):
+        self.client.post(reverse('email_payslip'), {'line_id': self.line.pk, 'to_email': 'me@real.com'})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['me@real.com'])

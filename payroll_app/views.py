@@ -1909,18 +1909,22 @@ def email_payslip(request):
         from django.conf import settings as dj_settings
         from .pdf import build_payslip_pdf
         line = get_object_or_404(lines, pk=request.POST.get('line_id'))
+        to_addr = (request.POST.get('to_email') or line.employee.email or '').strip()
+        if '@' not in to_addr or to_addr.lower().endswith('.invalid'):
+            messages.error(request, f"{line.employee.full_name} has no real email address ({to_addr or 'blank'}). Type a valid email in the box next to the button, then click Email again.")
+            return render(request, 'payslip management/Email payslip.html', {'lines': lines, 'sent': False})
         try:
             msg = EmailMessage(
                 subject=f'Payslip - {line.payroll_run.month}',
                 body=f'Dear {line.employee.full_name},\n\nPlease find attached your payslip for {line.payroll_run.month}.\n'
                      f'Net Pay: {line.net_pay}\n\nRegards,\nPayroll Team',
-                from_email=dj_settings.DEFAULT_FROM_EMAIL, to=[line.employee.email],
+                from_email=dj_settings.DEFAULT_FROM_EMAIL, to=[to_addr],
             )
             msg.attach(f'{line.payslip_number or "payslip"}.pdf', build_payslip_pdf(line), 'application/pdf')
             msg.send(fail_silently=False)
             sent = True
             log_action(request, 'OTHER', line, company=line.employee.company, details='Payslip emailed')
-            messages.success(request, f"Payslip emailed to {line.employee.email}.")
+            messages.success(request, f"Payslip emailed to {to_addr}.")
         except Exception:
             logger.exception('Emailing payslip %s failed', line.pk)
             messages.error(request, "Could not send the email right now (mail server unavailable). Please try again later.")
