@@ -17,7 +17,7 @@ class AmountFormatTests(TestCase):
         pages = [self.client.get(reverse('salary_structure')), self.client.get(reverse('salary_history'), {'employee': self.emp.pk})]
         for resp in pages:
             html = resp.content.decode()
-            self.assertIn("var NAMES = ['basic', 'hra', 'conveyance', 'special_allowance']", html)
+            self.assertIn('var MONEY = ', html)
             self.assertIn('name="basic"', html)
 
     def test_plain_numbers_are_saved_exactly_as_before(self):

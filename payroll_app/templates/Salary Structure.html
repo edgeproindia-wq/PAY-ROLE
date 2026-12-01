@@ -27,7 +27,7 @@
   <div class="table-wrap">
     {% if structures %}
     <table id="salTable">
-      <thead><tr><th>Employee</th><th>Basic</th><th>HRA</th><th>Conveyance</th><th>Special Allowance</th><th>Gross Salary</th></tr></thead>
+      <thead><tr><th>Employee</th><th>Basic</th><th>HRA</th><th>Conveyance</th><th>Special Allowance</th><th>Gross Salary</th><th class="no-print">Actions</th></tr></thead>
       <tbody>
         {% for s in structures %}
         <tr>
@@ -37,6 +37,16 @@
           <td>&#8377;{{ s.conveyance }}</td>
           <td>&#8377;{{ s.special_allowance }}</td>
           <td style="font-weight:700;color:var(--ink);">&#8377;{{ s.gross_salary }}</td>
+          <td class="no-print">
+            <div class="row-actions" style="display:flex;gap:6px">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openSalEdit(this)"
+                data-url="{% url 'salary_structure_edit' s.pk %}" data-name="{{ s.employee.full_name }}"
+                data-basic="{{ s.basic }}" data-hra="{{ s.hra }}" data-conveyance="{{ s.conveyance }}" data-special="{{ s.special_allowance }}">Edit</button>
+              <form method="post" action="{% url 'salary_structure_delete' s.pk %}" onsubmit="return confirm('Delete the salary structure of {{ s.employee.full_name|escapejs }}? Released payslips are not affected.');">
+                {% csrf_token %}<button type="submit" class="btn btn-outline btn-sm" style="color:#b42318">Delete</button>
+              </form>
+            </div>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -77,7 +87,37 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="editSalModal">
+  <div class="modal-box">
+    <div class="modal-head"><h3>Edit Salary Structure &middot; <span id="editSalName"></span></h3><button class="modal-close" onclick="document.getElementById('editSalModal').classList.remove('open')">&times;</button></div>
+    <form method="post" id="editSalForm" action="">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>Basic</label><input type="number" step="0.01" min="0.01" name="basic" id="esBasic" data-no-format required></div>
+          <div class="field"><label>HRA</label><input type="number" step="0.01" min="0" name="hra" id="esHra" data-no-format></div>
+          <div class="field"><label>Conveyance</label><input type="number" step="0.01" min="0" name="conveyance" id="esConv" data-no-format></div>
+          <div class="field"><label>Special allowance</label><input type="number" step="0.01" min="0" name="special_allowance" id="esSpecial" data-no-format></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('editSalModal').classList.remove('open')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
+  function openSalEdit(b){
+    document.getElementById('editSalForm').action = b.dataset.url;
+    document.getElementById('editSalName').textContent = b.dataset.name;
+    document.getElementById('esBasic').value = b.dataset.basic;
+    document.getElementById('esHra').value = b.dataset.hra;
+    document.getElementById('esConv').value = b.dataset.conveyance;
+    document.getElementById('esSpecial').value = b.dataset.special;
+    document.getElementById('editSalModal').classList.add('open');
+  }
   function filterSalTable(){
     const q = document.getElementById('salSearch').value.toLowerCase();
     document.querySelectorAll('#salTable tbody tr').forEach(r => { r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; });

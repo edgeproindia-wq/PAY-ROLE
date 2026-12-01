@@ -154,3 +154,53 @@ class PayslipEmailAddressTests(TestCase):
         self.client.post(reverse('email_payslip'), {'line_id': self.line.pk, 'to_email': 'me@real.com'})
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['me@real.com'])
+
+
+class SalaryStructureEditDeleteTests(TestCase):
+    def setUp(self):
+        from .models import SalaryStructure
+        self.co = Company.objects.create(name='SS', contact_email='s@s.com', status='APPROVED')
+        self.other = Company.objects.create(name='SS2', contact_email='s2@s.com', status='APPROVED')
+        self.owner = User.objects.create_user('sso', 's@s.com', 'Zx#Quartz7788', role='COMPANY_OWNER', company=self.co)
+        self.emp = Employee.objects.create(company=self.co, employee_code='S1', first_name='A', last_name='B', date_of_joining='2026-01-01')
+        self.ss = SalaryStructure.objects.create(employee=self.emp, basic=20000, hra=1000, conveyance=0, special_allowance=0)
+        self.client.force_login(self.owner)
+
+    def test_edit_updates_structure_and_base_revision(self):
+        from .salary_history_models import SalaryRevision
+        self.client.post(reverse('salary_structure_edit', args=[self.ss.pk]), {'basic': '25000', 'hra': '2000', 'conveyance': '0', 'special_allowance': '500'})
+        self.ss.refresh_from_db()
+        self.assertEqual(self.ss.basic, 25000)
+        self.assertEqual(SalaryRevision.objects.get(employee=self.emp).basic, 25000)
+
+    def test_edit_rejects_zero_basic(self):
+        self.client.post(reverse('salary_structure_edit', args=[self.ss.pk]), {'basic': '0'})
+        self.ss.refresh_from_db(); self.assertEqual(self.ss.basic, 20000)
+
+    def test_delete_removes_structure_and_base_revision(self):
+        from .models import SalaryStructure
+        from .salary_history_models import SalaryRevision
+        self.client.post(reverse('salary_structure_delete', args=[self.ss.pk]))
+        self.assertFalse(SalaryStructure.objects.filter(pk=self.ss.pk).exists())
+        self.assertFalse(SalaryRevision.objects.filter(employee=self.emp).exists())
+
+    def test_dated_revisions_block_edit_and_delete(self):
+        import datetime
+        from .models import SalaryStructure
+        from .salary_history_models import SalaryRevision
+        SalaryRevision.objects.create(employee=self.emp, effective_from=datetime.date(2026, 6, 1), basic=30000, hra=0, conveyance=0, special_allowance=0)
+        self.client.post(reverse('salary_structure_delete', args=[self.ss.pk]))
+        self.assertTrue(SalaryStructure.objects.filter(pk=self.ss.pk).exists())
+        self.client.post(reverse('salary_structure_edit', args=[self.ss.pk]), {'basic': '99999'})
+        self.ss.refresh_from_db(); self.assertEqual(self.ss.basic, 20000)
+
+    def test_other_company_cannot_touch(self):
+        from .models import SalaryStructure
+        o2 = User.objects.create_user('sso2', 's2@s.com', 'Zx#Quartz7788', role='COMPANY_OWNER', company=self.other)
+        self.client.force_login(o2)
+        self.assertEqual(self.client.post(reverse('salary_structure_delete', args=[self.ss.pk])).status_code, 404)
+        self.assertTrue(SalaryStructure.objects.filter(pk=self.ss.pk).exists())
+
+    def test_page_shows_buttons(self):
+        r = self.client.get(reverse('salary_structure'))
+        self.assertContains(r, 'openSalEdit'); self.assertContains(r, 'salary_structure/%d/delete/' % self.ss.pk)

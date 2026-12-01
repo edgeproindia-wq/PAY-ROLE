@@ -207,7 +207,7 @@ class ClearFlagResetConfirmView(auth_views.PasswordResetConfirmView):
 # ------------------------------------------------------------------ middleware
 # URL names a Payroll Admin may open (salary, payroll runs, payslips, statutory reports).
 PAYROLL_ADMIN_ALLOWED = {
-    'dashboard', 'salary_structure', 'payslips', 'payslip_detail', 'payslip_pdf', 'payslips_export_csv',
+    'dashboard', 'salary_structure', 'salary_structure_edit', 'salary_structure_delete', 'payslips', 'payslip_detail', 'payslip_pdf', 'payslips_export_csv',
     'payslips_export_excel', 'payslip_history', 'email_payslip', 'generate_payslip', 'statutory_compliance',
     'income_tax', 'compliance_reports', 'payroll_cost_report', 'pending_payroll_report', 'payroll_run_detail',
     'payroll_run_download_docx', 'payroll_combined', 'payroll_processing', 'payroll_preview', 'payroll_validation',

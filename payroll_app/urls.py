@@ -263,3 +263,6 @@ urlpatterns += [
 
 from . import statutory_rules as _sr  # noqa: E402
 urlpatterns += _sr.urlpatterns
+
+from . import salary_structure_actions as _ssa  # noqa: E402
+urlpatterns += _ssa.urlpatterns
