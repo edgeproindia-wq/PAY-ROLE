@@ -8,6 +8,7 @@ Env vars:
     BREVO_API_KEY        = your Brevo API key
     DEFAULT_FROM_EMAIL   = a sender address verified in Brevo
 """
+import base64
 import json
 import logging
 import os
@@ -47,6 +48,15 @@ class BrevoEmailBackend(BaseEmailBackend):
             'subject': message.subject,
             'textContent': message.body,
         }
+        attachments = []
+        for att in getattr(message, 'attachments', []) or []:
+            if isinstance(att, tuple) and len(att) >= 2:
+                fname, content = att[0], att[1]
+                if isinstance(content, str):
+                    content = content.encode('utf-8')
+                attachments.append({'name': fname, 'content': base64.b64encode(content).decode('ascii')})
+        if attachments:
+            payload['attachment'] = attachments
         if message.cc:
             payload['cc'] = [{'email': r} for r in message.cc]
         request = urllib.request.Request(

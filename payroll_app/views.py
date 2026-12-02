@@ -1927,7 +1927,8 @@ def email_payslip(request):
             messages.success(request, f"Payslip emailed to {to_addr}.")
         except Exception:
             logger.exception('Emailing payslip %s failed', line.pk)
-            messages.error(request, "Could not send the email right now (mail server unavailable). Please try again later.")
+            _why = str(__import__("sys").exc_info()[1])[:250]
+            messages.error(request, "Could not send the email right now. Reason: " + _why)
     return render(request, 'payslip management/Email payslip.html', {'lines': lines, 'sent': sent})
 
 
