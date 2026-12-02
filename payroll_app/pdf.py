@@ -111,7 +111,7 @@ def build_payslip_pdf(line):
 
     logo_path = os.path.join(_dj.BASE_DIR, 'static', 'img', 'company_logo.png')
     if os.path.exists(logo_path):
-        logo = Image(logo_path, width=48 * mm, height=16 * mm, kind='proportional')
+        logo = Image(logo_path, width=52 * mm, height=12 * mm, kind='proportional')
     else:
         logo = [Paragraph('<font size="20" color="#1f4e9c"><b>EDGEPRO</b></font>', ParagraphStyle('l1', parent=n, leading=24)),
                 Paragraph('<font size="6" color="#1f4e9c">AXIS INDIA PRIVATE LIMITED</font>', ParagraphStyle('l2', parent=n, leading=8))]
