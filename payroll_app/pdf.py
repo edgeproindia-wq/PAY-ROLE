@@ -851,10 +851,15 @@ def build_payslip_pdf(line):
     cs = CompanySettings.objects.filter(company=company).first() if company else None
     company_name = (cs.company_name if cs and cs.company_name != 'My Company' else None) or (company.name if company else 'Company')
     addr = (cs.address if cs else '') or (company.address if company else '')
+    is_edgepro = 'edgepro' in company_name.lower().replace(' ', '')
+    contact = (getattr(company, 'contact_email', '') if company else '') or ''
     if addr:
         head_lines = [addr]
-    else:
+    elif is_edgepro:
         head_lines = DEFAULT_HEAD_OFFICE['lines']
+    else:
+        head_lines = [contact] if contact else []
+    hr_email = HR_EMAIL if is_edgepro else (contact or HR_EMAIL)
     start, end = _month_dates(run.month)
     short_month = start.strftime('%b %Y') if start else run.month
     period = f"{start:%d %b} to {end:%d %b %Y}" if start else run.month
@@ -876,7 +881,11 @@ def build_payslip_pdf(line):
     W = A4[0] - 28 * mm
 
     import base64 as _b64
-    logo = Image(BytesIO(_b64.b64decode(_LOGO_B64)), width=52 * mm, height=12 * mm, kind='proportional')
+    if is_edgepro:
+        logo = Image(BytesIO(_b64.b64decode(_LOGO_B64)), width=52 * mm, height=12 * mm, kind='proportional')
+    else:
+        logo = Paragraph(f'<font size="16" color="#1f4e9c"><b>{company_name}</b></font>',
+                         ParagraphStyle('lg', parent=n, leading=20))
     top = Table([[logo, Paragraph('PAYSLIP', right)]], colWidths=[W * 0.6, W * 0.4])
     top.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
                              ('LINEBELOW', (0, 0), (-1, 0), 0.6, colors.HexColor('#999999'))]))
@@ -965,6 +974,6 @@ def build_payslip_pdf(line):
              Paragraph(f'<b>For {company_name.upper()}.</b>', ParagraphStyle('f', parent=n, alignment=2, fontName='Helvetica-Bold')),
              Spacer(1, 6 * mm),
              Paragraph('This is Computer Generated Slip , No Signature Required.', red),
-             Paragraph(f'Any Discrepancy in This statement to be notified only on HR manager {HR_EMAIL} for timely action.', red)]
+             Paragraph(f'Any Discrepancy in This statement to be notified only on HR manager {hr_email} for timely action.', red)]
     doc.build(story, onFirstPage=_frame, onLaterPages=_frame)
     return buf.getvalue()
