@@ -3,6 +3,13 @@
 {% block content %}
 <style>
   .modal-box.wide{ max-width:900px; }
+  table.sheet th:last-child{ position:sticky; right:0; z-index:3; }
+  table.sheet td.act .btn{ margin:4px 2px; }
+  table.sheet td.act{ position:sticky; right:0; z-index:1; box-shadow:-6px 0 8px -6px rgba(0,0,0,.18); }
+  .autofill{ margin:14px 0 0; padding:10px 12px; border:1px solid #d5e8dc; border-radius:10px; background:#f4faf6; font-size:12.5px; color:#244a35; }
+  .autofill .af{ display:inline-flex; align-items:center; gap:5px; margin:0 12px 0 0; white-space:nowrap; font-weight:600; }
+  .autofill .af input{ width:62px; height:28px; padding:0 6px; border:1px solid #cfe3d6; border-radius:8px; font-size:12.5px; }
+  .autofill .afbtn{ height:28px; padding:0 10px; border:1px solid #16a34a; border-radius:8px; background:#fff; color:#15803d; font-size:12.5px; font-weight:600; cursor:pointer; }
   .sheet-meta{ display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:12px 16px; padding:16px 18px; border-bottom:1px solid var(--line-soft); }
   .sheet-meta .field{ margin:0; }
   .sheet-tools{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 18px; border-bottom:1px solid var(--line-soft); background:#fafbfc; }
@@ -21,8 +28,8 @@
   table.sheet td input.n{ text-align:right; font-variant-numeric:tabular-nums; }
   table.sheet td.sum{ text-align:right; padding:9px 10px; font-weight:700; background:#f8fafb; font-variant-numeric:tabular-nums; white-space:nowrap; }
   table.sheet td.act{ width:34px; text-align:center; background:#f4f6f8; }
-  table.sheet td.act button{ border:none; background:none; color:var(--faint); cursor:pointer; font-size:16px; }
-  table.sheet td.act button:hover{ color:var(--danger); }
+  table.sheet td.act button:not(.btn){ border:none; background:none; color:var(--faint); cursor:pointer; font-size:16px; }
+  table.sheet td.act button:not(.btn):hover{ color:var(--danger); }
   table.sheet tfoot td{ position:sticky; bottom:0; background:#eef6f0; font-weight:800; padding:10px; text-align:right; border-top:2px solid #1f9347; white-space:nowrap; font-variant-numeric:tabular-nums; }
   table.sheet tfoot td.l{ text-align:left; }
   .hintline{ padding:10px 18px; font-size:12px; color:var(--muted); }
@@ -69,25 +76,41 @@
 </div>
 
 <div class="modal-overlay" id="addModal">
-  <div class="modal-box wide">
-    <div class="modal-head"><h3>Add Ledger Entry</h3><button class="modal-close" type="button" id="closeAdd">&times;</button></div>
+  <div class="modal-box wide" style="max-width:760px">
+    <div class="modal-head"><h3 id="m_title">Add Ledger Entry</h3><button class="modal-close" type="button" id="closeAdd">&times;</button></div>
     <form id="addForm">
       <div class="modal-body">
         <div class="form-grid">
-          <div class="field"><label>Employee</label><select id="m_emp"><option value="">Type ID and name below, or choose here</option>{% for e in employees %}<option value="{{ e.code }}">{{ e.code }} - {{ e.name }}</option>{% endfor %}</select></div>
-          <div class="field"><label>Transaction date</label><input type="date" id="m_date"></div>
-          <div class="field"><label>Employee ID</label><input type="text" id="m_id" placeholder="e.g. EPRO001"></div>
-          <div class="field"><label>Name</label><input type="text" id="m_name" placeholder="Employee name"></div>
-          <div class="field"><label>Reference number</label><input type="text" id="m_ref"></div>
-          <div class="field"><label>Remarks</label><input type="text" id="m_rem" maxlength="200"></div>
+          <div class="field"><label>Employee</label><select id="m_emp"><option value="">- Select an option -</option>{% for e in employees %}<option value="{{ e.code }}">{{ e.code }} - {{ e.name }}</option>{% endfor %}</select></div>
+          <div class="field" id="f_Basic"><label>Basic</label></div>
+          <div class="field" id="f_HRA"><label>HRA</label></div>
+          <div class="field" id="f_Conveyance"><label>Conveyance</label></div>
+          <div class="field" id="f_SpecialAllowance"><label>Special Allowance</label></div>
         </div>
-        <div class="sec-title e">Earnings</div><div class="grid3" id="m_earn"></div>
+        <div class="autofill" id="autofill">
+          <div style="font-weight:700;margin-bottom:6px">Auto-fill from Basic</div>
+          <label class="af">HRA <input type="number" min="0" max="100" step="0.01" id="p_hra" value="50"> %</label>
+          <label class="af">Conveyance <input type="number" min="0" max="100" step="0.01" id="p_conv" value="10"> %</label>
+          <label class="af">Special allowance <input type="number" min="0" max="100" step="0.01" id="p_spec" value="40"> %</label>
+          <button type="button" class="afbtn" id="recalc">Recalculate</button>
+          <div style="margin-top:8px;font-weight:700">Gross per month: <span id="gross">&#8377;0</span></div>
+          <div style="margin-top:4px;color:#4b6b58">These are suggestions. You can change any box; a box you type in is kept as you typed it.</div>
+        </div>
+        <div class="sec-title e">Other earnings</div><div class="grid3" id="m_earn"></div>
         <div class="sec-title d">Deductions</div><div class="grid3" id="m_ded"></div>
+        <div class="sec-title">Entry details</div>
+        <div class="form-grid">
+          <div class="field"><label>Employee ID (if not in the list)</label><input type="text" id="m_id" placeholder="e.g. EPRO001"></div>
+          <div class="field"><label>Name (if not in the list)</label><input type="text" id="m_name" placeholder="Employee name"></div>
+          <div class="field"><label>Transaction date</label><input type="date" id="m_date"></div>
+          <div class="field"><label>Reference number</label><input type="text" id="m_ref" maxlength="60"></div>
+          <div class="field" style="grid-column:1 / -1"><label>Remarks</label><input type="text" id="m_rem" maxlength="200"></div>
+        </div>
         <div class="live"><span>Earnings <b id="l_e">&#8377;0.00</b></span><span>Deductions <b id="l_d">&#8377;0.00</b></span><span>Net <b id="l_n">&#8377;0.00</b></span></div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-outline" id="cancelAdd">Cancel</button>
-        <button type="submit" class="btn btn-primary">Add to ledger</button>
+        <button type="submit" class="btn btn-primary" id="m_save">Save</button>
       </div>
     </form>
   </div>
@@ -107,12 +130,12 @@
   function head(){
     var h='<th>#</th><th>Employee ID</th><th>Name</th><th>Date</th><th>Reference</th>';
     cols.forEach(function(c,i){ h+='<th class="'+(c.t=='D'?'ded':'')+'" style="text-align:right">'+esc(c.n)+'<button class="x" type="button" data-i="'+i+'" title="Remove column">&times;</button></th>'; });
-    hdr.innerHTML=h+'<th class="sum">Earnings</th><th class="sum">Deductions</th><th class="sum">Net</th><th>Remarks</th><th></th>';
+    hdr.innerHTML=h+'<th class="sum">Earnings</th><th class="sum">Deductions</th><th class="sum">Net</th><th>Remarks</th><th>Actions</th>';
   }
   function rowHtml(r,ri){
     var h='<td class="rn">'+(ri+1)+'</td><td><input type="text" class="id" list="empIds" value="'+esc(r.id)+'"></td><td><input type="text" class="nm" value="'+esc(r.name)+'"></td><td><input type="date" class="dt" value="'+esc(r.date)+'"></td><td><input type="text" class="rf" value="'+esc(r.ref)+'" maxlength="60"></td>';
     cols.forEach(function(c,ci){ h+='<td><input type="text" inputmode="decimal" class="n" data-c="'+ci+'" value="'+esc((r.v||{})[c.n]||'')+'" placeholder="0.00"></td>'; });
-    return h+'<td class="sum e"></td><td class="sum d"></td><td class="sum nt"></td><td><input type="text" class="rm" value="'+esc(r.rem)+'"></td><td class="act"><button type="button" title="Delete row">&times;</button></td>';
+    return h+'<td class="sum e"></td><td class="sum d"></td><td class="sum nt"></td><td><input type="text" class="rm" value="'+esc(r.rem)+'"></td><td class="act" style="width:auto;white-space:nowrap;padding:0 8px"><button type="button" class="btn btn-outline btn-sm" data-act="edit">Edit</button> <button type="button" class="btn btn-danger btn-sm" data-act="del">Delete</button></td>';
   }
   function build(){ head(); body.innerHTML=''; data.forEach(function(r,ri){ var tr=document.createElement('tr'); tr.dataset.i=ri; tr.innerHTML=rowHtml(r,ri); body.appendChild(tr); }); totals(); }
   function totals(){
@@ -127,7 +150,8 @@
     [].forEach.call(tr.querySelectorAll('input.n'),function(i){ r.v[cols[+i.dataset.c].n]=i.value; }); }
   body.addEventListener('input',function(e){ var tr=e.target.closest('tr'); if(!tr) return; sync(tr); if(e.target.classList.contains('n')) totals(); });
   body.addEventListener('change',function(e){ if(e.target.classList.contains('id')){ var tr=e.target.closest('tr'), c=e.target.value.trim(); if(EMP[c]!==undefined && !tr.querySelector('.nm').value) tr.querySelector('.nm').value=EMP[c]; sync(tr); } });
-  body.addEventListener('click',function(e){ if(e.target.closest('.act button')){ data.splice(+e.target.closest('tr').dataset.i,1); build(); } });
+  body.addEventListener('click',function(e){ var b=e.target.closest('.act button'); if(!b) return; var i=+b.closest('tr').dataset.i;
+    if(b.dataset.act==='edit'){ open_(i); } else if(confirm('Delete this entry? It is removed from the ledger and the change is kept in the audit log.')){ data.splice(i,1); build(); doSave(true); } });
   hdr.addEventListener('click',function(e){ var b=e.target.closest('.x'); if(!b) return; var i=+b.dataset.i; if(confirm('Remove column "'+cols[i].n+'" and its amounts?')){ var n=cols[i].n; cols.splice(i,1); data.forEach(function(r){ delete (r.v||{})[n]; }); build(); } });
   body.addEventListener('keydown',function(e){ if(e.key!=='Enter') return; e.preventDefault(); var td=e.target.closest('td'), tr=td.parentNode, ix=[].indexOf.call(tr.cells,td), nx=tr.nextElementSibling; if(!nx){ blank(); nx=body.lastElementChild; } var inp=nx.cells[ix].querySelector('input'); if(inp) inp.focus(); });
   body.addEventListener('paste',function(e){ var t=(e.clipboardData||window.clipboardData).getData('text'); if(t.indexOf('\n')<0&&t.indexOf('\t')<0) return; e.preventDefault();
@@ -139,33 +163,66 @@
   document.getElementById('gridSearch').oninput=function(){ var q=this.value.trim().toLowerCase(); [].forEach.call(body.rows,function(tr){ var t=(tr.querySelector('.id').value+' '+tr.querySelector('.nm').value).toLowerCase(); tr.style.display=(!q||t.indexOf(q)>-1)?'':'none'; }); };
 
   /* ---- Add entry pop-up ---- */
-  var modal=document.getElementById('addModal'), mE=document.getElementById('m_earn'), mD=document.getElementById('m_ded');
-  function buildModal(){ mE.innerHTML=''; mD.innerHTML=''; cols.forEach(function(c,i){ var d=document.createElement('div'); d.className='field'; d.innerHTML='<label>'+esc(c.n)+'</label><input type="text" inputmode="decimal" data-n="'+esc(c.n)+'" data-t="'+c.t+'" value="" placeholder="0.00">'; (c.t=='D'?mD:mE).appendChild(d); }); live(); }
+  var modal=document.getElementById('addModal'), mE=document.getElementById('m_earn'), mD=document.getElementById('m_ded'), editIdx=null, touched={};
+  var FIXED={'Basic':'f_Basic','HRA':'f_HRA','Conveyance':'f_Conveyance','Special Allowance':'f_SpecialAllowance'};
+  function mInput(c){ return '<input type="text" inputmode="decimal" data-n="'+esc(c.n)+'" data-t="'+c.t+'" value="" placeholder="0.00">'; }
+  function buildModal(){
+    mE.innerHTML=''; mD.innerHTML='';
+    Object.keys(FIXED).forEach(function(n){ var f=document.getElementById(FIXED[n]); [].forEach.call(f.querySelectorAll('input'),function(i){ i.remove(); }); f.style.display=''; });
+    cols.forEach(function(c){ var d=document.createElement('div'); d.className='field';
+      if(FIXED[c.n] && c.t==='E'){ document.getElementById(FIXED[c.n]).insertAdjacentHTML('beforeend',mInput(c)); return; }
+      d.innerHTML='<label>'+esc(c.n)+'</label>'+mInput(c); (c.t=='D'?mD:mE).appendChild(d); });
+    Object.keys(FIXED).forEach(function(n){ var f=document.getElementById(FIXED[n]); if(!f.querySelector('input')) f.style.display='none'; });
+    document.querySelector('#m_earn').previousElementSibling.style.display=mE.children.length?'':'none';
+    document.querySelector('#m_ded').previousElementSibling.style.display=mD.children.length?'':'none';
+    touched={}; live();
+  }
+  function field(n){ return modal.querySelector('input[data-n="'+n+'"]'); }
   function live(){ var e=0,d=0; modal.querySelectorAll('input[data-n]').forEach(function(i){ var v=num(i.value); if(i.dataset.t=='D') d+=v; else e+=v; });
-    document.getElementById('l_e').textContent=money(e); document.getElementById('l_d').textContent=money(d); document.getElementById('l_n').textContent=money(e-d); }
-  modal.addEventListener('input',function(e){ if(e.target.dataset.n) live(); });
+    document.getElementById('l_e').textContent=money(e); document.getElementById('l_d').textContent=money(d); document.getElementById('l_n').textContent=money(e-d);
+    var g=0; Object.keys(FIXED).forEach(function(n){ var i=field(n); if(i) g+=num(i.value); }); document.getElementById('gross').textContent='\u20B9'+Math.round(g).toLocaleString('en-IN'); }
+  function recalc(force){ var b=field('Basic'); if(!b) return; var bv=num(b.value), r={HRA:num(document.getElementById('p_hra').value),Conveyance:num(document.getElementById('p_conv').value),'Special Allowance':num(document.getElementById('p_spec').value)};
+    Object.keys(r).forEach(function(n){ var i=field(n); if(!i) return; if(force) delete touched[n]; if(touched[n]) return; i.value=bv>0?String(Math.round(bv*Math.min(Math.max(r[n],0),100)/100)):''; }); live(); }
+  modal.addEventListener('input',function(e){ var t=e.target;
+    if(t.dataset.n){ if(t.dataset.n==='Basic') recalc(false); else if(FIXED[t.dataset.n]) touched[t.dataset.n]=1; live(); }
+    else if(t.id==='p_hra'||t.id==='p_conv'||t.id==='p_spec'){ recalc(false); } });
+  document.getElementById('recalc').onclick=function(){ recalc(true); };
   document.getElementById('m_emp').onchange=function(){ if(this.value){ document.getElementById('m_id').value=this.value; document.getElementById('m_name').value=EMP[this.value]||''; } };
-  document.getElementById('m_id').onchange=function(){ var c=this.value.trim(); if(EMP[c]!==undefined) document.getElementById('m_name').value=EMP[c]; };
-  function open_(){ buildModal(); document.getElementById('addForm').reset(); document.getElementById('m_date').value=new Date().toISOString().slice(0,10); modal.classList.add('open'); }
+  document.getElementById('m_id').onchange=function(){ var c=this.value.trim(); if(EMP[c]!==undefined){ document.getElementById('m_name').value=EMP[c]; document.getElementById('m_emp').value=c; } };
+  function open_(idx){
+    editIdx=(typeof idx==='number')?idx:null; buildModal(); document.getElementById('addForm').reset();
+    document.getElementById('m_title').textContent=editIdx===null?'Add Ledger Entry':'Edit Ledger Entry';
+    document.getElementById('m_save').textContent='Save';
+    document.getElementById('m_date').value=new Date().toISOString().slice(0,10);
+    if(editIdx!==null){ var r=data[editIdx]; document.getElementById('m_emp').value=EMP[r.id]!==undefined?r.id:''; document.getElementById('m_id').value=r.id||''; document.getElementById('m_name').value=r.name||'';
+      document.getElementById('m_date').value=r.date||''; document.getElementById('m_ref').value=r.ref||''; document.getElementById('m_rem').value=r.rem||'';
+      Object.keys(r.v||{}).forEach(function(n){ var i=field(n); if(i){ i.value=r.v[n]; if(FIXED[n]) touched[n]=1; } }); }
+    live(); modal.classList.add('open'); }
   function close_(){ modal.classList.remove('open'); }
-  document.getElementById('openAdd').onclick=open_; document.getElementById('closeAdd').onclick=close_; document.getElementById('cancelAdd').onclick=close_;
-  document.getElementById('addForm').onsubmit=function(ev){ ev.preventDefault(); var id=document.getElementById('m_id').value.trim(), nm=document.getElementById('m_name').value.trim();
-    if(!id&&!nm){ alert('Enter an employee ID or name.'); return; } var v={}; modal.querySelectorAll('input[data-n]').forEach(function(i){ if(i.value.trim()!=='') v[i.dataset.n]=i.value.replace(/,/g,''); });
-    data.push({id:id,name:nm||EMP[id]||'',date:document.getElementById('m_date').value,ref:document.getElementById('m_ref').value,rem:document.getElementById('m_rem').value,v:v}); build(); close_(); };
+  document.getElementById('openAdd').onclick=function(){ open_(); }; document.getElementById('closeAdd').onclick=close_; document.getElementById('cancelAdd').onclick=close_;
+  document.getElementById('addForm').onsubmit=function(ev){ ev.preventDefault();
+    var id=document.getElementById('m_id').value.trim(), nm=document.getElementById('m_name').value.trim(), sel=document.getElementById('m_emp').value;
+    if(sel&&!id){ id=sel; } if(!id&&!nm){ alert('Select an employee, or type an ID or name.'); return; }
+    var v={}; modal.querySelectorAll('input[data-n]').forEach(function(i){ if(i.value.trim()!=='') v[i.dataset.n]=i.value.replace(/,/g,''); });
+    var row={id:id,name:nm||EMP[id]||'',date:document.getElementById('m_date').value,ref:document.getElementById('m_ref').value,rem:document.getElementById('m_rem').value,v:v};
+    if(editIdx===null){ data.push(row); } else { row.eid=data[editIdx].eid; data[editIdx]=row; }
+    build(); close_(); doSave(true); };
+
 
   var saveBtn=document.getElementById('saveBtn');
   function csrf(){ var m=document.cookie.match(/csrftoken=([^;]+)/); return m?m[1]:'{{ csrf_token }}'; }
   if(LOCKED){ document.querySelectorAll('.sheet-tools button, #rows input, #hdr .x, #rows .act button').forEach(function(x){ x.disabled=true; }); }
-  if(saveBtn) saveBtn.onclick=function(){
-    saveBtn.disabled=true; saveBtn.textContent='Saving...';
+  function doSave(silent){
+    if(!saveBtn) return; saveBtn.disabled=true; saveBtn.textContent='Saving...';
     fetch('{% url "ledger_save" ledger.pk %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},credentials:'same-origin',
       body:JSON.stringify({name:document.getElementById('lname').value,reference_no:document.getElementById('lref').value,financial_year:document.getElementById('lfy').value,period:document.getElementById('lper').value,columns:cols,rows:data})})
     .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
     .then(function(x){ saveBtn.disabled=false; saveBtn.textContent='Save ledger';
       if(!x.ok||!x.j.ok){ alert(x.j.error||'Could not save.'); return; }
-      data=x.j.rows; build(); alert('Saved: '+x.j.added+' added, '+x.j.changed+' changed, '+x.j.voided+' removed.'); })
+      data=x.j.rows; build(); if(!silent) alert('Saved: '+x.j.added+' added, '+x.j.changed+' changed, '+x.j.voided+' removed.'); })
     .catch(function(){ saveBtn.disabled=false; saveBtn.textContent='Save ledger'; alert('Could not reach the server. Nothing was saved.'); });
-  };
+  }
+  if(saveBtn) saveBtn.onclick=function(){ doSave(false); };
   window.__open=open_;
   build();
 })();
