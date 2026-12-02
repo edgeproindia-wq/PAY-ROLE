@@ -182,6 +182,7 @@ STRUCTURE = """
   Loan Recovery Entries|acc_loans
   Branch-Wise Cost Allocation|acc_allocation
   General Ledger Mapping|acc_mapping
+  Employee Ledgers|ledger_list
   Accounting Export|acc_export
   Reconciliation|acc_reconcile
 15|reports-analytics|Payroll Reports & Analytics

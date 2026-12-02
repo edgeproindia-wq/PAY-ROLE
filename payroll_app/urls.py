@@ -266,3 +266,6 @@ urlpatterns += _sr.urlpatterns
 
 from . import salary_structure_actions as _ssa  # noqa: E402
 urlpatterns += _ssa.urlpatterns
+
+from . import ledger_views as _led  # noqa: E402
+urlpatterns += _led.urlpatterns

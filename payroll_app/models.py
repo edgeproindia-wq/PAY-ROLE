@@ -763,3 +763,5 @@ from .accounting_models import AccountingSettings, JournalEntry, JournalLine, Jo
 from .biometric_models import BiometricDevice, BiometricIdMap, BiometricPunch  # noqa: E402,F401
 from .biometric_pairing_models import BiometricPairing  # noqa: E402,F401
 from . import statutory_rule_models  # noqa: E402,F401
+
+from . import ledger_models  # noqa: E402,F401

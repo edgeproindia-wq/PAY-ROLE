@@ -216,6 +216,7 @@ PAYROLL_ADMIN_ALLOWED = {
     'hr_pay_components', 'hr_professional_tax', 'hr_form16', 'notifications', 'notification_mark_read',
     'logout', 'post_login_redirect', 'post_login_employee_aware', 'password_change', 'password_change_done',
     'issued_credentials',
+    'ledger_list', 'ledger_sheet', 'ledger_save', 'ledger_status', 'ledger_export_xlsx', 'ledger_export_pdf',
 }
 _ALWAYS = {'password_change', 'password_change_done', 'logout', 'login'}
 

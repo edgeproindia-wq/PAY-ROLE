@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Employee Ledgers · Payroll{% endblock %}
+{% block content %}
+<style>.num{ text-align:right; font-variant-numeric:tabular-nums; } .filters{ display:flex; gap:10px; flex-wrap:wrap; padding:14px 18px; border-bottom:1px solid var(--line-soft); } .filters input,.filters select{ width:auto; min-width:150px; } .filters input[type=text]{ width:280px; }</style>
+<div class="page-header">
+  <div><h1 class="page-title">Employee Ledgers</h1><p class="page-subtitle">Create a ledger, then type the employees and amounts like Excel</p></div>
+  <div class="page-actions"><button class="btn btn-primary" onclick="document.getElementById('newLedgerModal').classList.add('open')">+ New Ledger</button></div>
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    <input type="text" name="q" placeholder="Search ledger name or reference" value="{{ q }}">
+    <select name="fy"><option value="">All financial years</option>{% for f in fy_choices %}<option {% if f == fy %}selected{% endif %}>{{ f }}</option>{% endfor %}</select>
+    <select name="status"><option value="">All status</option><option value="ACTIVE" {% if status == 'ACTIVE' %}selected{% endif %}>Active</option><option value="CLOSED" {% if status == 'CLOSED' %}selected{% endif %}>Closed</option></select>
+    <button class="btn btn-dark btn-sm" type="submit">Filter</button>
+  </form>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Ledger</th><th>Period</th><th>Entries</th><th class="num">Earnings</th><th class="num">Deductions</th><th class="num">Net</th><th>Status</th><th class="no-print">Actions</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td><a href="{% url 'ledger_sheet' r.l.pk %}" class="cell-title" style="text-decoration:none">{{ r.l.name }}</a><div class="text-sm text-muted">{{ r.l.reference_no }} &middot; FY {{ r.l.financial_year }}</div></td>
+      <td>{{ r.l.period|default:"&mdash;" }}</td><td>{{ r.n }}</td><td class="num">&#8377;{{ r.e }}</td><td class="num">&#8377;{{ r.d }}</td><td class="num" style="font-weight:700">&#8377;{{ r.net }}</td>
+      <td><span class="badge {% if r.l.status == 'ACTIVE' %}badge-success{% else %}badge-neutral{% endif %}">{{ r.l.get_status_display }}</span></td>
+      <td class="no-print"><div class="row-actions"><a class="btn btn-outline btn-sm" href="{% url 'ledger_sheet' r.l.pk %}">Open</a><a class="btn btn-outline btn-sm" href="{% url 'ledger_export_xlsx' r.l.pk %}">Excel</a><a class="btn btn-outline btn-sm" href="{% url 'ledger_export_pdf' r.l.pk %}">PDF</a></div></td></tr>
+    {% empty %}<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No ledgers yet. Click <b>+ New Ledger</b> to create one.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+<div class="modal-overlay" id="newLedgerModal"><div class="modal-box">
+  <div class="modal-head"><h3>New Ledger</h3><button class="modal-close" type="button" onclick="document.getElementById('newLedgerModal').classList.remove('open')">&times;</button></div>
+  <form method="post">{% csrf_token %}<div class="modal-body"><div class="form-grid">
+    <div class="field"><label>Ledger name *</label><input type="text" name="name" maxlength="120" required></div>
+    <div class="field"><label>Reference number *</label><input type="text" name="reference_no" maxlength="40" required></div>
+    <div class="field"><label>Financial year *</label><select name="financial_year">{% for f in fy_choices %}<option>{{ f }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Month / period</label><input type="text" name="period" maxlength="40" placeholder="e.g. December 2026"></div>
+    <div class="field" style="grid-column:1/-1"><label>Description</label><input type="text" name="description" maxlength="500"></div>
+  </div></div>
+  <div class="modal-foot"><button type="button" class="btn btn-outline" onclick="document.getElementById('newLedgerModal').classList.remove('open')">Cancel</button><button type="submit" class="btn btn-primary">Create ledger</button></div></form>
+</div></div>
+{% endblock %}

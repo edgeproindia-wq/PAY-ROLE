@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ ledger.name }} · Ledger{% endblock %}
+{% block content %}
+<style>
+  .modal-box.wide{ max-width:900px; }
+  .sheet-meta{ display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:12px 16px; padding:16px 18px; border-bottom:1px solid var(--line-soft); }
+  .sheet-meta .field{ margin:0; }
+  .sheet-tools{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 18px; border-bottom:1px solid var(--line-soft); background:#fafbfc; }
+  .sheet-tools .sp{ flex:1; }
+  .grid-wrap{ overflow:auto; max-height:540px; }
+  table.sheet{ border-collapse:separate; border-spacing:0; min-width:100%; font-size:13px; }
+  table.sheet th{ position:sticky; top:0; z-index:2; background:#1f9347; color:#fff; font-size:11px; letter-spacing:.04em; text-transform:uppercase; padding:9px 8px; text-align:left; border-right:1px solid rgba(255,255,255,.25); white-space:nowrap; }
+  table.sheet th.ded{ background:#b4452f; }
+  table.sheet th.sum{ background:#14532d; text-align:right; }
+  table.sheet th .x{ margin-left:6px; cursor:pointer; opacity:.7; background:none; border:none; color:#fff; font-size:14px; line-height:1; }
+  table.sheet td{ padding:0; border-right:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft); background:#fff; }
+  table.sheet td.rn{ width:38px; text-align:center; color:var(--muted); background:#f4f6f8; font-size:12px; }
+  table.sheet td input{ width:100%; min-width:92px; border:none; border-radius:0; background:transparent; padding:9px 8px; font-size:13px; box-shadow:none; }
+  table.sheet td input.id{ min-width:96px; } table.sheet td input.nm{ min-width:160px; } table.sheet td input.rm{ min-width:170px; } table.sheet td input.rf{ min-width:110px; }
+  table.sheet td input:focus{ outline:2px solid var(--accent); outline-offset:-2px; background:#f3faf5; }
+  table.sheet td input.n{ text-align:right; font-variant-numeric:tabular-nums; }
+  table.sheet td.sum{ text-align:right; padding:9px 10px; font-weight:700; background:#f8fafb; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  table.sheet td.act{ width:34px; text-align:center; background:#f4f6f8; }
+  table.sheet td.act button{ border:none; background:none; color:var(--faint); cursor:pointer; font-size:16px; }
+  table.sheet td.act button:hover{ color:var(--danger); }
+  table.sheet tfoot td{ position:sticky; bottom:0; background:#eef6f0; font-weight:800; padding:10px; text-align:right; border-top:2px solid #1f9347; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  table.sheet tfoot td.l{ text-align:left; }
+  .hintline{ padding:10px 18px; font-size:12px; color:var(--muted); }
+  .sec-title{ font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; margin:16px 0 10px; padding-top:14px; border-top:1px solid var(--line-soft); }
+  .sec-title.e{ color:#1f9347; } .sec-title.d{ color:#b4452f; }
+  .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px 16px; } .grid3 .field{ margin:0; }
+  @media (max-width:820px){ .grid3,.sheet-meta{ grid-template-columns:1fr; } }
+  .full{ grid-column:1 / -1; }
+  .live{ display:flex; gap:22px; margin-top:16px; padding:12px 14px; border-radius:8px; background:#f1f8f4; border:1px solid #d3eadc; font-size:13px; }
+  .live b{ font-variant-numeric:tabular-nums; }
+</style>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ ledger.name }}</h1>
+    <p class="page-subtitle">Add entries with the form or type straight into the sheet, like Excel. Only the employees you enter are in this ledger.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{% url 'ledger_list' %}">&larr; All ledgers</a>
+    <a class="btn btn-outline" href="{% url 'ledger_export_xlsx' ledger.pk %}">&#8681; Excel</a>
+    <a class="btn btn-outline" href="{% url 'ledger_export_pdf' ledger.pk %}">&#8681; PDF</a>
+    <form method="post" action="{% url 'ledger_status' ledger.pk %}" style="display:inline">{% csrf_token %}<button class="btn btn-outline" type="submit">{% if locked %}Reopen{% else %}Close ledger{% endif %}</button></form>
+    {% if not locked %}<button class="btn btn-primary" type="button" id="saveBtn">Save ledger</button>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="sheet-meta">
+    <div class="field"><label>Ledger name</label><input type="text" id="lname" value="{{ ledger.name }}" maxlength="120"></div>
+    <div class="field"><label>Reference no.</label><input type="text" id="lref" value="{{ ledger.reference_no }}" maxlength="40"></div>
+    <div class="field"><label>Financial year</label><select id="lfy">{% for fy in fy_choices %}<option {% if fy == ledger.financial_year %}selected{% endif %}>{{ fy }}</option>{% endfor %}{% if ledger.financial_year not in fy_choices %}<option selected>{{ ledger.financial_year }}</option>{% endif %}</select></div>
+    <div class="field"><label>Month / period</label><input type="text" id="lper" value="{{ ledger.period }}" maxlength="40"></div>
+  </div>
+  {% if locked %}<div class="hintline" style="background:#fff4e0;color:#8a5200">This ledger is closed. Click <b>Reopen</b> to change it.</div>{% endif %}
+  <div class="sheet-tools">
+    <button class="btn btn-primary btn-sm" type="button" id="openAdd">+ Add entry</button>
+    <button class="btn btn-dark btn-sm" type="button" id="addRow">+ Blank row</button>
+    <button class="btn btn-outline btn-sm" type="button" id="addCol">+ Add column</button>
+    <input type="text" id="gridSearch" placeholder="Search ID or name" style="width:220px">
+    <span class="sp"></span><span class="text-sm text-muted" id="rowCount"></span>
+  </div>
+  <div class="grid-wrap"><table class="sheet"><thead><tr id="hdr"></tr></thead><tbody id="rows"></tbody><tfoot><tr id="ftr"></tr></tfoot></table></div>
+  <div class="hintline">Green columns are earnings, red columns are deductions. Net = Earnings &minus; Deductions. Type an Employee ID and the name fills in. You can paste rows copied from Excel (ID, Name, then amounts).</div>
+</div>
+
+<div class="modal-overlay" id="addModal">
+  <div class="modal-box wide">
+    <div class="modal-head"><h3>Add Ledger Entry</h3><button class="modal-close" type="button" id="closeAdd">&times;</button></div>
+    <form id="addForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>Employee</label><select id="m_emp"><option value="">Type ID and name below, or choose here</option>{% for e in employees %}<option value="{{ e.code }}">{{ e.code }} - {{ e.name }}</option>{% endfor %}</select></div>
+          <div class="field"><label>Transaction date</label><input type="date" id="m_date"></div>
+          <div class="field"><label>Employee ID</label><input type="text" id="m_id" placeholder="e.g. EPRO001"></div>
+          <div class="field"><label>Name</label><input type="text" id="m_name" placeholder="Employee name"></div>
+          <div class="field"><label>Reference number</label><input type="text" id="m_ref"></div>
+          <div class="field"><label>Remarks</label><input type="text" id="m_rem" maxlength="200"></div>
+        </div>
+        <div class="sec-title e">Earnings</div><div class="grid3" id="m_earn"></div>
+        <div class="sec-title d">Deductions</div><div class="grid3" id="m_ded"></div>
+        <div class="live"><span>Earnings <b id="l_e">&#8377;0.00</b></span><span>Deductions <b id="l_d">&#8377;0.00</b></span><span>Net <b id="l_n">&#8377;0.00</b></span></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="cancelAdd">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add to ledger</button>
+      </div>
+    </form>
+  </div>
+</div>
+<datalist id="empIds">{% for e in employees %}<option value="{{ e.code }}">{{ e.name }}</option>{% endfor %}</datalist>
+
+<script>
+(function(){
+  var EMP={ {% for e in employees %}"{{ e.code }}":"{{ e.name|escapejs }}",{% endfor %} };
+  var cols={{ columns_json|safe }};
+  var data={{ rows_json|safe }};   /* [{eid,id,name,date,ref,rem,v:{ColName:amount}}] */
+  var LOCKED={% if locked %}true{% else %}false{% endif %};
+  var hdr=document.getElementById('hdr'), body=document.getElementById('rows'), ftr=document.getElementById('ftr');
+  function money(n){ return '₹'+(Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function num(s){ var x=parseFloat(String(s).replace(/,/g,'')); return isNaN(x)?0:x; }
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+  function head(){
+    var h='<th>#</th><th>Employee ID</th><th>Name</th><th>Date</th><th>Reference</th>';
+    cols.forEach(function(c,i){ h+='<th class="'+(c.t=='D'?'ded':'')+'" style="text-align:right">'+esc(c.n)+'<button class="x" type="button" data-i="'+i+'" title="Remove column">&times;</button></th>'; });
+    hdr.innerHTML=h+'<th class="sum">Earnings</th><th class="sum">Deductions</th><th class="sum">Net</th><th>Remarks</th><th></th>';
+  }
+  function rowHtml(r,ri){
+    var h='<td class="rn">'+(ri+1)+'</td><td><input type="text" class="id" list="empIds" value="'+esc(r.id)+'"></td><td><input type="text" class="nm" value="'+esc(r.name)+'"></td><td><input type="date" class="dt" value="'+esc(r.date)+'"></td><td><input type="text" class="rf" value="'+esc(r.ref)+'" maxlength="60"></td>';
+    cols.forEach(function(c,ci){ h+='<td><input type="text" inputmode="decimal" class="n" data-c="'+ci+'" value="'+esc((r.v||{})[c.n]||'')+'" placeholder="0.00"></td>'; });
+    return h+'<td class="sum e"></td><td class="sum d"></td><td class="sum nt"></td><td><input type="text" class="rm" value="'+esc(r.rem)+'"></td><td class="act"><button type="button" title="Delete row">&times;</button></td>';
+  }
+  function build(){ head(); body.innerHTML=''; data.forEach(function(r,ri){ var tr=document.createElement('tr'); tr.dataset.i=ri; tr.innerHTML=rowHtml(r,ri); body.appendChild(tr); }); totals(); }
+  function totals(){
+    var sums=cols.map(function(){return 0;}), E=0, D=0;
+    [].forEach.call(body.rows,function(tr){ var e=0,d=0;
+      [].forEach.call(tr.querySelectorAll('input.n'),function(i){ var c=+i.dataset.c, v=num(i.value); sums[c]+=v; if(cols[c].t=='D') d+=v; else e+=v; });
+      tr.querySelector('.sum.e').textContent=money(e); tr.querySelector('.sum.d').textContent=money(d); tr.querySelector('.sum.nt').textContent=money(e-d); E+=e; D+=d; });
+    ftr.innerHTML='<td class="l" colspan="5">Total ('+body.rows.length+' entries)</td>'+sums.map(function(s){return '<td>'+money(s)+'</td>';}).join('')+'<td>'+money(E)+'</td><td>'+money(D)+'</td><td>'+money(E-D)+'</td><td></td><td></td>';
+    document.getElementById('rowCount').textContent=body.rows.length+' entries';
+  }
+  function sync(tr){ var r=data[+tr.dataset.i]; r.id=tr.querySelector('.id').value; r.name=tr.querySelector('.nm').value; r.date=tr.querySelector('.dt').value; r.ref=tr.querySelector('.rf').value; r.rem=tr.querySelector('.rm').value; r.v={};
+    [].forEach.call(tr.querySelectorAll('input.n'),function(i){ r.v[cols[+i.dataset.c].n]=i.value; }); }
+  body.addEventListener('input',function(e){ var tr=e.target.closest('tr'); if(!tr) return; sync(tr); if(e.target.classList.contains('n')) totals(); });
+  body.addEventListener('change',function(e){ if(e.target.classList.contains('id')){ var tr=e.target.closest('tr'), c=e.target.value.trim(); if(EMP[c]!==undefined && !tr.querySelector('.nm').value) tr.querySelector('.nm').value=EMP[c]; sync(tr); } });
+  body.addEventListener('click',function(e){ if(e.target.closest('.act button')){ data.splice(+e.target.closest('tr').dataset.i,1); build(); } });
+  hdr.addEventListener('click',function(e){ var b=e.target.closest('.x'); if(!b) return; var i=+b.dataset.i; if(confirm('Remove column "'+cols[i].n+'" and its amounts?')){ var n=cols[i].n; cols.splice(i,1); data.forEach(function(r){ delete (r.v||{})[n]; }); build(); } });
+  body.addEventListener('keydown',function(e){ if(e.key!=='Enter') return; e.preventDefault(); var td=e.target.closest('td'), tr=td.parentNode, ix=[].indexOf.call(tr.cells,td), nx=tr.nextElementSibling; if(!nx){ blank(); nx=body.lastElementChild; } var inp=nx.cells[ix].querySelector('input'); if(inp) inp.focus(); });
+  body.addEventListener('paste',function(e){ var t=(e.clipboardData||window.clipboardData).getData('text'); if(t.indexOf('\n')<0&&t.indexOf('\t')<0) return; e.preventDefault();
+    var start=+e.target.closest('tr').dataset.i; t.replace(/\r/g,'').split('\n').filter(function(l){return l.trim()!=='';}).forEach(function(l,k){ var p=l.split('\t'), r=data[start+k]; if(!r){ r={id:'',name:'',date:'',ref:'',rem:'',v:{}}; data.push(r); }
+      r.id=p[0]||''; r.name=p[1]||EMP[r.id]||''; cols.forEach(function(c,ci){ if(p[2+ci]!==undefined) r.v[c.n]=p[2+ci].replace(/,/g,''); }); }); build(); });
+  function blank(){ data.push({id:'',name:'',date:'',ref:'',rem:'',v:{}}); build(); }
+  document.getElementById('addRow').onclick=function(){ blank(); body.lastElementChild.querySelector('input.id').focus(); };
+  document.getElementById('addCol').onclick=function(){ var n=prompt('Column name (for example: Incentive, Canteen)'); if(!n||!n.trim()) return; var d=confirm('Is "'+n.trim()+'" a DEDUCTION?\nOK = Deduction, Cancel = Earning'); cols.push({n:n.trim().slice(0,30),t:d?'D':'E'}); build(); };
+  document.getElementById('gridSearch').oninput=function(){ var q=this.value.trim().toLowerCase(); [].forEach.call(body.rows,function(tr){ var t=(tr.querySelector('.id').value+' '+tr.querySelector('.nm').value).toLowerCase(); tr.style.display=(!q||t.indexOf(q)>-1)?'':'none'; }); };
+
+  /* ---- Add entry pop-up ---- */
+  var modal=document.getElementById('addModal'), mE=document.getElementById('m_earn'), mD=document.getElementById('m_ded');
+  function buildModal(){ mE.innerHTML=''; mD.innerHTML=''; cols.forEach(function(c,i){ var d=document.createElement('div'); d.className='field'; d.innerHTML='<label>'+esc(c.n)+'</label><input type="text" inputmode="decimal" data-n="'+esc(c.n)+'" data-t="'+c.t+'" value="" placeholder="0.00">'; (c.t=='D'?mD:mE).appendChild(d); }); live(); }
+  function live(){ var e=0,d=0; modal.querySelectorAll('input[data-n]').forEach(function(i){ var v=num(i.value); if(i.dataset.t=='D') d+=v; else e+=v; });
+    document.getElementById('l_e').textContent=money(e); document.getElementById('l_d').textContent=money(d); document.getElementById('l_n').textContent=money(e-d); }
+  modal.addEventListener('input',function(e){ if(e.target.dataset.n) live(); });
+  document.getElementById('m_emp').onchange=function(){ if(this.value){ document.getElementById('m_id').value=this.value; document.getElementById('m_name').value=EMP[this.value]||''; } };
+  document.getElementById('m_id').onchange=function(){ var c=this.value.trim(); if(EMP[c]!==undefined) document.getElementById('m_name').value=EMP[c]; };
+  function open_(){ buildModal(); document.getElementById('addForm').reset(); document.getElementById('m_date').value=new Date().toISOString().slice(0,10); modal.classList.add('open'); }
+  function close_(){ modal.classList.remove('open'); }
+  document.getElementById('openAdd').onclick=open_; document.getElementById('closeAdd').onclick=close_; document.getElementById('cancelAdd').onclick=close_;
+  document.getElementById('addForm').onsubmit=function(ev){ ev.preventDefault(); var id=document.getElementById('m_id').value.trim(), nm=document.getElementById('m_name').value.trim();
+    if(!id&&!nm){ alert('Enter an employee ID or name.'); return; } var v={}; modal.querySelectorAll('input[data-n]').forEach(function(i){ if(i.value.trim()!=='') v[i.dataset.n]=i.value.replace(/,/g,''); });
+    data.push({id:id,name:nm||EMP[id]||'',date:document.getElementById('m_date').value,ref:document.getElementById('m_ref').value,rem:document.getElementById('m_rem').value,v:v}); build(); close_(); };
+
+  var saveBtn=document.getElementById('saveBtn');
+  function csrf(){ var m=document.cookie.match(/csrftoken=([^;]+)/); return m?m[1]:'{{ csrf_token }}'; }
+  if(LOCKED){ document.querySelectorAll('.sheet-tools button, #rows input, #hdr .x, #rows .act button').forEach(function(x){ x.disabled=true; }); }
+  if(saveBtn) saveBtn.onclick=function(){
+    saveBtn.disabled=true; saveBtn.textContent='Saving...';
+    fetch('{% url "ledger_save" ledger.pk %}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},credentials:'same-origin',
+      body:JSON.stringify({name:document.getElementById('lname').value,reference_no:document.getElementById('lref').value,financial_year:document.getElementById('lfy').value,period:document.getElementById('lper').value,columns:cols,rows:data})})
+    .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+    .then(function(x){ saveBtn.disabled=false; saveBtn.textContent='Save ledger';
+      if(!x.ok||!x.j.ok){ alert(x.j.error||'Could not save.'); return; }
+      data=x.j.rows; build(); alert('Saved: '+x.j.added+' added, '+x.j.changed+' changed, '+x.j.voided+' removed.'); })
+    .catch(function(){ saveBtn.disabled=false; saveBtn.textContent='Save ledger'; alert('Could not reach the server. Nothing was saved.'); });
+  };
+  window.__open=open_;
+  build();
+})();
+</script>
+{% endblock %}

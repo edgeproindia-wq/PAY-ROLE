@@ -1,4 +1,4 @@
-"""Accounting Integration in the payroll structure: all nine features are real pages the owner can open."""
+"""Accounting Integration in the payroll structure: all ten features are real pages the owner can open."""
 from django.test import TestCase
 from django.urls import reverse
 
@@ -11,18 +11,18 @@ class AccountingMenuTests(TestCase):
         self.co = make_company('Acc Menu Co')
         self.owner = make_user('acc_menu_owner', 'COMPANY_OWNER', self.co)
 
-    def test_all_nine_accounting_features_have_a_real_page(self):
+    def test_all_ten_accounting_features_have_a_real_page(self):
         section = get_section('accounting-integration')
-        self.assertEqual(len(section['children']), 9)
+        self.assertEqual(len(section['children']), 10)
         for child in section['children']:
             with self.subTest(feature=child['label']):
                 self.assertTrue(child['url_name'], f"{child['label']} is still marked planned")
                 reverse(child['url_name'])
 
-    def test_the_overview_says_nine_of_nine_are_available(self):
+    def test_the_overview_says_ten_of_ten_are_available(self):
         self.client.force_login(self.owner)
         r = self.client.get(reverse(overview_name(get_section('accounting-integration'))))
-        self.assertContains(r, '9 of 9 features are available')
+        self.assertContains(r, '10 of 10 features are available')
 
     def test_every_accounting_page_opens_for_the_owner(self):
         self.client.force_login(self.owner)
