@@ -275,3 +275,6 @@ urlpatterns += _org.urlpatterns
 
 from . import attendance_control as _acl  # noqa: E402
 urlpatterns += _acl.urlpatterns
+
+from . import salary_mgmt as _smg  # noqa: E402
+urlpatterns += _smg.urlpatterns

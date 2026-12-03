@@ -150,6 +150,15 @@ def _company_rates(company):
     return pf_pct / 100, esi_pct / 100
 
 
+def exit_unpaid_days(employee, start, end):
+    """Days of the month after the employee's last working day (from a Full & Final settlement), or 0.
+    Only a last working day inside the month counts; the day itself is paid."""
+    from .models import FullFinalSettlement
+    s = (FullFinalSettlement.objects.filter(employee=employee, last_working_day__gte=start, last_working_day__lt=end)
+         .order_by('-created_at', '-pk').first())
+    return Decimal((end - s.last_working_day).days) if s else Decimal('0')
+
+
 def calculate_line(run, employee, period):
     """Return a dict of PayrollRunLine field values, or None when the employee
     has no salary structure (they are skipped, as before)."""
@@ -188,6 +197,11 @@ def calculate_line(run, employee, period):
         absent_dates = set(att.filter(status__in=['ABSENT', 'HALF_DAY']).values_list('date', flat=True))
         lop_days += unpaid_leave_days(employee, max(start, doj) if doj else start, end, absent_dates)
         lop_days = min(lop_days, Decimal(days_in_month) - not_joined_days)
+        # Exit proration: days after the last working day (from the Full & Final settlement) are not paid either.
+        exit_days = exit_unpaid_days(employee, start, end)
+        if exit_days:
+            not_joined_days = min(not_joined_days + exit_days, Decimal(days_in_month))
+            lop_days = min(lop_days, Decimal(days_in_month) - not_joined_days)
     else:
         not_joined_days = Decimal('0')
 

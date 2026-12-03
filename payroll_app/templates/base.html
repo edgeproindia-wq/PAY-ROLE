@@ -385,7 +385,16 @@
       <div class="sb-group" data-group="salary-structure">
         <button type="button" class="sb-group-head" aria-expanded="false"><svg class="svg-ic" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg><span class="tx">Salary Structure &amp; CTC Management</span><span class="sb-caret"></span></button>
         <div class="sb-sub">
+          {% url 'sm_templates' as u_sm0 %}{% if u_sm0 %}<a href="{{ u_sm0 }}"><span class="tx">Salary Structure Templates</span></a>{% endif %}
           {% url 'salary_structure' as u_s5_1 %}{% if u_s5_1 %}<a href="{{ u_s5_1 }}"><span class="tx">Employee Salary Assignment</span></a>{% endif %}
+          {% url 'sm_ctc' as u_sm1 %}{% if u_sm1 %}<a href="{{ u_sm1 }}"><span class="tx">Monthly Salary Structure</span></a>{% endif %}
+          {% url 'sm_ctc_annual' as u_sm2 %}{% if u_sm2 %}<a href="{{ u_sm2 }}"><span class="tx">Annual Salary Structure</span></a>{% endif %}
+          {% url 'sm_breakup' as u_sm3 %}{% if u_sm3 %}<a href="{{ u_sm3 }}"><span class="tx">CTC Breakup</span></a>{% endif %}
+          {% url 'sm_gross' as u_sm4 %}{% if u_sm4 %}<a href="{{ u_sm4 }}"><span class="tx">Gross Salary Calculation</span></a>{% endif %}
+          {% url 'sm_employer' as u_sm5 %}{% if u_sm5 %}<a href="{{ u_sm5 }}"><span class="tx">Employer Contribution Calculation</span></a>{% endif %}
+          {% url 'sm_net' as u_sm6 %}{% if u_sm6 %}<a href="{{ u_sm6 }}"><span class="tx">Net Salary Estimation</span></a>{% endif %}
+          {% url 'sm_assign' as u_sm7 %}{% if u_sm7 %}<a href="{{ u_sm7 }}"><span class="tx">Salary Revision</span></a>{% endif %}
+          {% url 'sm_increment' as u_sm8 %}{% if u_sm8 %}<a href="{{ u_sm8 }}"><span class="tx">Increment Management</span></a>{% endif %}
           {% url 'salary_history' as u_s5_2 %}{% if u_s5_2 %}<a href="{{ u_s5_2 }}"><span class="tx">Salary Structure History</span></a>{% endif %}
         </div>
       </div>

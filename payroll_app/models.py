@@ -769,3 +769,5 @@ from . import ledger_models  # noqa: E402,F401
 from . import org_models  # noqa: E402,F401
 
 from . import attendance_models  # noqa: E402,F401
+
+from . import salary_mgmt_models  # noqa: E402,F401

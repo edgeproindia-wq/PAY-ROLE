@@ -1,0 +1,20 @@
+<div class="sm-box">
+  {% for w in b.warnings %}<div class="alert warning" style="margin-bottom:10px">{{ w }}</div>{% endfor %}
+  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:12px">
+    <div><span class="sm-note">Monthly CTC</span><div class="sm-big">{{ b.ctc }}</div></div>
+    <div><span class="sm-note">Annual CTC</span><div class="sm-big">{{ b.ctc_annual }}</div></div>
+    <div><span class="sm-note">Monthly gross</span><div class="sm-big">{{ b.gross }}</div></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th class="num">Monthly</th><th class="num">Annual</th></tr></thead>
+    <tbody>
+      <tr><td colspan="3"><b>Earnings</b></td></tr>
+      {% for e in b.earnings %}<tr><td>{{ e.name }}</td><td class="num">{{ e.amount }}</td><td class="num">{{ e.annual }}</td></tr>{% endfor %}
+      <tr class="sm-total"><td>Gross salary</td><td class="num">{{ b.gross }}</td><td class="num">{{ b.gross_annual }}</td></tr>
+      {% if b.variable %}<tr><td colspan="3"><b>Variable pay (target, paid when earned)</b></td></tr>
+      {% for e in b.variable %}<tr><td>{{ e.name }}</td><td class="num">{{ e.amount }}</td><td class="num">{{ e.annual }}</td></tr>{% endfor %}{% endif %}
+      <tr><td colspan="3"><b>Employer contributions</b></td></tr>
+      {% for e in b.employer %}<tr><td>{{ e.name }}</td><td class="num">{{ e.amount }}</td><td class="num">{{ e.annual }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>

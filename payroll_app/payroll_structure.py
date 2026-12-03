@@ -54,16 +54,16 @@ STRUCTURE = """
   Component History|
   Other Pay Items|hr_pay_components
 5|salary-structure|Salary Structure & CTC Management
-  Salary Structure Templates|
+  Salary Structure Templates|sm_templates
   Employee Salary Assignment|salary_structure
-  Monthly Salary Structure|
-  Annual Salary Structure|
-  CTC Breakup|
-  Gross Salary Calculation|
-  Employer Contribution Calculation|
-  Net Salary Estimation|
-  Salary Revision|
-  Increment Management|
+  Monthly Salary Structure|sm_ctc
+  Annual Salary Structure|sm_ctc_annual
+  CTC Breakup|sm_breakup
+  Gross Salary Calculation|sm_gross
+  Employer Contribution Calculation|sm_employer
+  Net Salary Estimation|sm_net
+  Salary Revision|sm_assign
+  Increment Management|sm_increment
   Salary Structure History|salary_history
 6|attendance-payable-days|Attendance & Payable Days
   Attendance Import from HRMS|

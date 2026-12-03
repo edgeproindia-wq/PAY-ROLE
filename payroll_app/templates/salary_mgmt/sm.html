@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Salary Structure{% endblock %}
+{% block content %}
+<style>
+.sm-tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+.sm-tabs a{ padding:7px 14px; border:1px solid var(--line-soft); border-radius:999px; font-size:13px; text-decoration:none; color:inherit; background:var(--card,#fff); }
+.sm-tabs a.on{ background:var(--primary,#15803d); color:#fff; border-color:transparent; }
+.sm-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; padding:16px 18px; }
+.sm-grid label{ display:block; font-size:12px; color:#64748b; margin-bottom:4px; }
+.sm-grid input,.sm-grid select{ width:100%; }
+.num{ text-align:right; font-variant-numeric:tabular-nums; }
+.sm-total td{ font-weight:700; background:#f8fafc; }
+.sm-box{ border:1px solid var(--line-soft); border-radius:10px; padding:14px 16px; margin:16px 18px; background:#fff; }
+.sm-big{ font-size:22px; font-weight:700; }
+.sm-note{ font-size:12px; color:#64748b; }
+.muted-row td{ opacity:.55; }
+</style>
+<div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">{{ company.name }}</p></div></div>
+<div class="sm-tabs">{% for url, label in tabs %}<a href="{% url url %}" class="{% if url == tab %}on{% endif %}">{{ label }}</a>{% endfor %}</div>
+{% if messages %}{% for m in messages %}<div class="alert {{ m.tags }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endif %}
+
+{# ============ COMPONENTS ============ #}
+{% if page == 'sm_components' %}
+<div class="card">
+  <div class="card-head" style="display:flex;justify-content:space-between;align-items:center"><h3>Earnings, deductions and employer contributions</h3>
+    <button class="btn btn-primary btn-sm" type="button" onclick="cOpen()">+ Add component</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Fixed / Variable</th><th>Calculation</th><th>Taxable</th><th>Status</th><th class="no-print">Actions</th></tr></thead>
+    <tbody>{% for r in rows %}<tr class="{% if not r.c.is_active %}muted-row{% endif %}">
+      <td><b>{{ r.c.code }}</b></td><td>{{ r.c.name }}{% if r.c.note %}<div class="sm-note">{{ r.c.note }}</div>{% endif %}</td>
+      <td>{{ r.c.get_kind_display }}</td><td>{{ r.c.get_nature_display }}</td>
+      <td>{{ r.c.get_calc_type_display }}{% if r.c.calc_type == 'FIXED' %}: {{ r.c.value }}{% elif r.c.calc_type == 'PERCENT_BASIC' or r.c.calc_type == 'PERCENT_CTC' or r.c.calc_type == 'PERCENT_GROSS' %}: {{ r.c.value }}%{% elif r.c.calc_type == 'FORMULA' %}: {{ r.c.formula }}{% endif %}</td>
+      <td>{% if r.c.kind == 'EARNING' %}{{ r.c.taxable|yesno:"Yes,No" }}{% else %}—{% endif %}</td>
+      <td><span class="badge {% if r.c.is_active %}badge-success{% else %}badge-neutral{% endif %}">{% if r.c.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+      <td class="no-print"><div class="row-actions">
+        <button class="btn btn-outline btn-sm" type="button" data-row="{{ r.json }}" onclick="cOpen(this)">Edit</button>
+        <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="pk" value="{{ r.c.pk }}"><button class="btn btn-outline btn-sm" type="submit">{% if r.c.is_active %}Set inactive{% else %}Activate{% endif %}</button></form>
+        {% if not r.c.is_system %}<form method="post" style="display:inline" onsubmit="return confirm('Delete this component?')">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ r.c.pk }}"><button class="btn btn-outline btn-sm" type="submit" style="color:#b91c1c">Delete</button></form>{% endif %}
+      </div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="sm-note" style="padding:12px 18px">Items marked <b>Calculated by payroll</b> (PF, ESI, PT, TDS, LOP, overtime, shift allowance, advance) are worked out by the monthly payroll from your settings, attendance and loans. Use <b>Other Pay Items</b> to give one employee a recurring allowance, incentive, recovery or other deduction.</p>
+</div>
+<div class="modal-overlay" id="cModal"><div class="modal-box">
+  <div class="modal-head"><h3 id="cTitle">Add component</h3><button class="modal-close" type="button" onclick="document.getElementById('cModal').classList.remove('open')">&times;</button></div>
+  <form method="post" id="cForm">{% csrf_token %}<input type="hidden" name="action" id="cAction" value="add"><input type="hidden" name="pk" id="cPk">
+    <div class="modal-body"><div class="form-grid">
+      <div class="field"><label>Code *</label><input type="text" name="code" id="c_code" maxlength="20" required style="text-transform:uppercase"></div>
+      <div class="field"><label>Name *</label><input type="text" name="name" id="c_name" maxlength="60" required></div>
+      <div class="field"><label>Type</label><select name="kind" id="c_kind">{% for v, l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Fixed or variable</label><select name="nature" id="c_nature">{% for v, l in natures %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label>How it is calculated</label><select name="calc_type" id="c_calc">{% for v, l in calcs %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Amount or percent</label><input type="number" step="0.01" min="0" name="value" id="c_value" value="0"></div>
+      <div class="field" style="grid-column:1/-1"><label>Formula (only for "Formula")</label><input type="text" name="formula" id="c_formula" maxlength="200" placeholder="BASIC * 0.5 + 500"></div>
+      <div class="field"><label><input type="checkbox" name="taxable" id="c_taxable" checked> Taxable earning</label></div>
+      <div class="field" style="grid-column:1/-1"><label>Note</label><input type="text" name="note" id="c_note" maxlength="200"></div>
+    </div></div>
+    <div class="modal-foot"><button type="button" class="btn btn-outline" onclick="document.getElementById('cModal').classList.remove('open')">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+  </form>
+</div></div>
+<script>
+function cOpen(btn){
+  document.getElementById('cForm').reset();
+  var d = btn ? JSON.parse(btn.dataset.row) : null;
+  document.getElementById('cAction').value = d ? 'edit' : 'add'; document.getElementById('cPk').value = d ? d.pk : '';
+  document.getElementById('cTitle').textContent = d ? 'Edit component' : 'Add component';
+  if(d){ ['code','name','kind','nature','value','formula','note'].forEach(function(k){ document.getElementById('c_'+k).value = d[k]; });
+    document.getElementById('c_calc').value = d.calc_type; document.getElementById('c_taxable').checked = !!d.taxable;
+    document.getElementById('c_code').readOnly = d.system; document.getElementById('c_kind').disabled = d.system;
+    if(d.system){ var h=document.createElement('input'); h.type='hidden'; h.name='kind'; h.value=d.kind; document.getElementById('cForm').appendChild(h); }
+  } else { document.getElementById('c_code').readOnly = false; document.getElementById('c_kind').disabled = false; }
+  document.getElementById('cModal').classList.add('open');
+}
+</script>
+
+{# ============ TEMPLATES ============ #}
+{% elif page == 'sm_templates' and not edit %}
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>New salary template</h3></div>
+  <form method="post" class="sm-grid">{% csrf_token %}<input type="hidden" name="action" value="add">
+    <div><label>Template name *</label><input type="text" name="name" maxlength="80" required placeholder="e.g. Engineer, Trainee, Manager"></div>
+    <div><label>Description</label><input type="text" name="description" maxlength="300"></div>
+    <div style="align-self:end"><button class="btn btn-primary" type="submit">Create and add components</button></div>
+  </form></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Template</th><th>Description</th><th>Components</th><th>Used for</th><th>Status</th><th class="no-print">Actions</th></tr></thead>
+  <tbody>{% for r in rows %}<tr class="{% if not r.t.is_active %}muted-row{% endif %}">
+    <td><b>{{ r.t.name }}</b></td><td>{{ r.t.description|default:"—" }}</td><td>{{ r.n }}</td><td>{{ r.used }} salary change{{ r.used|pluralize }}</td>
+    <td><span class="badge {% if r.t.is_active %}badge-success{% else %}badge-neutral{% endif %}">{% if r.t.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+    <td class="no-print"><div class="row-actions">
+      <a class="btn btn-outline btn-sm" href="{% url 'sm_template_edit' r.t.pk %}">Edit</a>
+      <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="copy"><input type="hidden" name="pk" value="{{ r.t.pk }}"><button class="btn btn-outline btn-sm" type="submit">Copy</button></form>
+      <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="pk" value="{{ r.t.pk }}"><button class="btn btn-outline btn-sm" type="submit">{% if r.t.is_active %}Set inactive{% else %}Activate{% endif %}</button></form>
+      {% if not r.used %}<form method="post" style="display:inline" onsubmit="return confirm('Delete this template?')">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ r.t.pk }}"><button class="btn btn-outline btn-sm" type="submit" style="color:#b91c1c">Delete</button></form>{% endif %}
+    </div></td></tr>
+  {% empty %}<tr><td colspan="6" style="text-align:center;padding:30px">No templates yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+
+{% elif page == 'sm_templates' and edit %}
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Template</h3></div>
+  <form method="post" class="sm-grid">{% csrf_token %}<input type="hidden" name="action" value="details">
+    <div><label>Name *</label><input type="text" name="name" value="{{ t.name }}" maxlength="80" required></div>
+    <div><label>Description</label><input type="text" name="description" value="{{ t.description }}" maxlength="300"></div>
+    <div style="align-self:end"><button class="btn btn-primary" type="submit">Save</button> <a class="btn btn-outline" href="{% url 'sm_templates' %}">Back to templates</a></div>
+  </form></div>
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Components in this template</h3></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th>Calculation</th><th class="num">Value</th><th>Formula</th><th class="no-print">Actions</th></tr></thead>
+    <tbody>{% for r in lines %}<tr>
+      <td><b>{{ r.l.component.name }}</b> <span class="sm-note">{{ r.l.component.get_kind_display }}{% if r.l.component.nature == 'VARIABLE' %} · variable{% endif %}</span></td>
+      <td>{{ r.l.get_calc_type_display }}</td><td class="num">{% if r.l.calc_type == 'BALANCE' or r.l.calc_type == 'FORMULA' %}—{% else %}{{ r.l.value }}{% if r.l.calc_type != 'FIXED' %}%{% endif %}{% endif %}</td><td>{{ r.l.formula|default:"—" }}</td>
+      <td class="no-print"><div class="row-actions">
+        <button class="btn btn-outline btn-sm" type="button" data-row="{{ r.json }}" onclick="lOpen(this)">Edit</button>
+        <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="remove_line"><input type="hidden" name="line" value="{{ r.l.pk }}"><button class="btn btn-outline btn-sm" type="submit" style="color:#b91c1c">Remove</button></form>
+      </div></td></tr>
+    {% empty %}<tr><td colspan="5" style="text-align:center;padding:24px">No components yet. Add Basic first.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if available %}<form method="post" class="sm-grid" style="border-top:1px solid var(--line-soft)">{% csrf_token %}<input type="hidden" name="action" value="add_line">
+    <div><label>Add component</label><select name="component" id="a_comp" onchange="aFill()">{% for c in available %}<option value="{{ c.pk }}" data-calc="{{ c.calc_type }}" data-value="{{ c.value }}" data-formula="{{ c.formula }}">{{ c.name }} ({{ c.get_kind_display }})</option>{% endfor %}</select></div>
+    <div><label>Calculation</label><select name="calc_type" id="a_calc">{% for v, l in calcs %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div><label>Amount or percent</label><input type="number" step="0.01" min="0" name="value" id="a_value" value="0"></div>
+    <div><label>Formula</label><input type="text" name="formula" id="a_formula" maxlength="200" placeholder="BASIC * 0.5"></div>
+    <div style="align-self:end"><button class="btn btn-primary" type="submit">Add</button></div></form>{% endif %}
+</div>
+<div class="card"><div class="card-head"><h3>Try it with a CTC</h3></div>
+  <form method="get" class="sm-grid">
+    <div><label>CTC</label><input type="number" step="0.01" min="0" name="ctc" value="{% if per == 'annual' %}{{ ctc_annual_input }}{% else %}{{ ctc }}{% endif %}"></div>
+    <div><label>Per</label><select name="per"><option value="monthly" {% if per != 'annual' %}selected{% endif %}>Month</option><option value="annual" {% if per == 'annual' %}selected{% endif %}>Year</option></select></div>
+    <div style="align-self:end"><button class="btn btn-dark" type="submit">Calculate</button></div></form>
+  {% for e in errors %}<div class="alert error" style="margin:0 18px 12px">{{ e }}</div>{% endfor %}
+  {% if preview %}{% include "salary_mgmt/_breakup.html" with b=preview %}{% endif %}
+</div>
+<div class="modal-overlay" id="lModal"><div class="modal-box">
+  <div class="modal-head"><h3 id="lTitle">Edit line</h3><button class="modal-close" type="button" onclick="document.getElementById('lModal').classList.remove('open')">&times;</button></div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="save_line"><input type="hidden" name="line" id="l_line">
+    <div class="modal-body"><div class="form-grid">
+      <div class="field"><label>Calculation</label><select name="calc_type" id="l_calc">{% for v, l in calcs %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Amount or percent</label><input type="number" step="0.01" min="0" name="value" id="l_value"></div>
+      <div class="field" style="grid-column:1/-1"><label>Formula</label><input type="text" name="formula" id="l_formula" maxlength="200"></div>
+    </div></div>
+    <div class="modal-foot"><button type="button" class="btn btn-outline" onclick="document.getElementById('lModal').classList.remove('open')">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+  </form></div></div>
+<script>
+function lOpen(b){var d=JSON.parse(b.dataset.row);document.getElementById('lTitle').textContent='Edit '+d.name;document.getElementById('l_line').value=d.line;
+  document.getElementById('l_calc').value=d.calc_type;document.getElementById('l_value').value=d.value;document.getElementById('l_formula').value=d.formula;document.getElementById('lModal').classList.add('open');}
+function aFill(){var s=document.getElementById('a_comp');if(!s||!s.selectedOptions.length)return;var o=s.selectedOptions[0];
+  document.getElementById('a_calc').value=o.dataset.calc;document.getElementById('a_value').value=o.dataset.value;document.getElementById('a_formula').value=o.dataset.formula;}
+aFill();
+</script>
+
+{# ============ REVISION / INCREMENT ============ #}
+{% elif page == 'sm_assign' or page == 'sm_increment' %}
+<div class="card" style="margin-bottom:16px">
+  <div class="card-head"><h3>{% if mode == 'increment' %}Give an increment{% else %}Set or revise a salary from a CTC{% endif %}</h3></div>
+  <form method="get" class="sm-grid" style="padding-bottom:0"><div><label>Employee</label>
+    <select name="employee" onchange="this.form.submit()"><option value="">— choose —</option>{% for e in employees %}<option value="{{ e.pk }}" {% if emp and e.pk == emp.pk %}selected{% endif %}>{{ e.employee_code }} · {{ e.full_name }}</option>{% endfor %}</select></div></form>
+  {% if emp %}
+  <p class="sm-note" style="padding:6px 18px 0">Current monthly CTC on record: <b>{{ cur }}</b>. Salary changes start on the 1st of a month; for a past month you can pay the difference as arrears.</p>
+  <form method="post" class="sm-grid">{% csrf_token %}<input type="hidden" name="employee" value="{{ emp.pk }}">
+    <div><label>Salary template *</label><select name="template" required>{% for t in templates %}<option value="{{ t.pk }}" {% if post.template == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+    {% if mode == 'increment' %}
+    <div><label>Increment % *</label><input type="number" step="0.01" min="0.01" name="percent" value="{{ post.percent }}" required></div>
+    {% else %}
+    <div><label>CTC *</label><input type="number" step="0.01" min="0.01" name="amount" value="{{ post.amount }}" required></div>
+    <div><label>Per</label><select name="per"><option value="monthly" {% if post.per != 'annual' %}selected{% endif %}>Month</option><option value="annual" {% if post.per == 'annual' %}selected{% endif %}>Year</option></select></div>
+    {% endif %}
+    <div><label>Starts from *</label><select name="effective_from">{% for v, l in months %}<option value="{{ v }}" {% if post.effective_from == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label>Note</label><input type="text" name="note" maxlength="255" value="{{ post.note }}" placeholder="e.g. Annual increment"></div>
+    <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="arrears" {% if post.arrears %}checked{% endif %}> Pay arrears for months already paid</label></div>
+    <div style="align-self:end"><button class="btn btn-outline" type="submit" name="do" value="preview">Preview</button> <button class="btn btn-primary" type="submit" name="do" value="apply" onclick="return confirm('Save this salary for {{ emp.employee_code }}?')">Save salary</button></div>
+  </form>
+  {% for e in errors %}<div class="alert error" style="margin:0 18px 12px">{{ e }}</div>{% endfor %}
+  {% if breakup and breakup.ok %}<div class="sm-note" style="padding:0 18px">New monthly CTC {{ ctc }} (from {{ cur }}). This is a preview until you press <b>Save salary</b>.</div>{% include "salary_mgmt/_breakup.html" with b=breakup %}{% endif %}
+  {% endif %}
+</div>
+{% if history %}<div class="card"><div class="card-head"><h3>Salary changes made here</h3></div><div class="table-wrap"><table>
+  <thead><tr><th>Starts</th><th>Template</th><th class="num">Monthly CTC</th><th class="num">Gross</th><th class="num">Employer cost</th><th>Note</th></tr></thead>
+  <tbody>{% for h in history %}<tr><td>{{ h.effective_from|date:"F Y" }}</td><td>{{ h.template.name|default:"—" }}</td><td class="num">{{ h.ctc_monthly }}</td><td class="num">{{ h.gross_monthly }}</td><td class="num">{{ h.employer_monthly }}</td><td>{{ h.note|default:"—" }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+
+{# ============ CTC BREAKUP (one employee) ============ #}
+{% elif page == 'sm_breakup' %}
+<div class="card"><div class="card-head"><h3>CTC breakup of one employee</h3></div>
+  <form method="get" class="sm-grid"><div><label>Employee</label><select name="employee" onchange="this.form.submit()"><option value="">— choose —</option>{% for e in employees %}<option value="{{ e.pk }}" {% if emp and e.pk == emp.pk %}selected{% endif %}>{{ e.employee_code }} · {{ e.full_name }}</option>{% endfor %}</select></div></form>
+  {% if emp and not data %}<p style="padding:0 18px 18px">{{ emp.full_name }} has no salary yet. Set one on <a href="{% url 'sm_assign' %}?employee={{ emp.pk }}">Salary Revision</a>.</p>{% endif %}
+  {% if data %}<div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th class="num">Monthly</th><th class="num">Annual</th></tr></thead><tbody>
+    <tr><td colspan="3"><b>Earnings</b></td></tr>{% for n, m, a in data.earnings %}<tr><td>{{ n }}</td><td class="num">{{ m }}</td><td class="num">{{ a }}</td></tr>{% endfor %}
+    <tr class="sm-total"><td>Gross salary</td><td class="num">{{ data.row.gross }}</td><td class="num">{{ data.annual.gross }}</td></tr>
+    <tr><td colspan="3"><b>Employer contributions</b></td></tr>{% for n, m, a in data.employer %}<tr><td>{{ n }}</td><td class="num">{{ m }}</td><td class="num">{{ a }}</td></tr>{% empty %}<tr><td colspan="3" class="sm-note">None</td></tr>{% endfor %}
+    <tr class="sm-total"><td>Cost to company (CTC)</td><td class="num">{{ data.row.ctc }}</td><td class="num">{{ data.annual.ctc }}</td></tr>
+    <tr><td colspan="3"><b>Employee deductions (estimate for a full month)</b></td></tr>{% for n, m, a in data.deductions %}<tr><td>{{ n }}</td><td class="num">{{ m }}</td><td class="num">{{ a }}</td></tr>{% empty %}<tr><td colspan="3" class="sm-note">None</td></tr>{% endfor %}
+    <tr class="sm-total"><td>Net salary (estimate)</td><td class="num">{{ data.row.net }}</td><td class="num">{{ data.annual.net }}</td></tr>
+  </tbody></table></div><p class="sm-note" style="padding:12px 18px">The real payslip also reflects leave without pay, loans, advances and arrears. TDS is an estimate on the gross.</p>{% endif %}
+</div>
+
+{# ============ MONTHLY / ANNUAL / GROSS / EMPLOYER / NET (all employees) ============ #}
+{% elif structure %}
+<div class="card">
+  <form method="get" class="sm-grid" style="grid-template-columns:minmax(200px,320px) auto;align-items:end"><div><label>Search</label><input type="text" name="q" value="{{ q }}" placeholder="Name or employee code"></div><div><button class="btn btn-dark btn-sm" type="submit">Search</button></div></form>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Employee</th>{% for h in headers %}<th class="num">{{ h }}{% if annual %} / yr{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in rows %}<tr><td><b>{{ r.e.full_name }}</b><div class="sm-note">{{ r.e.employee_code }}</div></td>{% for v in r.vals %}<td class="num">{{ v }}</td>{% endfor %}</tr>
+    {% empty %}<tr><td colspan="{{ headers|length|add:1 }}" style="text-align:center;padding:30px">No employees with a salary yet.</td></tr>{% endfor %}
+    {% if rows %}<tr class="sm-total"><td>Total</td>{% for v in totals %}<td class="num">{{ v }}</td>{% endfor %}</tr>{% endif %}</tbody>
+  </table></div>
+  <p class="sm-note" style="padding:12px 18px">Employer PF {{ rates.er_pf }}% on Basic up to {{ rates.pf_ceiling }}; employer ESI {{ rates.er_esi }}% while gross is within {{ rates.esi_limit }}. Change the percentages on <a href="{% url 'acc_employer' %}">Employer Contribution Entries</a>. Net and TDS are estimates for a full month.</p>
+</div>
+{% endif %}
+{% endblock %}
