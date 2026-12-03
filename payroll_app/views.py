@@ -936,8 +936,18 @@ def salary_structure(request):
     from django.db import IntegrityError
     employees = scope_employees(request, Employee.objects.all())
     if request.method == 'POST':
-        form = SalaryStructureForm(request.POST, employee_queryset=employees)
-        if form.is_valid():
+        mode = request.POST.get('mode')
+        inst = None
+        if mode == 'update':          # the Update button changes the structure this employee already has
+            try:
+                inst = SalaryStructure.objects.filter(employee__in=employees, employee_id=int(request.POST.get('employee') or 0)).first()
+            except (TypeError, ValueError):
+                inst = None
+        form = SalaryStructureForm(request.POST, instance=inst, employee_queryset=employees)
+        if mode == 'update' and inst is None:
+            form.is_valid()
+            form.add_error(None, 'This employee has no salary structure yet. Use Save to add one.')
+        elif form.is_valid():
             try:
                 with transaction.atomic():
                     ss = form.save()
@@ -946,7 +956,7 @@ def salary_structure(request):
                 messages.warning(request, 'A salary structure for this employee was just saved by someone else. '
                                           'Nothing was changed - the saved one is shown below.')
                 return redirect('salary_structure')
-            log_action(request, 'CREATE', ss, details='Salary structure saved')
+            log_action(request, 'UPDATE' if inst else 'CREATE', ss, details='Salary structure updated' if inst else 'Salary structure saved')
             return redirect('salary_structure')
     else:
         form = SalaryStructureForm(employee_queryset=employees)
@@ -958,8 +968,13 @@ def salary_structure(request):
     chart_labels = _js([s.employee.full_name for s in chart_qs])
     chart_basic = _js([float(s.basic) for s in chart_qs])
     chart_hra = _js([float(s.hra) for s in chart_qs])
+    from . import org_models
+    def _names(model_name):
+        M = getattr(org_models, model_name)
+        return list(M.objects.filter(company=request.user.company, is_active=True).order_by('name').values_list('name', flat=True))
     return render(request, 'Salary Structure.html', {
         'form': form, 'structures': structures,
+        'opt_depts': _names('Department'), 'opt_desigs': _names('Designation'), 'opt_branches': _names('Branch'),
         'chart_labels': chart_labels, 'chart_basic': chart_basic, 'chart_hra': chart_hra,
     })
 

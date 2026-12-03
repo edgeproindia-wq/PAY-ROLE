@@ -1,0 +1,107 @@
+{# Look of the "Add Employee Salary Structure" pop-up. Shared by the Salary Structure page and the Employee Ledger sheet. #}
+<style>
+  .modal-box.sal{ max-width:1100px; width:96vw; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; max-height:calc(100vh - 40px); }
+  .modal-box.sal>form{ display:flex; flex-direction:column; min-height:0; flex:1 1 auto; }
+  .modal-box.sal .modal-head{ flex:none; }
+  .modal-box.sal .modal-body{ flex:1 1 auto; min-height:0; max-height:none!important; overflow:auto; }
+  .modal-box.sal .modal-foot{ flex:none; }
+  .modal-box.sal label{ text-transform:none!important; letter-spacing:0!important; }
+  .modal-box.sal .modal-body{ background:#fff; padding:14px 16px; }
+  .modal-box.sal .sx-title{ font-size:14px; font-weight:800; letter-spacing:.02em; margin-bottom:12px; }
+  /* top card */
+  .modal-box.sal .sx-card{ background:#eef8f1; border:1px solid #cfe6d6; border-radius:12px; padding:14px 16px 16px; margin-bottom:14px; }
+  .modal-box.sal .sx-row{ display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-bottom:12px; }
+  .modal-box.sal .sx-row:last-of-type{ margin-bottom:0; }
+  .modal-box.sal .sx-row label,.modal-box.sal .sx-det label{ display:block; margin:0 0 6px; font-size:13.5px; font-weight:700; color:#111827; }
+  .modal-box.sal .sx-row .field input[type=text],.modal-box.sal .sx-row .field select,.modal-box.sal .sx-det .field input,.modal-box.sal .sx-det .field select{ height:40px; border:1px solid #c9d6cf; border-radius:8px; background:#fff; font-size:14px; }
+  .modal-box.sal .sx-row .radios{ height:40px; }
+  .modal-box.sal .sx-row .radios label{ margin:0; font-weight:600; color:#15803d; font-size:14px; display:flex!important; align-items:center; gap:6px; }
+  .modal-box.sal .pc input{ width:96px; height:40px; text-align:left; border:1px solid #c9d6cf; border-radius:8px; background:#fff; padding:0 10px; }
+  .modal-box.sal .pc span{ font-size:13px; color:#4b5563; }
+  .modal-box.sal .afbtn{ height:44px; padding:0 20px; border:1.5px solid #16a34a; border-radius:10px; background:#fff; color:#15803d; font-size:14px; font-weight:700; display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+  .modal-box.sal .afbtn svg{ width:18px; height:18px; flex:none; }
+  .modal-box.sal .afbtn:hover{ background:#f0fbf4; }
+  .modal-box.sal .t-msg:empty{ display:none; }
+  .modal-box.sal .t-msg{ margin-top:10px; }
+  .modal-box.sal .note-line,.modal-box.sal .apl-note{ display:none!important; }
+  /* rupee boxes */
+  .modal-box.sal .rs,.modal-box.sal .rin{ display:flex; align-items:center; height:40px; padding-left:11px; border:1px solid #c9d6cf; border-radius:8px; background:#fff; width:100%; }
+  .modal-box.sal .rs:focus-within,.modal-box.sal .rin:focus-within{ border-color:#16a34a; box-shadow:0 0 0 2px rgba(22,163,74,.15); }
+  .modal-box.sal .rs span,.modal-box.sal .rin span{ color:#374151; font-size:14px; margin-right:7px; }
+  .modal-box.sal .rin.noc span{ display:none; }
+  .modal-box.sal .rs input,.modal-box.sal .rin input{ border:0!important; box-shadow:none!important; background:transparent!important; height:100%; min-width:0; width:100%; padding:0 8px 0 0!important; text-align:left!important; font-size:14px; }
+  .modal-box.sal .rin input:disabled{ color:#9aa3ad; -webkit-text-fill-color:#9aa3ad; }
+  .modal-box.sal .rin input::placeholder,.modal-box.sal .rs input::placeholder{ color:#9aa3ad; }
+  /* earnings */
+  .modal-box.sal .sx-split{ display:grid; grid-template-columns:2fr 1fr; gap:14px; align-items:stretch; }
+  .modal-box.sal .sx-box{ background:#fff; border:1px solid #d5e8dc; border-radius:12px; padding:14px 16px; }
+  .modal-box.sal .sx-two{ display:grid; grid-template-columns:1fr 1fr; gap:0 26px; }
+  .modal-box.sal .er{ display:grid; grid-template-columns:1fr 160px; gap:8px; align-items:center; margin-bottom:10px; }
+  .modal-box.sal .er label{ margin:0; font-size:14px; font-weight:500; color:#1f2937; }
+  .modal-box.sal .sx-split>.sx-sum:not(.wide){ padding:0; background:#fff; border:1px solid #cfe6d6; border-radius:12px; overflow:hidden; }
+  .modal-box.sal .sx-split>.sx-sum:not(.wide) .sx-title{ margin:0; padding:12px 14px; background:#eaf6ee; border-bottom:1px solid #cfe6d6; }
+  .modal-box.sal .sx-split>.sx-sum:not(.wide) .sl{ display:flex; justify-content:space-between; align-items:center; padding:14px 16px; font-size:14.5px; font-weight:600; border-bottom:1px solid #e3efe7; }
+  .modal-box.sal .sx-split>.sx-sum:not(.wide) .sl b{ font-size:19px; font-weight:800; }
+  .modal-box.sal .sx-split>.sx-sum:not(.wide) .sl.hl{ background:#e1f4e7; border-bottom:0; margin:0; border-radius:0; }
+  .modal-box.sal .sx-sum .sl.sub{ display:none!important; }
+  .modal-box.sal .sx-split:has(.sx-sum.wide){ grid-template-columns:1fr 1fr; }
+  /* deductions: left 3, right 4 */
+  .modal-box.sal .sx-ded{ display:grid; grid-template-columns:1fr 1fr; grid-auto-flow:column; grid-template-rows:repeat(var(--rows,4),auto); gap:14px 48px; }
+  .modal-box.sal .dr{ display:grid; grid-template-columns:26px 1fr 86px 170px; gap:10px; align-items:center; }
+  .modal-box.sal .dr.nopct{ grid-template-columns:26px 1fr 170px; }
+  .modal-box.sal .dr.sp{ visibility:hidden; }
+  .modal-box.sal .dr label{ font-size:14.5px; font-weight:500; color:#1f2937; }
+  .modal-box.sal .dr input[type=checkbox]{ width:18px; height:18px; margin:0; accent-color:#2563eb; }
+  .modal-box.sal .dr .pcw{ display:flex; align-items:center; gap:4px; font-size:13px; color:#4b5563; }
+  .modal-box.sal .dr .pcw input{ width:70px; height:38px; text-align:left; border:1px solid #c9d6cf; border-radius:8px; padding:0 8px; background:#fff; }
+  /* summary tables */
+  .modal-box.sal .sx-sum.wide{ background:#eef8f1; border:1px solid #cfe6d6; border-radius:12px; padding:10px 14px 14px; }
+  .modal-box.sal .sx-sum.wide.ntl{ padding-top:40px; }
+  .modal-box.sal .sx-sum.wide .sx-title{ margin-bottom:8px; }
+  .modal-box.sal .sx-sum.wide .sl{ display:grid; grid-template-columns:1.25fr 1fr; padding:0; margin:-1px 0 0; background:#fff; border:1px solid #cfd9d2; border-radius:0; font-size:15px; }
+  .modal-box.sal .sx-sum.wide .sl span{ padding:9px 12px; }
+  .modal-box.sal .sx-sum.wide .sl b{ padding:9px 14px; border-left:1px solid #cfd9d2; text-align:left; font-size:16px; font-weight:800; }
+  .modal-box.sal .sx-sum.wide .sl.hl{ background:#dff2e5; font-weight:800; }
+  /* details */
+  .modal-box.sal .sx-det{ display:grid; grid-template-columns:repeat(4,1fr); gap:0 22px; }
+  .modal-box.sal .sx-det .col{ display:flex; flex-direction:column; gap:10px; }
+  .modal-box.sal .sx-det .field{ margin:0; }
+  .modal-box.sal .sx-det input[readonly]{ background:#f6f8f7; }
+  .modal-box.sal .sx-det .col.rem .field{ display:flex; flex-direction:column; height:100%; }
+  .modal-box.sal .sx-det textarea{ flex:1; min-height:140px; width:100%; border:1px solid #c9d6cf; border-radius:8px; padding:10px 12px; resize:vertical; font-size:14px; background:#fff; }
+  /* footer */
+  .modal-box.sal .modal-foot{ display:flex; justify-content:flex-end; align-items:center; gap:14px; padding:12px 18px; border-top:1px solid #e5ece8; }
+  .modal-box.sal .modal-foot .btn{ height:42px; border-radius:10px; font-weight:700; font-size:14.5px; }
+  .modal-box.sal .modal-foot .sal-cancel{ border:0!important; background:transparent!important; color:#15803d!important; padding:0 14px; }
+  .modal-box.sal .modal-foot .sal-upd{ border:1.5px solid #16a34a!important; background:#fff!important; color:#15803d!important; padding:0 28px; }
+  .modal-box.sal .modal-foot .sal-upd:disabled{ opacity:.5; cursor:not-allowed; }
+  .modal-box.sal .modal-foot .sal-save{ background:#16a34a!important; color:#fff!important; border:0; padding:0 34px; }
+  @media (max-width:900px){
+    .modal-box.sal .sx-split,.modal-box.sal .sx-two,.modal-box.sal .sx-det{ grid-template-columns:1fr; }
+    .modal-box.sal .sx-ded{ grid-auto-flow:row; grid-template-rows:none; grid-template-columns:1fr; }
+    .modal-box.sal .dr.sp{ display:none; }
+    .modal-box.sal .sx-sum.wide.ntl{ padding-top:14px; }
+  }
+</style>
+<script>
+(function(){
+  var box=document.querySelector('.modal-box.sal'); if(!box) return;
+  function indian(s){ var t=String(s).replace(/,/g,'').trim(); if(t===''||isNaN(Number(t))) return s; return Number(t).toLocaleString('en-IN',{maximumFractionDigits:2}); }
+  /* shows 240000 as 2,40,000 in boxes that are not already handled by the app-wide amount formatter */
+  window.salFmt=function(el){ if(el&&el.type==='text'&&!el.dataset.amountReady&&el.value!=='') el.value=indian(el.value); };
+  function wrap(el,noc){ if(el.closest('.rin')) return; var w=document.createElement('div'); w.className='rin'+(noc?' noc':''); w.innerHTML='<span>&#8377;</span>'; el.parentNode.insertBefore(w,el); w.appendChild(el); }
+  function pass(){
+    box.querySelectorAll('.er input:not([type=hidden]),.dr input.dv,.dr input[data-n]').forEach(function(el){
+      if(el.classList.contains('pct')||el.type==='checkbox') return;
+      var noc=(el.dataset.k==='other'||el.dataset.n==='Other Deduction'); wrap(el,noc); if(noc) el.placeholder='Enter Amount'; });
+    box.querySelectorAll('.sx-ded').forEach(function(d){
+      [].forEach.call(d.querySelectorAll(':scope > .dr.sp'),function(s){ d.removeChild(s); });
+      var items=d.querySelectorAll(':scope > .dr');
+      if(items.length===7){ var sp=document.createElement('div'); sp.className='dr sp'; sp.setAttribute('aria-hidden','true'); d.insertBefore(sp,items[3]); }
+      d.style.setProperty('--rows',Math.ceil(d.children.length/2)); });
+  }
+  var obs=new MutationObserver(function(){ obs.disconnect(); pass(); obs.observe(box,{childList:true,subtree:true}); });
+  pass(); obs.observe(box,{childList:true,subtree:true});
+  box.addEventListener('blur',function(e){ var t=e.target; if(t&&t.tagName==='INPUT'&&(t.closest('.rin')||t.id==='t_ctc')) window.salFmt(t); },true);
+})();
+</script>

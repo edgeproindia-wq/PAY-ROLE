@@ -21,7 +21,7 @@ class SalaryStructureFillTests(TestCase):
 
     def test_page_has_template_fill_box(self):
         r = self.client.get(reverse('salary_structure'))
-        self.assertContains(r, 'Fill from template')
+        self.assertContains(r, 'Fill from Template')
 
     def test_lists_only_own_templates(self):
         j = self.client.get(reverse('salary_structure_fill'), {'templates': 1}).json()
@@ -107,3 +107,39 @@ class SalaryStructureFormTests(TestCase):
         self.assertNotIn('SF2', codes)
         self.assertEqual(codes['SF1']['dept'], 'HR')
         self.assertEqual(codes['SF1']['doj'], '2024-04-01')
+
+    def test_page_has_frequency_and_three_buttons(self):
+        r = self.client.get(reverse('salary_structure'))
+        for text in ('Salary Payment Frequency', 'value="update"', 'value="add"', 'sal-cancel', 'id="d_dept"', 'id="d_branch"'):
+            self.assertContains(r, text)
+
+    def test_update_changes_the_existing_structure(self):
+        from .models import SalaryStructure
+        self.client.post(reverse('salary_structure'), {'employee': self.emp.pk, 'basic': '15000', 'hra': '0', 'conveyance': '0', 'special_allowance': '0', 'mode': 'add'})
+        r = self.client.post(reverse('salary_structure'), {'employee': self.emp.pk, 'basic': '20000', 'hra': '1000', 'conveyance': '0', 'special_allowance': '0', 'remarks': 'revised-zq', 'mode': 'update'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(SalaryStructure.objects.filter(employee=self.emp).count(), 1)
+        s = SalaryStructure.objects.get(employee=self.emp)
+        self.assertEqual(int(s.basic), 20000)
+        self.assertEqual(s.remarks, 'revised-zq')
+
+    def test_update_without_existing_structure_is_refused(self):
+        from .models import SalaryStructure
+        r = self.client.post(reverse('salary_structure'), {'employee': self.emp.pk, 'basic': '20000', 'hra': '0', 'conveyance': '0', 'special_allowance': '0', 'mode': 'update'})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'has no salary structure yet')
+        self.assertFalse(SalaryStructure.objects.filter(employee=self.emp).exists())
+
+    def test_save_on_existing_employee_does_not_overwrite(self):
+        from .models import SalaryStructure
+        self.client.post(reverse('salary_structure'), {'employee': self.emp.pk, 'basic': '15000', 'hra': '0', 'conveyance': '0', 'special_allowance': '0', 'mode': 'add'})
+        r = self.client.post(reverse('salary_structure'), {'employee': self.emp.pk, 'basic': '99999', 'hra': '0', 'conveyance': '0', 'special_allowance': '0', 'mode': 'add'})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(int(SalaryStructure.objects.get(employee=self.emp).basic), 15000)
+
+    def test_update_cannot_reach_another_company(self):
+        from .models import SalaryStructure
+        SalaryStructure.objects.create(employee=self.other_emp, basic=5000)
+        r = self.client.post(reverse('salary_structure'), {'employee': self.other_emp.pk, 'basic': '77777', 'hra': '0', 'conveyance': '0', 'special_allowance': '0', 'mode': 'update'})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(int(SalaryStructure.objects.get(employee=self.other_emp).basic), 5000)

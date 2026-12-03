@@ -101,6 +101,7 @@ class SalaryStructureForm(forms.ModelForm):
         widgets = {
             'effective_from': forms.DateInput(attrs={'type': 'date'}),
             'transaction_date': forms.DateInput(attrs={'type': 'date'}),
+            'remarks': forms.Textarea(attrs={'rows': 5}),
             'details': forms.HiddenInput(),
         }
 

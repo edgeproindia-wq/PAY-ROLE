@@ -115,21 +115,22 @@
             <div class="field"><label>Salary Template</label><select id="t_tpl"><option value="">Loading...</option></select></div>
             <div class="field"><label>CTC Type</label><div class="radios"><label><input type="radio" name="t_per" value="annual" checked> Annual</label><label><input type="radio" name="t_per" value="monthly"> Monthly</label></div></div>
             <div class="field"><label>CTC Amount</label><div class="rs"><span>&#8377;</span><input type="text" inputmode="decimal" id="t_ctc" placeholder="e.g. 600000" data-no-format autocomplete="off"></div></div>
-            <div class="field btns"><button type="button" class="afbtn" id="t_fill">Fill from template</button></div>
+            <div class="field"><label>Salary Payment Frequency</label><select id="t_freq"><option value="monthly">Monthly</option></select></div>
+            <div class="field btns"><button type="button" class="afbtn" id="t_fill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Fill from Template</button></div>
           </div>
           <div class="sx-row pct">
             <div class="field"><label>Basic Salary</label><div class="pc"><input type="number" id="p_basic" value="40" min="0" max="100" step="0.01" data-no-format><span>% of CTC</span></div></div>
             <div class="field"><label>HRA</label><div class="pc"><input type="number" id="p_hra" value="50" min="0" max="100" step="0.01" data-no-format><span>% of Basic</span></div></div>
             <div class="field"><label>Conveyance Allowance</label><div class="pc"><input type="number" id="p_conv" value="10" min="0" max="100" step="0.01" data-no-format><span>% of Basic</span></div></div>
             <div class="field"><label>Special Allowance</label><div class="pc"><input type="number" id="p_spec" value="40" min="0" max="100" step="0.01" data-no-format><span>% of Basic</span></div></div>
-            <div class="field btns"><button type="button" class="afbtn" id="recalc">&#8635; Recalculate</button></div>
+            <div class="field btns"><button type="button" class="afbtn" id="recalc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Recalculate</button></div>
           </div>
-          <div id="t_msg" class="t-msg">Fill from template uses the template's own rules. Recalculate uses the percentages above. You can change any box afterwards.</div>
+          <div id="t_msg" class="t-msg"></div>
         </div>
 
         <div class="sx-split">
           <div class="sx-box">
-            <div class="sx-title e">Earnings components <small>(per month)</small></div>
+            <div class="sx-title e" title="Payroll pays Basic, HRA, Conveyance and Special Allowance every month. Other Allowance, Bonus, Overtime and Reimbursement are saved with this structure as a record; pay them through Other Pay Items.">Earnings components</div>
             <div class="sx-two">
               <div>
                 <div class="er"><label>Basic Salary</label>{{ form.basic }}</div>
@@ -138,25 +139,25 @@
                 <div class="er"><label>Special Allowance</label>{{ form.special_allowance }}</div>
               </div>
               <div>
-                <div class="er"><label>Other Allowance</label><input type="text" inputmode="decimal" class="xo" data-k="other_allowance" placeholder="0.00"></div>
-                <div class="er"><label>Bonus</label><input type="text" inputmode="decimal" class="xo" data-k="bonus" placeholder="0.00"></div>
-                <div class="er"><label>Overtime</label><input type="text" inputmode="decimal" class="xo" data-k="overtime" placeholder="0.00"></div>
-                <div class="er"><label>Reimbursement</label><input type="text" inputmode="decimal" class="xo" data-k="reimbursement" placeholder="0.00"></div>
+                <div class="er"><label>Other Allowance</label><input type="text" inputmode="decimal" class="xo" data-k="other_allowance" placeholder="0"></div>
+                <div class="er"><label>Bonus</label><input type="text" inputmode="decimal" class="xo" data-k="bonus" placeholder="0"></div>
+                <div class="er"><label>Overtime</label><input type="text" inputmode="decimal" class="xo" data-k="overtime" placeholder="0"></div>
+                <div class="er"><label>Reimbursement</label><input type="text" inputmode="decimal" class="xo" data-k="reimbursement" placeholder="0"></div>
               </div>
             </div>
             <div class="note-line">Payroll pays Basic, HRA, Conveyance and Special Allowance every month. Other Allowance, Bonus, Overtime and Reimbursement are saved with this structure as a record; pay them through Other Pay Items.</div>
           </div>
           <div class="sx-sum">
             <div class="sx-title e">Monthly earnings summary</div>
-            <div class="sl"><span>Total Gross Salary</span><b id="s_gross">&#8377;0.00</b></div>
-            <div class="sl"><span>Annual Gross Salary</span><b id="s_agross">&#8377;0.00</b></div>
-            <div class="sl hl"><span>Total Annual CTC</span><b id="s_actc">&#8377;0.00</b></div>
-            <div class="sl sub"><span>Other earnings (record only)</span><b id="s_other">&#8377;0.00</b></div>
+            <div class="sl"><span>Total Gross Salary</span><b id="s_gross">&#8377; 0</b></div>
+            <div class="sl"><span>Annual Gross Salary</span><b id="s_agross">&#8377; 0</b></div>
+            <div class="sl hl"><span>Total Annual CTC</span><b id="s_actc">&#8377; 0</b></div>
+            <div class="sl sub"><span>Other earnings (record only)</span><b id="s_other">&#8377; 0</b></div>
           </div>
         </div>
 
         <div class="sx-box" style="margin-top:14px">
-          <div class="sx-title d">Statutory &amp; other deductions</div>
+          <div class="sx-title d" title="Tick the deductions this employee has. Saved with the structure as a record; payroll works out PF, ESI, Professional Tax and TDS itself from your statutory settings.">Statutory &amp; other deductions</div>
           <div class="apl-note note-line">Tick the deductions this employee has. Untick (for example PF or TDS) to remove it for this employee. Saved with the structure as a record; payroll works out PF, ESI, Professional Tax and TDS itself from your statutory settings.</div>
           <div class="sx-ded" id="m_ded"></div>
         </div>
@@ -164,40 +165,48 @@
         <div class="sx-split" style="margin-top:14px">
           <div class="sx-sum wide">
             <div class="sx-title e">Salary summary</div>
-            <div class="sl"><span>Monthly Basic Salary</span><b id="r_basic">&#8377;0.00</b></div>
-            <div class="sl"><span>Monthly Gross Salary</span><b id="r_gross">&#8377;0.00</b></div>
-            <div class="sl"><span>Total Monthly Deductions</span><b id="r_ded">&#8377;0.00</b></div>
-            <div class="sl hl"><span>Monthly Net Take-Home Salary</span><b id="r_net">&#8377;0.00</b></div>
+            <div class="sl"><span>Monthly Basic Salary</span><b id="r_basic">&#8377; 0</b></div>
+            <div class="sl"><span>Monthly Gross Salary</span><b id="r_gross">&#8377; 0</b></div>
+            <div class="sl"><span>Total Monthly Deductions</span><b id="r_ded">&#8377; 0</b></div>
+            <div class="sl hl"><span>Monthly Net Take-Home Salary</span><b id="r_net">&#8377; 0</b></div>
           </div>
-          <div class="sx-sum wide">
-            <div class="sl"><span>Annual Gross Salary</span><b id="r_agross">&#8377;0.00</b></div>
-            <div class="sl"><span>Annual Deductions</span><b id="r_aded">&#8377;0.00</b></div>
-            <div class="sl"><span>Annual Net Salary</span><b id="r_anet">&#8377;0.00</b></div>
-            <div class="sl"><span>Employer PF Contribution</span><b id="r_erpf">&#8377;0.00</b></div>
-            <div class="sl"><span>Employer ESI Contribution</span><b id="r_eresi">&#8377;0.00</b></div>
-            <div class="sl hl"><span>Total Annual CTC</span><b id="r_actc">&#8377;0.00</b></div>
+          <div class="sx-sum wide ntl">
+            <div class="sl"><span>Annual Gross Salary</span><b id="r_agross">&#8377; 0</b></div>
+            <div class="sl"><span>Annual Deductions</span><b id="r_aded">&#8377; 0</b></div>
+            <div class="sl"><span>Annual Net Salary</span><b id="r_anet">&#8377; 0</b></div>
+            <div class="sl"><span>Employer PF Contribution</span><b id="r_erpf">&#8377; 0</b></div>
+            <div class="sl"><span>Employer ESI Contribution</span><b id="r_eresi">&#8377; 0</b></div>
+            <div class="sl hl"><span>Total Annual CTC</span><b id="r_actc">&#8377; 0</b></div>
           </div>
         </div>
 
         <div class="sx-title e" style="margin-top:16px">Employee &amp; entry details</div>
         <div class="sx-det">
-          <div class="field"><label>Employee</label>{{ form.employee }}{# NO-EMPLOYEES-NOTICE #}{% with qs=form.employee.field.queryset %}{% if qs.exists == False %}<div style="margin-top:6px;padding:9px 12px;border-radius:6px;background:#fff4e0;border:1px solid #f7d9a1;color:#8a5200;font-size:13px;line-height:1.45">No employees found for your company yet. <a href="{% url 'hr_employee_import' %}" onclick="if(window.openEmpImport){openEmpImport();return false;}" style="font-weight:700;color:#8a5200">Import employees</a> or <a href="{% url 'employee_master' %}" style="font-weight:700;color:#8a5200">add one in Employee Master</a>, then come back here.</div>{% endif %}{% endwith %}{{ form.employee.errors }}</div>
-          <div class="field"><label>Designation</label><input type="text" id="d_desig" readonly placeholder="from Employee Master"></div>
-          <div class="field"><label>Salary Effective Date</label>{{ form.effective_from }}{{ form.effective_from.errors }}</div>
-          <div class="field"><label>Remarks</label>{{ form.remarks }}{{ form.remarks.errors }}</div>
-          <div class="field"><label>Employee ID</label><input type="text" id="d_code" readonly placeholder="shows after you pick an employee"></div>
-          <div class="field"><label>Branch</label><input type="text" id="d_branch" readonly placeholder="from Organisation set-up"></div>
-          <div class="field"><label>Transaction Date</label>{{ form.transaction_date }}{{ form.transaction_date.errors }}</div>
-          <div class="field"></div>
-          <div class="field"><label>Department</label><input type="text" id="d_dept" readonly placeholder="from Employee Master"></div>
-          <div class="field"><label>Joining Date</label><input type="date" id="d_doj" readonly></div>
-          <div class="field"><label>Reference Number</label>{{ form.reference_no }}{{ form.reference_no.errors }}</div>
+          <div class="col">
+            <div class="field"><label>Employee ID</label><input type="text" id="d_code" readonly placeholder="shows after you pick an employee"></div>
+            <div class="field"><label>Employee Name</label>{{ form.employee }}{# NO-EMPLOYEES-NOTICE #}{% with qs=form.employee.field.queryset %}{% if qs.exists == False %}<div style="margin-top:6px;padding:9px 12px;border-radius:6px;background:#fff4e0;border:1px solid #f7d9a1;color:#8a5200;font-size:13px;line-height:1.45">No employees found for your company yet. <a href="{% url 'hr_employee_import' %}" onclick="if(window.openEmpImport){openEmpImport();return false;}" style="font-weight:700;color:#8a5200">Import employees</a> or <a href="{% url 'employee_master' %}" style="font-weight:700;color:#8a5200">add one in Employee Master</a>, then come back here.</div>{% endif %}{% endwith %}{{ form.employee.errors }}</div>
+            <div class="field"><label>Department</label><select id="d_dept"><option value="">- Select -</option>{% for n in opt_depts %}<option>{{ n }}</option>{% endfor %}</select></div>
+          </div>
+          <div class="col">
+            <div class="field"><label>Designation</label><select id="d_desig"><option value="">- Select -</option>{% for n in opt_desigs %}<option>{{ n }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Branch</label><select id="d_branch"><option value="">- Select -</option>{% for n in opt_branches %}<option>{{ n }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Joining Date</label><input type="date" id="d_doj"></div>
+          </div>
+          <div class="col">
+            <div class="field"><label>Salary Effective Date</label>{{ form.effective_from }}{{ form.effective_from.errors }}</div>
+            <div class="field"><label>Transaction Date</label>{{ form.transaction_date }}{{ form.transaction_date.errors }}</div>
+            <div class="field"><label>Reference Number</label>{{ form.reference_no }}{{ form.reference_no.errors }}</div>
+          </div>
+          <div class="col rem">
+            <div class="field"><label>Remarks</label>{{ form.remarks }}{{ form.remarks.errors }}</div>
+          </div>
         </div>
         {% for f in form %}{% if f.name in 'basic hra conveyance special_allowance' and f.errors %}<div class="alert error" style="margin-top:10px">{{ f.label }}: {{ f.errors|striptags }}</div>{% endif %}{% endfor %}
       </div>
       <div class="modal-foot">
-        <button type="button" class="btn btn-outline" onclick="document.getElementById('addSalModal').classList.remove('open')">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn sal-cancel" onclick="document.getElementById('addSalModal').classList.remove('open')">Cancel</button>
+        <button type="submit" name="mode" value="update" class="btn sal-upd" title="Change the salary structure this employee already has">Update</button>
+        <button type="submit" name="mode" value="add" class="btn btn-primary sal-save">Save</button>
       </div>
     </form>
   </div>
@@ -237,7 +246,7 @@
   (function(){
     var form=document.getElementById('addSalForm'); if(!form) return;
     var $=function(id){ return document.getElementById(id); };
-    function money(n){ return '₹'+(Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+    function money(n){ n=Number(n)||0; var f=Math.abs(n-Math.round(n))>0.004; return '₹ '+n.toLocaleString('en-IN',{minimumFractionDigits:f?2:0,maximumFractionDigits:2}); }
     function num(s){ var x=parseFloat(String(s==null?'':s).replace(/,/g,'')); return isNaN(x)?0:x; }
     function r2(x){ return Math.round(x*100)/100; }
     var CORE={basic:'id_basic',hra:'id_hra',conveyance:'id_conveyance',special_allowance:'id_special_allowance'};
@@ -246,13 +255,13 @@
     var PF_CEIL=15000, ESI_LIMIT=21000, ER_ESI=3.25, touched={}, EMPS={};
     var dedBox=$('m_ded');
     DED.forEach(function(d){ dedBox.insertAdjacentHTML('beforeend','<div class="dr'+(d.p===undefined?' nopct':'')+'"><input type="checkbox" class="ap" id="ap_'+d.k+'" data-for="'+d.k+'"'+(d.on?' checked':'')+'><label for="ap_'+d.k+'">'+d.l+'</label>'+
-      (d.p===undefined?'':'<span class="pcw"><input type="number" class="pct" data-for="'+d.k+'" value="'+d.p+'" min="0" max="100" step="0.01" data-no-format>%</span>')+
-      '<input type="text" inputmode="decimal" class="dv" data-k="'+d.k+'" placeholder="0.00"'+(d.on?'':' disabled')+'></div>'); });
+      (d.p===undefined?'':'<span class="pcw"><input type="number" class="pct" data-for="'+d.k+'" value="'+d.p.toFixed(2)+'" min="0" max="100" step="0.01" data-no-format>%</span>')+
+      '<input type="text" inputmode="decimal" class="dv" data-k="'+d.k+'" placeholder="'+(d.k==='other'?'Enter Amount':'0')+'"'+(d.on?'':' disabled')+'></div>'); });
     function core(k){ var el=$(CORE[k]); return el?num(el.value):0; }
-    function setCore(k,v,mark){ var el=$(CORE[k]); if(!el) return; el.value=(v===''?'':String(v)); el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('blur')); if(mark) touched[k]=1; }
+    function setCore(k,v,mark){ var el=$(CORE[k]); if(!el) return; el.value=(v===''?'':String(isNaN(parseFloat(v))?v:parseFloat(v))); el.dispatchEvent(new Event('input',{bubbles:true})); if(mark) touched[k]=1; }
     function dv(k){ return form.querySelector('input.dv[data-k="'+k+'"]'); }
     function on(k){ var cb=form.querySelector('input.ap[data-for="'+k+'"]'); return !!(cb&&cb.checked); }
-    function setDv(k,v,mark){ var i=dv(k); if(!i||i.disabled) return; i.value=(v===''?'':String(v)); if(mark) touched[k]=1; }
+    function setDv(k,v,mark){ var i=dv(k); if(!i||i.disabled) return; i.value=(v===''?'':String(v)); if(window.salFmt) salFmt(i); if(mark) touched[k]=1; }
     function gross(){ return core('basic')+core('hra')+core('conveyance')+core('special_allowance'); }
     function other(){ var t=0; form.querySelectorAll('input.xo').forEach(function(i){ t+=num(i.value); }); return t; }
     function autoDed(){
@@ -280,7 +289,7 @@
     }
     form.addEventListener('change',function(e){ var t=e.target;
       if(t.classList.contains('ap')){ var i=dv(t.dataset['for']); if(!i) return; i.disabled=!t.checked;
-        if(!t.checked){ i.value=''; i.placeholder='not applicable'; delete touched[t.dataset['for']]; } else { i.placeholder='0.00'; delete touched[t.dataset['for']]; autoDed(); } live(); }
+        if(!t.checked){ i.value=''; i.placeholder=(i.dataset.k==='other'?'Enter Amount':'0'); delete touched[t.dataset['for']]; } else { i.placeholder=(i.dataset.k==='other'?'Enter Amount':'0'); delete touched[t.dataset['for']]; autoDed(); } live(); }
       if(t.id==='id_employee') who(); });
     form.addEventListener('input',function(e){ var t=e.target, k=null;
       Object.keys(CORE).forEach(function(c){ if(t.id===CORE[c]) k=c; });
@@ -291,7 +300,8 @@
       else if(t.id==='p_hra'||t.id==='p_conv'||t.id==='p_spec'){ dependents(false); autoDed(); live(); }
       else if(t.id==='p_basic'||t.id==='t_ctc'||t.name==='t_per'){ recalc(false); } });
     $('recalc').onclick=function(){ recalc(true); };
-    function who(){ var el=$('id_employee'), d=el?EMPS[el.value]:null; $('d_code').value=d?d.code:''; $('d_dept').value=d?d.dept:''; $('d_desig').value=d?d.desig:''; $('d_branch').value=d?d.branch:''; $('d_doj').value=d?d.doj:''; }
+    function setSel(id,v){ var sl=$(id); v=v||''; if(v&&![].some.call(sl.options,function(o){ return o.value===v; })){ var o=document.createElement('option'); o.textContent=v; o.value=v; sl.appendChild(o); } sl.value=v; }
+    function who(){ var el=$('id_employee'), d=el?EMPS[el.value]:null; $('d_code').value=d?d.code:''; setSel('d_dept',d?d.dept:''); setSel('d_desig',d?d.desig:''); setSel('d_branch',d?d.branch:''); $('d_doj').value=d?d.doj:''; }
     fetch('{% url "salary_structure_fill" %}?employees=1',{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
       if(!j||!j.ok) return; j.employees.forEach(function(e){ EMPS[e.id]=e; }); who(); }).catch(function(){});
     fetch('{% url "salary_structure_fill" %}?templates=1',{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
@@ -299,7 +309,7 @@
       j.templates.forEach(function(t){ var o=document.createElement('option'); o.value=t.id; o.textContent=t.name; sel.appendChild(o); }); }).catch(function(){});
     $('t_fill').onclick=function(){
       var msg=$('t_msg'), per=(form.querySelector('input[name="t_per"]:checked')||{}).value;
-      var q='?template='+encodeURIComponent($('t_tpl').value)+'&ctc='+encodeURIComponent($('t_ctc').value)+'&per='+per;
+      var q='?template='+encodeURIComponent($('t_tpl').value)+'&ctc='+encodeURIComponent($('t_ctc').value.replace(/,/g,''))+'&per='+per;
       msg.style.color='#4b6b58'; msg.textContent='Working it out...';
       fetch('{% url "salary_structure_fill" %}'+q,{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); }).then(function(x){
         if(!x.ok||!x.j.ok){ msg.style.color='#b91c1c'; msg.textContent=x.j.error||'Could not work it out.'; return; }
@@ -308,7 +318,7 @@
         live(); msg.style.color='#15803d'; msg.textContent='Gross '+money(j.gross)+' for a CTC of '+money(j.ctc)+' a month.'+(j.folded.length?' '+j.folded.join(', ')+' added into Special Allowance.':''); });
     };
     form.addEventListener('submit',function(){
-      var d={extras:{},deductions:{},ctc:{type:(form.querySelector('input[name="t_per"]:checked')||{}).value,amount:$('t_ctc').value.replace(/,/g,''),template:$('t_tpl').value}};
+      var d={extras:{},deductions:{},ctc:{type:(form.querySelector('input[name="t_per"]:checked')||{}).value,amount:$('t_ctc').value.replace(/,/g,''),template:$('t_tpl').value,freq:$('t_freq').value},entry:{dept:$('d_dept').value,desig:$('d_desig').value,branch:$('d_branch').value,doj:$('d_doj').value}};
       form.querySelectorAll('input.xo').forEach(function(i){ if(i.value.trim()!=='') d.extras[i.dataset.k]=i.value.replace(/,/g,''); });
       DED.forEach(function(x){ var i=dv(x.k), pc=form.querySelector('input.pct[data-for="'+x.k+'"]'); d.deductions[x.k]={on:on(x.k),amount:(on(x.k)&&i&&i.value.trim()!=='')?i.value.replace(/,/g,''):'',pct:pc?pc.value:''}; });
       var h=$('id_details'); if(h) h.value=JSON.stringify(d); });
@@ -329,4 +339,5 @@
   });
   {% if form.errors %}document.getElementById('addSalModal').classList.add('open');{% endif %}
 </script>
+{% include "partials/sal_modal_fx.html" %}
 {% endblock %}

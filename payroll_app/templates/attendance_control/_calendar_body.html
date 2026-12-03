@@ -42,7 +42,7 @@
       <a class="cal-nav" href="?month={{ prev }}{% if owner %}&employee={{ emp.pk }}{% endif %}" title="Previous month">&lsaquo;</a>
       <span class="mon">{{ month_label }}</span>
       <a class="cal-nav" href="?month={{ next }}{% if owner %}&employee={{ emp.pk }}{% endif %}" title="Next month">&rsaquo;</a>
-      {% if owner %}<form method="get" style="margin:0"><input type="hidden" name="month" value="{{ month }}"><select name="employee" onchange="this.form.submit()" style="width:auto;min-width:200px">{% for e in employees %}<option value="{{ e.pk }}" {% if e.pk == emp.pk %}selected{% endif %}>{{ e.full_name }} ({{ e.employee_code }})</option>{% endfor %}</select></form>{% endif %}
+      {% if owner %}<form method="get" style="margin:0"><input type="hidden" name="month" value="{{ month }}"><select name="employee" onchange="this.form.submit()" style="width:auto;min-width:200px">{% for e in employees %}<option value="{{ e.pk }}" {% if e.pk == emp.pk %}selected{% endif %}>{{ e.employee_code }} - {{ e.full_name }}</option>{% endfor %}</select></form>{% endif %}
       <span class="seg"><button type="button" id="bCal" class="on" onclick="showView('cal')">CALENDAR</button><button type="button" id="bTbl" onclick="showView('tbl')">TABLE</button></span>
     </div>
     <div id="vCal">

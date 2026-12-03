@@ -199,7 +199,7 @@ class LedgerFillTests(LedgerBase):
 
     def test_sheet_offers_templates(self):
         led = self.make()
-        self.assertContains(self.client.get(reverse('ledger_sheet', args=[led.pk])), 'Fill from template')
+        self.assertContains(self.client.get(reverse('ledger_sheet', args=[led.pk])), 'Fill from Template')
 
 
 class LedgerSalaryFormTests(LedgerBase):
@@ -222,7 +222,7 @@ class LedgerSalaryFormTests(LedgerBase):
         led = self.make()
         r = self.client.get(reverse('ledger_sheet', args=[led.pk]))
         for text in ('Add Employee Salary Structure', 'Statutory &amp; other deductions', 'Monthly Net Take-Home Salary',
-                     'Salary Effective Date', 'Recalculate', 'Fill from template'):
+                     'Salary Effective Date', 'Recalculate', 'Fill from Template'):
             self.assertContains(r, text)
 
     def test_sheet_page_lists_only_own_employees_with_details(self):
