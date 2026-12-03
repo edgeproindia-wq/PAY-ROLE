@@ -257,7 +257,7 @@ def _decide(request, req, action):
 
 
 # ------------------------------------------------------------------ owner pages
-TABS = [('ac_daily', 'Daily Status'), ('ac_monthly', 'Monthly Summary & Overtime'), ('ac_requests', 'Requests'),
+TABS = [('ac_calendar', 'Calendar'), ('ac_daily', 'Daily Status'), ('ac_monthly', 'Monthly Summary & Overtime'), ('ac_requests', 'Requests'),
         ('ac_lock', 'Monthly Lock'), ('ac_policy', 'Rules & Shift Allowance'), ('ac_leave_policy', 'Leave Policy'),
         ('ac_encash', 'Leave Encashment')]
 
@@ -472,6 +472,116 @@ def ac_encash(request):
                  employees=_emps(request), enc_types=enc_types)
 
 
+# ------------------------------------------------------------------ calendar view
+LEAVE_SHORT = {'CASUAL': 'CL', 'SICK': 'SL', 'EARNED': 'EL', 'UNPAID': 'LOP', 'MATERNITY': 'ML', 'PATERNITY': 'PL', 'COMP_OFF': 'CO'}
+
+
+def _fmt_t(t):
+    return t.strftime('%I:%M %p') if t else ''
+
+
+def build_calendar(emp, year, month):
+    """Everything the calendar page shows for one employee and month."""
+    start, end = month_bounds(year, month)
+    today = timezone.localdate()
+    rules = Rules(emp.company)
+    recs = {a.date: a for a in Attendance.objects.filter(employee=emp, date__range=(start, end))}
+    leaves = list(LeaveRequest.objects.filter(employee=emp, status='APPROVED', from_date__lte=end, to_date__gte=start))
+    cal = calendar_for(emp, None)
+    names = {d.date: d.name for d in cal.days.all()} if cal else {}
+    first = start - datetime.timedelta(days=(start.weekday() + 1) % 7)       # weeks start on Sunday
+    cells, n_present, n_absent, n_leave = [], D(0), D(0), D(0)
+    offset, ndays = (start.weekday() + 1) % 7, (end - start).days + 1
+    for i in range(((offset + ndays + 6) // 7) * 7):
+        d = first + datetime.timedelta(days=i)
+        c = {'date': d, 'day': d.day, 'in_month': d.month == month and d.year == year, 'status': '', 'css': '', 'in': '', 'out': '',
+             'hours': '', 'ot': '', 'late': False, 'early': False, 'missing': False, 'wfh': False, 'remarks': '', 'shift': ''}
+        if c['in_month'] and d >= emp.date_of_joining:
+            rec = recs.get(d)
+            f = day_facts(emp, rec, d, rules, today)
+            lv = next((x for x in leaves if x.from_date <= d <= x.to_date), None)
+            lv_tag = LEAVE_SHORT.get(lv.leave_type, 'Leave') if lv else ''
+            if rec:
+                c['in'], c['out'] = _fmt_t(rec.check_in), _fmt_t(rec.check_out)
+                c['hours'] = rec.hours_label if rec.check_in else ''
+                c['remarks'] = rec.remarks
+                st = rec.status
+                if st == 'PRESENT':
+                    c['status'], c['css'] = 'Present', 'present'
+                    n_present += 1
+                elif st == 'HALF_DAY':
+                    c['status'], c['css'] = 'Half day', 'half'
+                    n_present += D('0.5')
+                    n_absent += D('0.5')
+                elif st == 'ABSENT':
+                    c['status'], c['css'] = 'Absent', 'absent'
+                    n_absent += 1
+                else:
+                    c['status'], c['css'] = ('Leave (%s)' % lv_tag) if lv_tag else 'Leave', 'leave'
+                    n_leave += 1
+            elif lv:
+                c['status'], c['css'] = 'Leave (%s)' % lv_tag, 'leave'
+                n_leave += 1
+            elif f['kind'] == 'HOLIDAY':
+                c['status'], c['css'] = names.get(d) or 'Holiday', 'holiday'
+            elif f['kind'] == 'WEEKLY_OFF':
+                c['status'], c['css'] = 'Week off', 'weekoff'
+            elif d < today:
+                c['status'], c['css'] = 'Not marked', 'notmarked'
+            c['late'], c['early'], c['missing'], c['wfh'] = f['late'], f['early'], f['missing'], f['wfh']
+            if f['ot'] >= rules.policy.ot_min_minutes and f['ot']:
+                c['ot'] = '%s Hrs. OT' % round(f['ot'] / 60, 1)
+            sh = shift_for(emp, d)
+            t = rules.times(emp, d)
+            c['shift'] = '%02d:%02d – %02d:%02d' % (t['start'] // 60, t['start'] % 60, t['end'] // 60, t['end'] % 60)
+            if sh:
+                c['shift'] = '%s (%s)' % (sh.name, c['shift'])
+        cells.append(c)
+    total = n_present + n_absent + n_leave
+    pct = lambda v: round(float(v) / float(total) * 100, 1) if total else 0
+    summary = {'present': n_present, 'absent': n_absent, 'leave': n_leave,
+               'p_pct': pct(n_present), 'a_pct': pct(n_absent), 'l_pct': pct(n_leave)}
+    summary['stop1'] = summary['p_pct']
+    summary['stop2'] = round(summary['p_pct'] + summary['a_pct'], 1)
+    weeks = [cells[i:i + 7] for i in range(0, len(cells), 7)]
+    prev = (start - datetime.timedelta(days=1))
+    nxt = end + datetime.timedelta(days=1)
+    mine = [c for c in cells if c['in_month']]
+    cells_json = [{'d': c['date'].isoformat(), 'status': c['status'], 'in': c['in'], 'out': c['out'], 'hours': c['hours'], 'ot': c['ot'],
+                   'late': c['late'], 'early': c['early'], 'missing': c['missing'], 'wfh': c['wfh'], 'remarks': c['remarks'],
+                   'shift': c['shift']} for c in mine]
+    return {'weeks': weeks, 'cells': mine, 'cells_json': cells_json, 'summary': summary, 'start': start,
+            'prev': f'{prev.year}-{prev.month:02d}', 'next': f'{nxt.year}-{nxt.month:02d}',
+            'locked': month_locked(emp.company, start)}
+
+
+def _calendar_ctx(emp, request):
+    y, m = _month_arg(request)
+    return dict(build_calendar(emp, y, m), emp=emp, month=f'{y}-{m:02d}', month_label=f'{datetime.date(y, m, 1):%B %Y}')
+
+
+@company_owner_required
+def ac_calendar(request):
+    emps = list(_emps(request))
+    emp = next((e for e in emps if str(e.pk) == request.GET.get('employee')), None) or (emps[0] if emps else None)
+    if emp is None:
+        messages.info(request, 'There are no active employees yet.')
+        return _page(request, 'ac_calendar', 'Attendance Calendar')
+    ctx = _calendar_ctx(emp, request)
+    return render(request, 'attendance_control/calendar.html', dict(ctx, tabs=TABS, tab='ac_calendar', title='Attendance Calendar',
+                                                                    owner=True, employees=emps, company=request.user.company))
+
+
+@role_required('EMPLOYEE')
+def my_calendar(request):
+    emp = getattr(request.user, 'employee_profile', None)
+    if emp is None:
+        messages.error(request, 'No employee profile is linked to this account.')
+        return redirect('dashboard')
+    ctx = _calendar_ctx(emp, request)
+    return render(request, 'attendance_control/calendar.html', dict(ctx, title='My Attendance Calendar', owner=False, company=emp.company))
+
+
 # ------------------------------------------------------------------ employee page
 @role_required('EMPLOYEE')
 def my_requests(request):
@@ -524,6 +634,8 @@ def my_requests(request):
 
 
 urlpatterns = [
+    path('attendance-control/calendar/', ac_calendar, name='ac_calendar'),
+    path('my-calendar/', my_calendar, name='my_calendar'),
     path('attendance-control/daily/', ac_daily, name='ac_daily'),
     path('attendance-control/monthly/', ac_monthly, name='ac_monthly'),
     path('attendance-control/requests/', ac_requests, name='ac_requests'),

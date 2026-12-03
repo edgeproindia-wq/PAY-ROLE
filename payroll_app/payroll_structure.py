@@ -68,6 +68,7 @@ STRUCTURE = """
 6|attendance-payable-days|Attendance & Payable Days
   Attendance Import from HRMS|
   Attendance Register|attendance
+  Attendance Calendar|ac_calendar
   Total Calendar Days|
   Scheduled Working Days|
   Present Days|

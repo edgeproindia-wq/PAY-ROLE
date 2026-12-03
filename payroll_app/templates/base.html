@@ -299,6 +299,7 @@
         <button type="button" class="sb-group-head" aria-expanded="false"><svg class="svg-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span class="tx">Self Service</span><span class="sb-caret"></span></button>
         <div class="sb-sub">
           {% url 'attendance' as u_emp4 %}{% if u_emp4 %}<a href="{{ u_emp4 }}"><span class="tx">Attendance</span></a>{% endif %}
+          {% url 'my_calendar' as u_emp11 %}{% if u_emp11 %}<a href="{{ u_emp11 }}"><span class="tx">My Attendance Calendar</span></a>{% endif %}
           {% url 'leave_management' as u_emp5 %}{% if u_emp5 %}<a href="{{ u_emp5 }}"><span class="tx">Leave</span></a>{% endif %}
           {% url 'my_requests' as u_emp10 %}{% if u_emp10 %}<a href="{{ u_emp10 }}"><span class="tx">My Requests</span></a>{% endif %}
           {% url 'grievances' as u_emp6 %}{% if u_emp6 %}<a href="{{ u_emp6 }}"><span class="tx">Grievances</span></a>{% endif %}
@@ -337,6 +338,7 @@
         <button type="button" class="sb-group-head" aria-expanded="false"><svg class="svg-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tx">Attendance &amp; Payable Days</span><span class="sb-caret"></span></button>
         <div class="sb-sub">
           {% url 'attendance' as u_s6_1 %}{% if u_s6_1 %}<a href="{{ u_s6_1 }}"><span class="tx">Attendance Register</span></a>{% endif %}
+          {% url 'ac_calendar' as u_ac0 %}{% if u_ac0 %}<a href="{{ u_ac0 }}"><span class="tx">Attendance Calendar</span></a>{% endif %}
           {% url 'leave_management' as u_s6_2 %}{% if u_s6_2 %}<a href="{{ u_s6_2 }}"><span class="tx">Paid Leave</span></a>{% endif %}
           {% url 'working_calendar' as u_s6_3 %}{% if u_s6_3 %}<a href="{{ u_s6_3 }}"><span class="tx">Public Holidays</span></a>{% endif %}
           {% url 'ac_daily' as u_ac1 %}{% if u_ac1 %}<a href="{{ u_ac1 }}"><span class="tx">Late Coming / Early Going</span></a>{% endif %}
