@@ -154,3 +154,20 @@ class LedgerTests(LedgerBase):
         pa = User.objects.create_user('pa', 'pa@a.com', 'Zx#Quartz7788', role='PAYROLL_ADMIN', company=self.co)
         self.client.force_login(pa)
         self.assertEqual(self.client.get(reverse('ledger_list')).status_code, 200)
+
+
+class LedgerApplicableTests(LedgerBase):
+    def test_sheet_has_per_employee_deduction_switches(self):
+        led = self.make()
+        r = self.client.get(reverse('ledger_sheet', args=[led.pk]))
+        self.assertContains(r, 'class="ap"')
+        self.assertContains(r, 'Untick (for example PF or TDS)')
+
+    def test_employee_without_pf_saves_with_no_pf_amount(self):
+        led = self.make()
+        self.save(led, [{'id': 'E1', 'name': '', 'v': {'Basic': '20000', 'PF': '', 'TDS': ''}},
+                        {'id': 'E2', 'name': '', 'v': {'Basic': '20000', 'PF': '1800', 'TDS': '500'}}])
+        a, b = led.entries.order_by('id')
+        self.assertNotIn('PF', a.amounts)
+        self.assertEqual(a.deductions, 0)
+        self.assertEqual(b.deductions, 2300)

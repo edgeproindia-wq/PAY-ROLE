@@ -38,6 +38,10 @@
   .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px 16px; } .grid3 .field{ margin:0; }
   @media (max-width:820px){ .grid3,.sheet-meta{ grid-template-columns:1fr; } }
   .full{ grid-column:1 / -1; }
+  .apl{ display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer; }
+  .apl input{ width:auto; height:auto; margin:0; }
+  .apl-note{ font-size:12px; color:var(--muted); margin:-4px 0 10px; }
+  .grid3 input:disabled{ background:#f1f3f5; color:#9aa3ad; }
   .live{ display:flex; gap:22px; margin-top:16px; padding:12px 14px; border-radius:8px; background:#f1f8f4; border:1px solid #d3eadc; font-size:13px; }
   .live b{ font-variant-numeric:tabular-nums; }
 </style>
@@ -97,7 +101,7 @@
           <div style="margin-top:4px;color:#4b6b58">These are suggestions. You can change any box; a box you type in is kept as you typed it.</div>
         </div>
         <div class="sec-title e">Other earnings</div><div class="grid3" id="m_earn"></div>
-        <div class="sec-title d">Deductions</div><div class="grid3" id="m_ded"></div>
+        <div class="sec-title d">Deductions</div><div class="apl-note" id="aplNote">Tick the deductions this employee has. Untick (for example PF or TDS) to remove it for this employee.</div><div class="grid3" id="m_ded"></div>
         <div class="sec-title">Entry details</div>
         <div class="form-grid">
           <div class="field"><label>Employee ID (if not in the list)</label><input type="text" id="m_id" placeholder="e.g. EPRO001"></div>
@@ -171,20 +175,30 @@
     Object.keys(FIXED).forEach(function(n){ var f=document.getElementById(FIXED[n]); [].forEach.call(f.querySelectorAll('input'),function(i){ i.remove(); }); f.style.display=''; });
     cols.forEach(function(c){ var d=document.createElement('div'); d.className='field';
       if(FIXED[c.n] && c.t==='E'){ document.getElementById(FIXED[c.n]).insertAdjacentHTML('beforeend',mInput(c)); return; }
-      d.innerHTML='<label>'+esc(c.n)+'</label>'+mInput(c); (c.t=='D'?mD:mE).appendChild(d); });
+      d.innerHTML=(c.t=='D'?'<label class="apl"><input type="checkbox" class="ap" data-for="'+esc(c.n)+'" checked> '+esc(c.n)+'</label>':'<label>'+esc(c.n)+'</label>')+mInput(c); (c.t=='D'?mD:mE).appendChild(d); });
     Object.keys(FIXED).forEach(function(n){ var f=document.getElementById(FIXED[n]); if(!f.querySelector('input')) f.style.display='none'; });
     document.querySelector('#m_earn').previousElementSibling.style.display=mE.children.length?'':'none';
     document.querySelector('#m_ded').previousElementSibling.style.display=mD.children.length?'':'none';
+    document.getElementById('aplNote').style.display=mD.children.length?'':'none';
     touched={}; live();
   }
   function field(n){ return modal.querySelector('input[data-n="'+n+'"]'); }
+  function suggest(n){ var b=num((field('Basic')||{}).value), g=0; Object.keys(FIXED).forEach(function(k){ var i=field(k); if(i) g+=num(i.value); });
+    if(n==='PF'&&b>0) return String(Math.round(Math.min(b,15000)*0.12));
+    if(n==='ESI'&&g>0&&g<=21000) return String(Math.round(g*0.0075*100)/100);
+    return ''; }
+  function setApply(cb,on,fill){ var i=field(cb.dataset['for']); if(!i) return; cb.checked=on; i.disabled=!on;
+    if(!on){ i.value=''; i.placeholder='not applicable'; } else { i.placeholder='0.00'; if(fill&&!i.value) i.value=suggest(cb.dataset['for']); } live(); }
+  modal.addEventListener('change',function(e){ if(e.target.classList.contains('ap')) setApply(e.target,e.target.checked,true); });
   function live(){ var e=0,d=0; modal.querySelectorAll('input[data-n]').forEach(function(i){ var v=num(i.value); if(i.dataset.t=='D') d+=v; else e+=v; });
     document.getElementById('l_e').textContent=money(e); document.getElementById('l_d').textContent=money(d); document.getElementById('l_n').textContent=money(e-d);
     var g=0; Object.keys(FIXED).forEach(function(n){ var i=field(n); if(i) g+=num(i.value); }); document.getElementById('gross').textContent='\u20B9'+Math.round(g).toLocaleString('en-IN'); }
   function recalc(force){ var b=field('Basic'); if(!b) return; var bv=num(b.value), r={HRA:num(document.getElementById('p_hra').value),Conveyance:num(document.getElementById('p_conv').value),'Special Allowance':num(document.getElementById('p_spec').value)};
     Object.keys(r).forEach(function(n){ var i=field(n); if(!i) return; if(force) delete touched[n]; if(touched[n]) return; i.value=bv>0?String(Math.round(bv*Math.min(Math.max(r[n],0),100)/100)):''; }); live(); }
   modal.addEventListener('input',function(e){ var t=e.target;
-    if(t.dataset.n){ if(t.dataset.n==='Basic') recalc(false); else if(FIXED[t.dataset.n]) touched[t.dataset.n]=1; live(); }
+    if(t.dataset.n){ if(t.dataset.n==='Basic') recalc(false); else if(FIXED[t.dataset.n]) touched[t.dataset.n]=1; else if(t.dataset.t==='D') touched[t.dataset.n]=1;
+      if(FIXED[t.dataset.n]) ['PF','ESI'].forEach(function(n){ var cb=modal.querySelector('input.ap[data-for="'+n+'"]'), i=field(n); if(cb&&cb.checked&&i&&!touched[n]) i.value=suggest(n); });
+      live(); }
     else if(t.id==='p_hra'||t.id==='p_conv'||t.id==='p_spec'){ recalc(false); } });
   document.getElementById('recalc').onclick=function(){ recalc(true); };
   document.getElementById('m_emp').onchange=function(){ if(this.value){ document.getElementById('m_id').value=this.value; document.getElementById('m_name').value=EMP[this.value]||''; } };
@@ -196,7 +210,8 @@
     document.getElementById('m_date').value=new Date().toISOString().slice(0,10);
     if(editIdx!==null){ var r=data[editIdx]; document.getElementById('m_emp').value=EMP[r.id]!==undefined?r.id:''; document.getElementById('m_id').value=r.id||''; document.getElementById('m_name').value=r.name||'';
       document.getElementById('m_date').value=r.date||''; document.getElementById('m_ref').value=r.ref||''; document.getElementById('m_rem').value=r.rem||'';
-      Object.keys(r.v||{}).forEach(function(n){ var i=field(n); if(i){ i.value=r.v[n]; if(FIXED[n]) touched[n]=1; } }); }
+      Object.keys(r.v||{}).forEach(function(n){ var i=field(n); if(i){ i.value=r.v[n]; if(FIXED[n]) touched[n]=1; } });
+      modal.querySelectorAll('input.ap').forEach(function(cb){ var i=field(cb.dataset['for']); setApply(cb,!!(i&&num(i.value)!==0),false); }); }
     live(); modal.classList.add('open'); }
   function close_(){ modal.classList.remove('open'); }
   document.getElementById('openAdd').onclick=function(){ open_(); }; document.getElementById('closeAdd').onclick=close_; document.getElementById('cancelAdd').onclick=close_;
