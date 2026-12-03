@@ -91,6 +91,17 @@ def salary_structure_fill(request):
     company = request.user.company
     seed_defaults(company)
     templates = SalaryTemplate.objects.filter(company=company, is_active=True)
+    if request.GET.get('employees'):
+        from .permissions import scope_employees
+        rows = []
+        for e in scope_employees(request, Employee.objects.all()).select_related('org_allocation__branch', 'org_allocation__department', 'org_allocation__designation'):
+            al = getattr(e, 'org_allocation', None)
+            rows.append({'id': e.pk, 'code': e.employee_code, 'name': e.full_name,
+                         'dept': (al.department.name if al and al.department else e.department) or '',
+                         'desig': (al.designation.name if al and al.designation else e.designation) or '',
+                         'branch': (al.branch.name if al and al.branch else '') or '',
+                         'doj': e.date_of_joining.isoformat() if e.date_of_joining else ''})
+        return JsonResponse({'ok': True, 'employees': rows})
     if request.GET.get('templates'):
         return JsonResponse({'ok': True, 'templates': [{'id': t.pk, 'name': t.name} for t in templates]})
     t = templates.filter(pk=request.GET.get('template') or 0).first()

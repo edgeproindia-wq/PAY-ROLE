@@ -96,7 +96,21 @@ class EmployeeForm(forms.ModelForm):
 class SalaryStructureForm(forms.ModelForm):
     class Meta:
         model = SalaryStructure
-        fields = ['employee', 'basic', 'hra', 'conveyance', 'special_allowance']
+        fields = ['employee', 'basic', 'hra', 'conveyance', 'special_allowance',
+                  'effective_from', 'transaction_date', 'reference_no', 'remarks', 'details']
+        widgets = {
+            'effective_from': forms.DateInput(attrs={'type': 'date'}),
+            'transaction_date': forms.DateInput(attrs={'type': 'date'}),
+            'details': forms.HiddenInput(),
+        }
+
+    def clean_details(self):
+        d = self.cleaned_data.get('details')
+        if d in (None, ''):
+            return {}
+        if not isinstance(d, dict) or len(str(d)) > 6000:
+            raise forms.ValidationError('The extra salary details could not be read.')
+        return d
 
     def __init__(self, *args, employee_queryset=None, **kwargs):
         super().__init__(*args, **kwargs)

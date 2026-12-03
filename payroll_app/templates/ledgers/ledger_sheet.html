@@ -69,8 +69,7 @@
   .dr label{ margin:0; font-size:13.5px; color:#1f2937; cursor:pointer; } .dr input[type=checkbox]{ width:auto; height:auto; margin:0; }
   .dr input[type=text],.dr input[type=number]{ text-align:right; } .dr input:disabled{ background:#f1f3f5; color:#9aa3ad; }
   .dr .pcw{ display:flex; align-items:center; gap:3px; font-size:12px; } .dr .pcw input{ width:62px; }
-  .sx-det{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px 16px; } .sx-det .field{ margin:0; } .sx-det textarea{ width:100%; resize:vertical; }
-  .sx-det input[readonly]{ background:#f3f4f6; }
+  .sx-det{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; } .sx-det .col{ display:flex; flex-direction:column; gap:10px; } .sx-det .field{ margin:0; } .sx-det textarea{ width:100%; resize:vertical; }
   @media (max-width:900px){ .sx-split,.sx-two,.sx-ded,.sx-det{ grid-template-columns:1fr; } }
 </style>
 
@@ -168,21 +167,29 @@
 
         <div class="sx-title e" style="margin-top:16px">Employee &amp; entry details</div>
         <div class="sx-det">
-          <div class="field"><label>Employee ID</label><input type="text" id="m_id" list="empIds" placeholder="e.g. EPRO001" autocomplete="off"></div>
-          <div class="field"><label>Designation</label><input type="text" id="m_desig" readonly placeholder="from Employee Master"></div>
-          <div class="field"><label>Salary Effective Date</label><input type="date" id="m_eff"></div>
-          <div class="field"><label>Remarks</label><textarea id="m_rem" maxlength="200" rows="2"></textarea></div>
-          <div class="field"><label>Employee Name</label><input type="text" id="m_name" placeholder="Employee name"></div>
-          <div class="field"><label>Branch</label><input type="text" id="m_branch" readonly placeholder="from Organisation set-up"></div>
-          <div class="field"><label>Transaction Date</label><input type="date" id="m_date"></div>
-          <div class="field"></div>
-          <div class="field"><label>Department</label><input type="text" id="m_dept" readonly placeholder="from Employee Master"></div>
-          <div class="field"><label>Joining Date</label><input type="date" id="m_doj" readonly></div>
-          <div class="field"><label>Reference Number</label><input type="text" id="m_ref" maxlength="60"></div>
+          <div class="col">
+            <div class="field"><label>Employee ID</label><input type="text" id="m_id" list="empIds" placeholder="e.g. EPRO001" autocomplete="off"></div>
+            <div class="field"><label>Employee Name</label><input type="text" id="m_name" placeholder="Employee name"></div>
+            <div class="field"><label>Department</label><select id="m_dept"><option value="">- Select -</option>{% for n in opt_depts %}<option>{{ n }}</option>{% endfor %}</select></div>
+          </div>
+          <div class="col">
+            <div class="field"><label>Designation</label><select id="m_desig"><option value="">- Select -</option>{% for n in opt_desigs %}<option>{{ n }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Branch</label><select id="m_branch"><option value="">- Select -</option>{% for n in opt_branches %}<option>{{ n }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Joining Date</label><input type="date" id="m_doj"></div>
+          </div>
+          <div class="col">
+            <div class="field"><label>Salary Effective Date</label><input type="date" id="m_eff"></div>
+            <div class="field"><label>Transaction Date</label><input type="date" id="m_date"></div>
+            <div class="field"><label>Reference Number</label><input type="text" id="m_ref" maxlength="60"></div>
+          </div>
+          <div class="col">
+            <div class="field" style="height:100%"><label>Remarks</label><textarea id="m_rem" maxlength="200" rows="6" style="height:calc(100% - 22px)"></textarea></div>
+          </div>
         </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-outline" id="cancelAdd">Cancel</button>
+        <button type="button" class="btn btn-outline" id="m_update" style="border-color:#16a34a;color:#15803d">Update</button>
         <button type="submit" class="btn btn-primary" id="m_save">Save</button>
       </div>
     </form>
@@ -298,8 +305,10 @@
     else if(t.id==='p_hra'||t.id==='p_conv'||t.id==='p_spec'){ dependents(false); autoDed(); live(); }
     else if(t.id==='p_basic'||t.id==='t_ctc'||t.name==='t_per'){ recalc(false); } });
   document.getElementById('recalc').onclick=function(){ recalc(true); };
-  function who(){ var c=document.getElementById('m_id').value.trim(), d=EMPD[c]; if(!d) return;
-    document.getElementById('m_name').value=d.n; document.getElementById('m_dept').value=d.d; document.getElementById('m_desig').value=d.g; document.getElementById('m_branch').value=d.b; document.getElementById('m_doj').value=d.j; }
+  var lastWho='';
+  function who(force){ var c=document.getElementById('m_id').value.trim(), d=EMPD[c]; if(!d||(c===lastWho&&force!==true)) return; lastWho=c;
+    document.getElementById('m_name').value=d.n; setSel('m_dept',d.d); setSel('m_desig',d.g); setSel('m_branch',d.b); document.getElementById('m_doj').value=d.j; }
+  function setSel(id,v){ var s=document.getElementById(id); v=v||''; if(v&&![].some.call(s.options,function(o){ return o.value===v; })){ var o=document.createElement('option'); o.textContent=v; o.value=v; s.appendChild(o); } s.value=v; }
   document.getElementById('m_id').addEventListener('change',who);
   var tFill=document.getElementById('t_fill');
   tFill.onclick=function(){
@@ -315,26 +324,30 @@
       live(); msg.style.color='#15803d'; msg.textContent='Gross '+money(x.j.gross)+' for a CTC of '+money(x.j.ctc)+' a month.'+(skipped.length?' Not in this ledger (add a column to keep them): '+skipped.join(', ')+'.':''); });
   };
   function open_(idx){
-    editIdx=(typeof idx==='number')?idx:null; document.getElementById('addForm').reset(); buildModal();
-    ['m_dept','m_desig','m_branch','m_doj'].forEach(function(id){ document.getElementById(id).value=''; });
+    editIdx=(typeof idx==='number')?idx:null; lastWho=''; document.getElementById('addForm').reset(); buildModal();
+    ['m_dept','m_desig','m_branch'].forEach(function(id){ setSel(id,''); }); document.getElementById('m_doj').value='';
+    document.getElementById('m_update').disabled=(editIdx===null);
     document.getElementById('m_title').textContent=editIdx===null?'Add Employee Salary Structure':'Edit Employee Salary Structure';
-    document.getElementById('m_save').textContent=editIdx===null?'Save':'Update';
     document.getElementById('m_date').value=new Date().toISOString().slice(0,10);
     document.getElementById('t_msg').style.color='#4b6b58'; document.getElementById('t_msg').textContent="Fill from template uses the template's own rules. Recalculate uses the percentages above. You can change any box afterwards.";
     if(editIdx!==null){ var r=data[editIdx]; document.getElementById('m_id').value=r.id||''; document.getElementById('m_name').value=r.name||''; who(); if(r.name) document.getElementById('m_name').value=r.name;
+      setSel('m_dept',r.dept||document.getElementById('m_dept').value); setSel('m_desig',r.desig||document.getElementById('m_desig').value); setSel('m_branch',r.branch||document.getElementById('m_branch').value); if(r.doj) document.getElementById('m_doj').value=r.doj;
       document.getElementById('m_date').value=r.date||''; document.getElementById('m_eff').value=r.eff||''; document.getElementById('m_ref').value=r.ref||''; document.getElementById('m_rem').value=r.rem||'';
       Object.keys(r.v||{}).forEach(function(n){ var i=field(n); if(i){ i.value=r.v[n]; touched[n]=1; } });
       modal.querySelectorAll('input.ap').forEach(function(cb){ var i=field(cb.dataset['for']); setApply(cb,!!(i&&num(i.value)!==0),false); }); }
     live(); modal.classList.add('open'); }
   function close_(){ modal.classList.remove('open'); }
   document.getElementById('openAdd').onclick=function(){ open_(); }; document.getElementById('closeAdd').onclick=close_; document.getElementById('cancelAdd').onclick=close_;
-  document.getElementById('addForm').onsubmit=function(ev){ ev.preventDefault();
+  function collect(){
     var id=document.getElementById('m_id').value.trim(), nm=document.getElementById('m_name').value.trim();
-    if(!id&&!nm){ alert('Enter an employee ID or name.'); return; }
+    if(!id&&!nm){ alert('Enter an employee ID or name.'); return null; }
     var v={}; modal.querySelectorAll('input[data-n]').forEach(function(i){ if(!i.disabled&&i.value.trim()!=='') v[i.dataset.n]=i.value.replace(/,/g,''); });
-    var row={id:id,name:nm||(EMPD[id]||{}).n||'',date:document.getElementById('m_date').value,eff:document.getElementById('m_eff').value,ref:document.getElementById('m_ref').value,rem:document.getElementById('m_rem').value,v:v};
-    if(editIdx===null){ data.push(row); } else { row.eid=data[editIdx].eid; data[editIdx]=row; }
-    build(); close_(); doSave(true); };
+    return {id:id,name:nm||(EMPD[id]||{}).n||'',date:document.getElementById('m_date').value,eff:document.getElementById('m_eff').value,ref:document.getElementById('m_ref').value,rem:document.getElementById('m_rem').value,
+      dept:document.getElementById('m_dept').value,desig:document.getElementById('m_desig').value,branch:document.getElementById('m_branch').value,doj:document.getElementById('m_doj').value,v:v};
+  }
+  /* Save adds a new entry. Update changes the entry that was opened with Edit. */
+  document.getElementById('addForm').onsubmit=function(ev){ ev.preventDefault(); var row=collect(); if(!row) return; data.push(row); build(); close_(); doSave(true); };
+  document.getElementById('m_update').onclick=function(){ if(editIdx===null) return; var row=collect(); if(!row) return; row.eid=data[editIdx].eid; data[editIdx]=row; build(); close_(); doSave(true); };
 
 
   var saveBtn=document.getElementById('saveBtn');

@@ -126,6 +126,13 @@ def ledger_list(request):
 
 
 # ------------------------------------------------------------------ sheet
+def _opts(request, model_name):
+    """Active names from the Organisation set-up (departments, designations, branches) of this company, for the drop-downs."""
+    from . import org_models
+    M = getattr(org_models, model_name)
+    return list(M.objects.filter(company=request.user.company, is_active=True).order_by('name').values_list('name', flat=True))
+
+
 @company_owner_required
 def ledger_sheet(request, pk):
     led = _ledger(request, pk)
@@ -137,7 +144,7 @@ def ledger_sheet(request, pk):
                           'desig': (al.designation.name if al and al.designation else e.designation) or '',
                           'branch': (al.branch.name if al and al.branch else '') or '',
                           'doj': e.date_of_joining.isoformat() if e.date_of_joining else ''})
-    rows = [{'eid': e.pk, 'id': e.emp_code, 'name': e.emp_name, 'date': e.entry_date.isoformat() if e.entry_date else '', 'eff': e.effective_from.isoformat() if e.effective_from else '',
+    rows = [{'eid': e.pk, 'id': e.emp_code, 'name': e.emp_name, 'date': e.entry_date.isoformat() if e.entry_date else '', 'eff': e.effective_from.isoformat() if e.effective_from else '', 'dept': e.emp_department, 'desig': e.emp_designation, 'branch': e.emp_branch, 'doj': e.joining_date.isoformat() if e.joining_date else '',
              'ref': e.reference, 'rem': e.remarks, 'v': {k: str(v) for k, v in e.amounts.items()}}
             for e in led.entries.filter(is_void=False)]
     from .salary_mgmt import seed_defaults
@@ -145,7 +152,8 @@ def ledger_sheet(request, pk):
     seed_defaults(request.user.company)
     templates = [{'id': t.pk, 'name': t.name} for t in SalaryTemplate.objects.filter(company=request.user.company, is_active=True)]
     return render(request, 'ledgers/ledger_sheet.html', {
-        'ledger': led, 'employees': employees, 'templates': templates, 'fy_choices': _fy_choices(),
+        'ledger': led, 'employees': employees, 'templates': templates, 'opt_depts': _opts(request, 'Department'),
+        'opt_desigs': _opts(request, 'Designation'), 'opt_branches': _opts(request, 'Branch'), 'fy_choices': _fy_choices(),
         'columns_json': json.dumps(led.columns), 'rows_json': json.dumps(rows), 'locked': led.status == 'CLOSED'})
 
 
@@ -200,6 +208,13 @@ def ledger_save(request, pk):
                     eff = datetime.date.fromisoformat(str(r['eff']).strip())
                 except ValueError:
                     raise ValueError(f'Row {i}: the salary effective date is not valid.')
+            doj = None
+            if str(r.get('doj', '')).strip():
+                try:
+                    doj = datetime.date.fromisoformat(str(r['doj']).strip())
+                except ValueError:
+                    raise ValueError(f'Row {i}: the joining date is not valid.')
+            det = (str(r.get('dept', '')).strip()[:120], str(r.get('desig', '')).strip()[:120], str(r.get('branch', '')).strip()[:120], doj)
             if not (code or nm) and not amounts:
                 continue                                    # a completely empty row is ignored
             if not (code or nm):
@@ -216,7 +231,7 @@ def ledger_save(request, pk):
                 eid = None
             if eid is not None:
                 seen_eids.add(eid)
-            prepared.append((eid, emp, code, nm, dt, eff, str(r.get('ref', '')).strip()[:60], str(r.get('rem', '')).strip()[:200], amounts))
+            prepared.append((eid, emp, code, nm, dt, eff, det, str(r.get('ref', '')).strip()[:60], str(r.get('rem', '')).strip()[:200], amounts))
     except ValueError as ex:
         return JsonResponse({'ok': False, 'error': str(ex)}, status=400)
 
@@ -227,15 +242,15 @@ def ledger_save(request, pk):
             led.period = str(body.get('period', '')).strip()[:40]
             led.columns = columns
             led.save()
-            for eid, emp, code, nm, dt, eff, reference, rem, amounts in prepared:
+            for eid, emp, code, nm, dt, eff, det, reference, rem, amounts in prepared:
                 e_, d_, n_ = _totals(columns, amounts)
                 if eid is None:
-                    LedgerEntry.objects.create(ledger=led, employee=emp, emp_code=code, emp_name=nm, entry_date=dt, effective_from=eff, reference=reference,
+                    LedgerEntry.objects.create(ledger=led, employee=emp, emp_code=code, emp_name=nm, entry_date=dt, effective_from=eff, emp_department=det[0], emp_designation=det[1], emp_branch=det[2], joining_date=det[3], reference=reference,
                                                remarks=rem, amounts=amounts, earnings=e_, deductions=d_, net=n_)
                     added += 1
                 else:
                     en = existing[eid]
-                    new = dict(employee=emp, emp_code=code, emp_name=nm, entry_date=dt, effective_from=eff, reference=reference, remarks=rem,
+                    new = dict(employee=emp, emp_code=code, emp_name=nm, entry_date=dt, effective_from=eff, emp_department=det[0], emp_designation=det[1], emp_branch=det[2], joining_date=det[3], reference=reference, remarks=rem,
                                amounts=amounts, earnings=e_, deductions=d_, net=n_)
                     if any(getattr(en, k) != v for k, v in new.items()):
                         for k, v in new.items():
@@ -250,7 +265,7 @@ def ledger_save(request, pk):
     except IntegrityError:
         return JsonResponse({'ok': False, 'error': f'Another ledger already uses reference {ref}.'}, status=400)
     log_action(request, 'UPDATE', led, details=f'Ledger sheet saved: {added} added, {changed} changed, {voided} voided', company=request.user.company)
-    rows = [{'eid': e.pk, 'id': e.emp_code, 'name': e.emp_name, 'date': e.entry_date.isoformat() if e.entry_date else '', 'eff': e.effective_from.isoformat() if e.effective_from else '',
+    rows = [{'eid': e.pk, 'id': e.emp_code, 'name': e.emp_name, 'date': e.entry_date.isoformat() if e.entry_date else '', 'eff': e.effective_from.isoformat() if e.effective_from else '', 'dept': e.emp_department, 'desig': e.emp_designation, 'branch': e.emp_branch, 'doj': e.joining_date.isoformat() if e.joining_date else '',
              'ref': e.reference, 'rem': e.remarks, 'v': {k: str(v) for k, v in e.amounts.items()}} for e in led.entries.filter(is_void=False)]
     return JsonResponse({'ok': True, 'added': added, 'changed': changed, 'voided': voided, 'rows': rows})
 

@@ -200,6 +200,12 @@ class SalaryStructure(models.Model):
     hra = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     conveyance = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     special_allowance = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # Record kept with the structure (the four boxes above are what payroll pays)
+    effective_from = models.DateField(null=True, blank=True)
+    transaction_date = models.DateField(null=True, blank=True)
+    reference_no = models.CharField(max_length=60, blank=True)
+    remarks = models.CharField(max_length=200, blank=True)
+    details = models.JSONField(default=dict, blank=True)
 
     @property
     def gross_salary(self):

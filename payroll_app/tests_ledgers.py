@@ -171,3 +171,95 @@ class LedgerApplicableTests(LedgerBase):
         self.assertNotIn('PF', a.amounts)
         self.assertEqual(a.deductions, 0)
         self.assertEqual(b.deductions, 2300)
+
+
+class LedgerFillTests(LedgerBase):
+    def test_fill_from_template_and_ctc(self):
+        from .salary_mgmt import seed_defaults
+        from .salary_mgmt_models import SalaryTemplate
+        seed_defaults(self.co)
+        t = SalaryTemplate.objects.filter(company=self.co).first()
+        r = self.client.get(reverse('ledger_fill'), {'template': t.pk, 'ctc': '30000'})
+        j = r.json()
+        self.assertTrue(j['ok'])
+        self.assertEqual(j['earnings']['Basic'], '12000.00')            # 40% of CTC
+        self.assertEqual(j['earnings']['HRA'], '6000.00')               # 50% of Basic
+        self.assertIn('PF', j['deductions'])
+
+    def test_fill_rejects_bad_input_and_other_company_template(self):
+        from .salary_mgmt import seed_defaults
+        from .salary_mgmt_models import SalaryTemplate
+        seed_defaults(self.other)
+        theirs = SalaryTemplate.objects.filter(company=self.other).first()
+        self.assertEqual(self.client.get(reverse('ledger_fill'), {'template': theirs.pk, 'ctc': '30000'}).status_code, 400)
+        seed_defaults(self.co)
+        mine = SalaryTemplate.objects.filter(company=self.co).first()
+        self.assertEqual(self.client.get(reverse('ledger_fill'), {'template': mine.pk, 'ctc': 'abc'}).status_code, 400)
+        self.assertEqual(self.client.get(reverse('ledger_fill'), {'template': mine.pk, 'ctc': '-5'}).status_code, 400)
+
+    def test_sheet_offers_templates(self):
+        led = self.make()
+        self.assertContains(self.client.get(reverse('ledger_sheet', args=[led.pk])), 'Fill from template')
+
+
+class LedgerSalaryFormTests(LedgerBase):
+    def test_effective_date_saved_and_returned(self):
+        led = self.make()
+        r = self.save(led, [{'id': 'E1', 'eff': '2027-01-01', 'date': '2026-12-03', 'v': {'Basic': '20000'}}])
+        row = r.json()['rows'][0]
+        self.assertEqual(row['eff'], '2027-01-01')
+        self.assertEqual(str(led.entries.get().effective_from), '2027-01-01')
+        r = self.save(led, [{'eid': row['eid'], 'id': 'E1', 'eff': '', 'v': {'Basic': '20000'}}])
+        self.assertIsNone(led.entries.get().effective_from)
+
+    def test_bad_effective_date_is_refused(self):
+        led = self.make()
+        r = self.save(led, [{'id': 'E1', 'eff': '01-13-2027', 'v': {'Basic': '1'}}])
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(led.entries.count(), 0)
+
+    def test_sheet_page_has_the_salary_structure_form(self):
+        led = self.make()
+        r = self.client.get(reverse('ledger_sheet', args=[led.pk]))
+        for text in ('Add Employee Salary Structure', 'Statutory &amp; other deductions', 'Monthly Net Take-Home Salary',
+                     'Salary Effective Date', 'Recalculate', 'Fill from template'):
+            self.assertContains(r, text)
+
+    def test_sheet_page_lists_only_own_employees_with_details(self):
+        led = self.make()
+        r = self.client.get(reverse('ledger_sheet', args=[led.pk]))
+        self.assertContains(r, 'Asha K')
+        self.assertNotContains(r, 'Other X')
+
+
+class LedgerEntryDetailsTests(LedgerBase):
+    def test_department_designation_branch_joining_saved_and_returned(self):
+        led = self.make()
+        r = self.save(led, [{'id': 'E1', 'dept': 'HR', 'desig': 'HR Executive', 'branch': 'Bangalore', 'doj': '2024-04-01', 'v': {'Basic': '20000'}}])
+        row = r.json()['rows'][0]
+        self.assertEqual((row['dept'], row['desig'], row['branch'], row['doj']), ('HR', 'HR Executive', 'Bangalore', '2024-04-01'))
+        en = led.entries.get()
+        self.assertEqual((en.emp_department, en.emp_designation, en.emp_branch, str(en.joining_date)), ('HR', 'HR Executive', 'Bangalore', '2024-04-01'))
+
+    def test_bad_joining_date_refused(self):
+        led = self.make()
+        self.assertEqual(self.save(led, [{'id': 'E1', 'doj': 'tomorrow', 'v': {'Basic': '1'}}]).status_code, 400)
+
+    def test_dropdowns_list_only_own_company_org_names(self):
+        from .org_models import Branch, Department, Designation
+        Department.objects.create(company=self.co, name='Accounts')
+        Department.objects.create(company=self.other, name='Secret Dept')
+        Designation.objects.create(company=self.co, name='Senior Detailer')
+        Branch.objects.create(company=self.co, name='Hosur')
+        led = self.make()
+        r = self.client.get(reverse('ledger_sheet', args=[led.pk]))
+        self.assertContains(r, '<option>Accounts</option>')
+        self.assertContains(r, '<option>Senior Detailer</option>')
+        self.assertContains(r, '<option>Hosur</option>')
+        self.assertNotContains(r, 'Secret Dept')
+
+    def test_form_has_update_and_save_buttons(self):
+        led = self.make()
+        r = self.client.get(reverse('ledger_sheet', args=[led.pk]))
+        self.assertContains(r, 'id="m_update"')
+        self.assertContains(r, 'id="m_save"')

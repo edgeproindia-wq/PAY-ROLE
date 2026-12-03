@@ -52,3 +52,58 @@ class SalaryStructureFillTests(TestCase):
     def test_employee_cannot_use_it(self):
         self.client.force_login(self.emp_user)
         self.assertNotEqual(self.client.get(reverse('salary_structure_fill'), {'template': self.t.pk, 'ctc': '30000'}).status_code, 200)
+
+
+class SalaryStructureFormTests(TestCase):
+    """The full Add Employee Salary Structure pop-up: record fields saved, employees listed per company."""
+    def setUp(self):
+        import datetime
+        self.co = Company.objects.create(name='A', contact_email='a@a.com', status='APPROVED')
+        self.other = Company.objects.create(name='B', contact_email='b@b.com', status='APPROVED')
+        self.owner = User.objects.create_user('sfo2', 'a@a.com', 'Zx#Quartz7788', role='COMPANY_OWNER', company=self.co)
+        self.client.force_login(self.owner)
+        seed_defaults(self.co)
+        self.emp = Employee.objects.create(company=self.co, employee_code='SF1', first_name='Sow', last_name='R', email='sf1@x.com',
+                                           date_of_joining=datetime.date(2024, 4, 1), department='HR', designation='HR Executive')
+        self.other_emp = Employee.objects.create(company=self.other, employee_code='SF2', first_name='Oth', last_name='R', email='sf2@x.com',
+                                                 date_of_joining=datetime.date(2024, 4, 1), department='X', designation='Y')
+
+    def test_page_has_the_full_form(self):
+        r = self.client.get(reverse('salary_structure'))
+        for text in ('Add Employee Salary Structure', 'Statutory &amp; other deductions', 'Monthly Net Take-Home Salary',
+                     'Salary Effective Date', 'Reference Number', 'Transaction Date', 'Recalculate'):
+            self.assertContains(r, text)
+
+    def test_save_keeps_the_record_fields(self):
+        from .models import SalaryStructure
+        details = json.dumps({'extras': {'bonus': '1000'}, 'deductions': {'pf': {'on': True, 'amount': '1800', 'pct': '12'}, 'tds': {'on': False}}})
+        r = self.client.post(reverse('salary_structure'), {
+            'employee': self.emp.pk, 'basic': '15000', 'hra': '7500', 'conveyance': '1500', 'special_allowance': '6000',
+            'effective_from': '2027-01-01', 'transaction_date': '2026-12-03', 'reference_no': 'SAL-1', 'remarks': 'as per policy', 'details': details})
+        self.assertEqual(r.status_code, 302)
+        s = SalaryStructure.objects.get(employee=self.emp)
+        self.assertEqual(str(s.effective_from), '2027-01-01')
+        self.assertEqual(s.reference_no, 'SAL-1')
+        self.assertEqual(s.details['extras']['bonus'], '1000')
+        self.assertFalse(s.details['deductions']['tds']['on'])
+        self.assertEqual(s.gross_salary, 30000)
+
+    def test_save_still_works_without_the_new_fields(self):
+        from .models import SalaryStructure
+        r = self.client.post(reverse('salary_structure'), {'employee': self.emp.pk, 'basic': '15000', 'hra': '0', 'conveyance': '0', 'special_allowance': '0'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(SalaryStructure.objects.get(employee=self.emp).details, {})
+
+    def test_bad_details_are_refused(self):
+        from .models import SalaryStructure
+        r = self.client.post(reverse('salary_structure'), {'employee': self.emp.pk, 'basic': '15000', 'details': '[1,2]'})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(SalaryStructure.objects.filter(employee=self.emp).exists())
+
+    def test_employee_list_is_company_scoped_with_details(self):
+        j = self.client.get(reverse('salary_structure_fill'), {'employees': 1}).json()
+        codes = {e['code']: e for e in j['employees']}
+        self.assertIn('SF1', codes)
+        self.assertNotIn('SF2', codes)
+        self.assertEqual(codes['SF1']['dept'], 'HR')
+        self.assertEqual(codes['SF1']['doj'], '2024-04-01')
