@@ -765,3 +765,5 @@ from .biometric_pairing_models import BiometricPairing  # noqa: E402,F401
 from . import statutory_rule_models  # noqa: E402,F401
 
 from . import ledger_models  # noqa: E402,F401
+
+from . import org_models  # noqa: E402,F401

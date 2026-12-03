@@ -18,8 +18,13 @@ STRUCTURE = """
 1|dashboard|Dashboard
 2|organisation|Organisation & Payroll Configuration
   Company Master|settings
-  Branch Master|
-  Department & Cost Centre|
+  Company Profile|org_company
+  Branch Master|org_branches
+  Department & Cost Centre|org_departments
+  Designations & Job Roles|org_designations
+  Cost Centres & Projects|org_cost_centres
+  Financial Year|org_financial_years
+  Employee Allocation|org_allocation
   Payroll Calendar|pay_cycles
   Statutory Rates (PF and ESI limits)|statutory_rules
   Payroll Frequency|

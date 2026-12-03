@@ -313,6 +313,13 @@
         <button type="button" class="sb-group-head" aria-expanded="false"><svg class="svg-ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg><span class="tx">Organisation &amp; Payroll Configuration</span><span class="sb-caret"></span></button>
         <div class="sb-sub">
           {% url 'settings' as u_s2_1 %}{% if u_s2_1 %}<a href="{{ u_s2_1 }}"><span class="tx">Company Master</span></a>{% endif %}
+          {% url 'org_company' as u_org0 %}{% if u_org0 %}<a href="{{ u_org0 }}"><span class="tx">Company Profile</span></a>{% endif %}
+          {% url 'org_branches' as u_org1 %}{% if u_org1 %}<a href="{{ u_org1 }}"><span class="tx">Branch Master</span></a>{% endif %}
+          {% url 'org_departments' as u_org2 %}{% if u_org2 %}<a href="{{ u_org2 }}"><span class="tx">Department &amp; Cost Centre</span></a>{% endif %}
+          {% url 'org_designations' as u_org3 %}{% if u_org3 %}<a href="{{ u_org3 }}"><span class="tx">Designations &amp; Job Roles</span></a>{% endif %}
+          {% url 'org_cost_centres' as u_org4 %}{% if u_org4 %}<a href="{{ u_org4 }}"><span class="tx">Cost Centres &amp; Projects</span></a>{% endif %}
+          {% url 'org_financial_years' as u_org5 %}{% if u_org5 %}<a href="{{ u_org5 }}"><span class="tx">Financial Year</span></a>{% endif %}
+          {% url 'org_allocation' as u_org6 %}{% if u_org6 %}<a href="{{ u_org6 }}"><span class="tx">Employee Allocation</span></a>{% endif %}
           {% url 'pay_cycles' as u_s2_2 %}{% if u_s2_2 %}<a href="{{ u_s2_2 }}"><span class="tx">Payroll Calendar</span></a>{% endif %}
           {% url 'statutory_rules' as u_sr1 %}{% if u_sr1 %}<a href="{{ u_sr1 }}"><span class="tx">Statutory Rates</span></a>{% endif %}
         </div>

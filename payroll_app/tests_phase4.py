@@ -115,7 +115,7 @@ class ComponentTests(Base):
         self.login(self.e1.user)
         from pypdf import PdfReader
         text = ' '.join(p.extract_text() for p in PdfReader(io.BytesIO(self.client.get(reverse('payslip_pdf', args=[line.pk])).content)).pages)
-        self.assertIn('Other Allowances', text)
+        self.assertIn('Incentives', text)
         self.assertIn('Other Deductions', text)
 
     def test_owner_add_and_scoping(self):

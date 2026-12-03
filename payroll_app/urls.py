@@ -269,3 +269,6 @@ urlpatterns += _ssa.urlpatterns
 
 from . import ledger_views as _led  # noqa: E402
 urlpatterns += _led.urlpatterns
+
+from . import org_views as _org  # noqa: E402
+urlpatterns += _org.urlpatterns

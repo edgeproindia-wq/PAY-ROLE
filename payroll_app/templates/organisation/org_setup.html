@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ tab_title }} · Organisation{% endblock %}
+{% block content %}
+<style>
+.org-tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+.org-tabs a{ padding:7px 14px; border:1px solid var(--line-soft); border-radius:999px; font-size:13px; text-decoration:none; color:inherit; background:var(--card, #fff); }
+.org-tabs a.on{ background:var(--primary, #15803d); color:#fff; border-color:transparent; }
+.org-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; padding:18px; }
+.org-stat{ border:1px solid var(--line-soft); border-radius:10px; padding:14px; }
+.org-stat b{ font-size:22px; display:block; }
+.muted-row td{ opacity:.55; }
+</style>
+<div class="page-header">
+  <div><h1 class="page-title">{{ tab_title }}</h1><p class="page-subtitle">Company &amp; organisation set-up for {{ company.name }}</p></div>
+  {% if tab != 'company' and tab != 'allocation' %}<div class="page-actions"><button class="btn btn-primary" type="button" onclick="orgOpen()">+ Add {{ singular }}</button></div>{% endif %}
+</div>
+<div class="org-tabs">{% for k, label, urlname in tabs %}<a href="{% url urlname %}" class="{% if k == tab %}on{% endif %}">{{ label }}</a>{% endfor %}</div>
+
+{% if messages %}{% for m in messages %}<div class="alert {{ m.tags }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endif %}
+
+{% if tab == 'company' %}
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Company profile</h3></div>
+  <form method="post" style="padding:18px">{% csrf_token %}
+    <div class="form-grid">
+      <div class="field"><label>Company name *</label><input type="text" name="name" maxlength="200" value="{{ company.name }}" required></div>
+      <div class="field"><label>Contact email</label><input type="email" name="contact_email" value="{{ company.contact_email }}"></div>
+      <div class="field"><label>Contact phone</label><input type="text" name="contact_phone" maxlength="15" value="{{ company.contact_phone }}"></div>
+      <div class="field" style="grid-column:1/-1"><label>Registered address</label><input type="text" name="address" maxlength="500" value="{{ company.address }}"></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Save profile</button>
+  </form>
+</div>
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>At a glance</h3></div>
+  <div class="org-grid">
+    <div class="org-stat"><b>{{ employee_count }}</b>Employees</div>
+    {% for label, n in counts %}<div class="org-stat"><b>{{ n }}</b>{{ label }}</div>{% endfor %}
+  </div>
+</div>
+<div class="card"><div class="card-head"><h3>Related settings</h3></div>
+  <div style="padding:18px;display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn btn-outline" href="{% url 'pay_cycles' %}">Payroll cycle &amp; calendar</a>
+    <a class="btn btn-outline" href="{% url 'statutory_rules' %}">Statutory settings (PF / ESI / PT)</a>
+    <a class="btn btn-outline" href="{% url 'settings' %}">Company master settings</a>
+  </div>
+</div>
+
+{% elif tab == 'allocation' %}
+<div class="card">
+  <form class="filters" method="get" style="padding:14px 18px;border-bottom:1px solid var(--line-soft);display:flex;gap:10px">
+    <input type="text" name="q" placeholder="Search employee name or code" value="{{ q }}" style="max-width:320px">
+    <button class="btn btn-dark btn-sm" type="submit">Search</button>
+  </form>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Employee</th><th>Branch</th><th>Department</th><th>Designation</th><th>Cost centre</th><th>Project</th><th class="no-print">Action</th></tr></thead>
+    <tbody>{% for r in alloc_rows %}<tr>
+      <td><b>{{ r.e.full_name }}</b><div class="text-sm text-muted">{{ r.e.employee_code }}</div></td>
+      <td>{{ r.a.branch|default:"—" }}</td><td>{{ r.a.department|default:"—" }}</td><td>{{ r.a.designation|default:"—" }}</td>
+      <td>{{ r.a.cost_centre|default:"—" }}</td><td>{{ r.a.project|default:"—" }}</td>
+      <td class="no-print"><button class="btn btn-outline btn-sm" type="button" data-row="{{ r.json }}" onclick="allocOpen(this)">Edit</button></td>
+    </tr>{% empty %}<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)">No employees found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+<div class="modal-overlay" id="allocModal"><div class="modal-box">
+  <div class="modal-head"><h3>Allocate <span id="allocName"></span></h3><button class="modal-close" type="button" onclick="document.getElementById('allocModal').classList.remove('open')">&times;</button></div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="employee" id="allocEmp">
+    <div class="modal-body"><div class="form-grid">
+      {% for f, label, options in alloc_selects %}<div class="field"><label>{{ label }}</label>
+        <select name="{{ f }}" id="al_{{ f }}"><option value="">— none —</option>{% for pk, nm in options %}<option value="{{ pk }}">{{ nm }}</option>{% endfor %}</select></div>{% endfor %}
+    </div></div>
+    <div class="modal-foot"><button type="button" class="btn btn-outline" onclick="document.getElementById('allocModal').classList.remove('open')">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+  </form>
+</div></div>
+<script>
+function allocOpen(btn){var d=JSON.parse(btn.dataset.row);document.getElementById('allocName').textContent=d.name;document.getElementById('allocEmp').value=d.employee;
+['branch','department','designation','cost_centre','project'].forEach(function(f){var s=document.getElementById('al_'+f);if(s)s.value=d[f]||'';});
+document.getElementById('allocModal').classList.add('open');}
+</script>
+
+{% else %}
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th>Status</th><th class="no-print">Actions</th></tr></thead>
+  <tbody>{% for r in rows %}<tr class="{% if not r.active %}muted-row{% endif %}">
+    {% for c in r.cells %}<td>{{ c|default:"—" }}</td>{% endfor %}
+    <td><span class="badge {% if r.active %}badge-success{% else %}badge-neutral{% endif %}">{% if r.active %}Active{% else %}Inactive{% endif %}</span></td>
+    <td class="no-print"><div class="row-actions">
+      <button class="btn btn-outline btn-sm" type="button" data-row="{{ r.json }}" onclick="orgOpen(this)">Edit</button>
+      <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="pk" value="{{ r.obj.pk }}"><button class="btn btn-outline btn-sm" type="submit">{% if r.active %}Set inactive{% else %}Activate{% endif %}</button></form>
+      {% if r.used %}<span class="text-sm text-muted" title="In use by {{ r.used }} record(s)">In use ({{ r.used }})</span>{% else %}
+      <form method="post" style="display:inline" onsubmit="return confirm('Delete this {{ singular|lower }}?')">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ r.obj.pk }}"><button class="btn btn-outline btn-sm" type="submit" style="color:#b91c1c">Delete</button></form>{% endif %}
+    </div></td></tr>
+  {% empty %}<tr><td colspan="{{ headers|length|add:2 }}" style="text-align:center;padding:30px;color:var(--muted)">Nothing here yet. Click <b>+ Add {{ singular }}</b>.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="modal-overlay" id="orgModal"><div class="modal-box">
+  <div class="modal-head"><h3 id="orgTitle">Add {{ singular }}</h3><button class="modal-close" type="button" onclick="document.getElementById('orgModal').classList.remove('open')">&times;</button></div>
+  <form method="post" id="orgForm">{% csrf_token %}<input type="hidden" name="action" id="orgAction" value="add"><input type="hidden" name="pk" id="orgPk">
+    <div class="modal-body"><div class="form-grid">
+      {% for f, opts in form_fields %}<div class="field"><label>{{ f.1 }}{% if f.3 %} *{% endif %}</label>
+        {% if f.2 == 'check' %}<input type="checkbox" name="{{ f.0 }}" id="f_{{ f.0 }}">
+        {% elif f.2 == 'date' %}<input type="date" name="{{ f.0 }}" id="f_{{ f.0 }}"{% if f.3 %} required{% endif %}>
+        {% elif f.2 == 'choice' or f.2|slice:":3" == 'fk:' %}<select name="{{ f.0 }}" id="f_{{ f.0 }}">{% if f.2 != 'choice' %}<option value="">— none —</option>{% endif %}{% for pk, nm in opts %}<option value="{{ pk }}">{{ nm }}</option>{% endfor %}</select>
+        {% else %}<input type="text" name="{{ f.0 }}" id="f_{{ f.0 }}"{% if f.3 %} required{% endif %}>{% endif %}</div>{% endfor %}
+    </div></div>
+    <div class="modal-foot"><button type="button" class="btn btn-outline" onclick="document.getElementById('orgModal').classList.remove('open')">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+  </form>
+</div></div>
+<script>
+var ORG_FIELDS = [{% for f, opts in form_fields %}{n:"{{ f.0 }}",t:"{{ f.2 }}"},{% endfor %}];
+function orgOpen(btn){
+  document.getElementById('orgForm').reset();
+  var d = btn ? JSON.parse(btn.dataset.row) : null;
+  document.getElementById('orgAction').value = d ? 'edit' : 'add';
+  document.getElementById('orgPk').value = d ? d.pk : '';
+  document.getElementById('orgTitle').textContent = (d ? 'Edit ' : 'Add ') + "{{ singular }}";
+  ORG_FIELDS.forEach(function(f){
+    var el = document.getElementById('f_' + f.n); if(!el || !d) return;
+    var v = d[f.n];
+    if(f.t === 'check'){ el.checked = !!v; } else { el.value = (v === null || v === undefined) ? '' : v; }
+  });
+  document.getElementById('orgModal').classList.add('open');
+}
+</script>
+{% endif %}
+{% endblock %}
