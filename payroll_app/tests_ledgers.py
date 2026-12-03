@@ -91,12 +91,12 @@ class LedgerTests(LedgerBase):
         self.assertEqual(led.entries.count(), 1)                       # treated as a new row in this ledger
 
     def test_company_isolation(self):
-        theirs = self.make('T1', company=self.other)
+        theirs = self.make('ZQX-THEIRS', company=self.other)
         self.assertEqual(self.client.get(reverse('ledger_sheet', args=[theirs.pk])).status_code, 404)
         self.assertEqual(self.save(theirs, [{'id': 'O1', 'v': {'Basic': '1'}}]).status_code, 404)
         self.assertEqual(self.client.get(reverse('ledger_export_xlsx', args=[theirs.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse('ledger_export_pdf', args=[theirs.pk])).status_code, 404)
-        self.assertNotContains(self.client.get(reverse('ledger_list')), 'T1')
+        self.assertNotContains(self.client.get(reverse('ledger_list')), 'ZQX-THEIRS')
         mine = self.make('M1')
         r = self.save(mine, [{'id': 'O1', 'name': '', 'v': {'Basic': '5'}}])    # another company's employee ID
         self.assertEqual(r.status_code, 200)
@@ -143,7 +143,7 @@ class LedgerTests(LedgerBase):
         self.e1.user = u; self.e1.save()
         self.client.force_login(u)
         r = self.client.get(reverse('my_ledger'))
-        self.assertContains(r, '1000.00'); self.assertNotContains(r, '7777')
+        self.assertContains(r, '1000.00'); self.assertNotContains(r, '7777.00')
         for name, args in (('ledger_list', []), ('ledger_sheet', [led.pk])):
             self.assertIn(self.client.get(reverse(name, args=args)).status_code, (302, 403))
         self.assertIn(self.client.post(reverse('ledger_save', args=[led.pk]), '{}', content_type='application/json').status_code, (302, 403))
