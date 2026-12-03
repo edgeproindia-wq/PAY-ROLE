@@ -79,7 +79,46 @@ def salary_structure_delete(request, pk):
     return redirect('salary_structure')
 
 
+@company_owner_required
+def salary_structure_fill(request):
+    """Work out Basic / HRA / Conveyance / Special allowance from a salary template and a CTC (nothing is saved).
+    Other earnings of the template (for example Medical Allowance) are added into Special allowance, because this simple
+    structure has only four boxes; use Salary Revision to keep them as separate lines."""
+    from .salary_calc import compute_breakup, employee_deduction_estimate
+    from .salary_mgmt import seed_defaults, template_lines
+    from .salary_mgmt_models import SalaryTemplate
+    from django.http import JsonResponse
+    company = request.user.company
+    seed_defaults(company)
+    templates = SalaryTemplate.objects.filter(company=company, is_active=True)
+    if request.GET.get('templates'):
+        return JsonResponse({'ok': True, 'templates': [{'id': t.pk, 'name': t.name} for t in templates]})
+    t = templates.filter(pk=request.GET.get('template') or 0).first()
+    if t is None:
+        return JsonResponse({'ok': False, 'error': 'Pick a salary template.'}, status=400)
+    try:
+        ctc = Decimal((request.GET.get('ctc') or '').replace(',', '').strip())
+        if ctc <= 0 or ctc > Decimal('99999999999.99'):
+            raise InvalidOperation
+        if request.GET.get('per') == 'annual':
+            ctc = ctc / 12
+    except (InvalidOperation, ValueError):
+        return JsonResponse({'ok': False, 'error': 'Enter the CTC as a number greater than zero.'}, status=400)
+    b = compute_breakup(company, template_lines(t), ctc)
+    if b['errors']:
+        return JsonResponse({'ok': False, 'error': ' '.join(b['errors'])}, status=400)
+    st = b['structure']
+    extra = sum((e['amount'] for e in b['extras']), Decimal('0'))
+    est = employee_deduction_estimate(company, b['gross'], b['basic'])
+    return JsonResponse({
+        'ok': True, 'basic': str(st['basic']), 'hra': str(st['hra']), 'conveyance': str(st['conveyance']),
+        'special_allowance': str(st['special_allowance'] + extra), 'gross': str(b['gross']), 'ctc': str(b['ctc']),
+        'folded': [e['name'] for e in b['extras'] if e['amount']],
+        'estimate': {k: str(est[k]) for k in ('pf', 'esi', 'pt', 'tds')}})
+
+
 urlpatterns = [
+    path('salary_structure/fill/', salary_structure_fill, name='salary_structure_fill'),
     path('salary_structure/<int:pk>/edit/', salary_structure_edit, name='salary_structure_edit'),
     path('salary_structure/<int:pk>/delete/', salary_structure_delete, name='salary_structure_delete'),
 ]

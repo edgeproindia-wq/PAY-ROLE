@@ -73,6 +73,15 @@
     <form method="post" action="{% url 'salary_structure' %}">
       {% csrf_token %}
       <div class="modal-body">
+        <div id="tplFill" style="display:none;margin-bottom:14px;padding:10px 12px;border:1px solid #d5e8dc;border-radius:10px;background:#f4faf6;font-size:12.5px;color:#244a35">
+          <div style="font-weight:700;margin-bottom:6px">New salary structure from a template</div>
+          <label style="display:inline-flex;align-items:center;gap:5px;margin:0 12px 6px 0;font-weight:600">Template <select id="t_tpl" style="height:30px;width:auto"></select></label>
+          <label style="display:inline-flex;align-items:center;gap:5px;margin:0 12px 6px 0;font-weight:600">CTC <input type="text" inputmode="decimal" id="t_ctc" style="width:110px;height:30px" placeholder="e.g. 30000" data-no-format></label>
+          <select id="t_per" style="height:30px;width:auto;margin:0 12px 6px 0"><option value="monthly">per month</option><option value="annual">per year</option></select>
+          <button type="button" class="btn btn-outline btn-sm" id="t_fill">Fill from template</button>
+          <div id="t_msg" style="margin-top:4px;color:#4b6b58">Fills Basic, HRA, Conveyance and Special allowance. You can change any box.</div>
+          <div id="t_est" style="margin-top:4px;color:#4b6b58"></div>
+        </div>
         <div class="form-grid">
           {% for field in form %}
           <div class="field"><label>{{ field.label }}</label>{{ field }}{# NO-EMPLOYEES-NOTICE #}{% if field.name == 'employee' %}{% with qs=field.field.queryset %}{% if qs.exists == False %}<div style="margin-top:6px;padding:9px 12px;border-radius:6px;background:#fff4e0;border:1px solid #f7d9a1;color:#8a5200;font-size:13px;line-height:1.45">No employees found for your company yet. <a href="{% url 'hr_employee_import' %}" onclick="if(window.openEmpImport){openEmpImport();return false;}" style="font-weight:700;color:#8a5200">Import employees</a> or <a href="{% url 'employee_master' %}" style="font-weight:700;color:#8a5200">add one in Employee Master</a>, then come back here.</div>{% endif %}{% endwith %}{% endif %}{{ field.errors }}</div>
@@ -118,6 +127,24 @@
     document.getElementById('esSpecial').value = b.dataset.special;
     document.getElementById('editSalModal').classList.add('open');
   }
+  (function(){
+    var box=document.getElementById('tplFill'); if(!box) return;
+    function money(n){ return '\u20B9'+(Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+    function setv(id,v){ var el=document.getElementById(id); if(!el) return; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('blur')); }
+    fetch('{% url "salary_structure_fill" %}?templates=1',{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      if(!j||!j.ok||!j.templates.length) return; var sel=document.getElementById('t_tpl');
+      j.templates.forEach(function(t){ var o=document.createElement('option'); o.value=t.id; o.textContent=t.name; sel.appendChild(o); }); box.style.display=''; }).catch(function(){});
+    document.getElementById('t_fill').onclick=function(){
+      var msg=document.getElementById('t_msg'), est=document.getElementById('t_est');
+      var q='?template='+encodeURIComponent(document.getElementById('t_tpl').value)+'&ctc='+encodeURIComponent(document.getElementById('t_ctc').value)+'&per='+document.getElementById('t_per').value;
+      msg.style.color='#4b6b58'; msg.textContent='Working it out...'; est.textContent='';
+      fetch('{% url "salary_structure_fill" %}'+q,{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); }).then(function(x){
+        if(!x.ok||!x.j.ok){ msg.style.color='#b91c1c'; msg.textContent=x.j.error||'Could not work it out.'; return; }
+        var j=x.j; setv('id_basic',j.basic); setv('id_hra',j.hra); setv('id_conveyance',j.conveyance); setv('id_special_allowance',j.special_allowance);
+        msg.style.color='#15803d'; msg.textContent='Gross '+money(j.gross)+' for a CTC of '+money(j.ctc)+' a month.'+(j.folded.length?' '+j.folded.join(', ')+' added into Special allowance.':'');
+        est.textContent='Estimated deductions a month (payroll works these out itself): PF '+money(j.estimate.pf)+', ESI '+money(j.estimate.esi)+', Prof. tax '+money(j.estimate.pt)+', TDS '+money(j.estimate.tds)+'.'; });
+    };
+  })();
   function filterSalTable(){
     const q = document.getElementById('salSearch').value.toLowerCase();
     document.querySelectorAll('#salTable tbody tr').forEach(r => { r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; });
