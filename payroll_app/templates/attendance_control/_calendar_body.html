@@ -1,0 +1,93 @@
+<style>
+.ac-tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+.ac-tabs a{ padding:7px 14px; border:1px solid var(--line-soft); border-radius:999px; font-size:13px; text-decoration:none; color:inherit; background:var(--card,#fff); }
+.ac-tabs a.on{ background:var(--primary,#15803d); color:#fff; border-color:transparent; }
+.cal-wrap{ display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+@media (max-width:1000px){ .cal-wrap{ grid-template-columns:1fr; } }
+.cal-head{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 18px; border-bottom:1px solid var(--line-soft); }
+.cal-head .mon{ font-weight:700; min-width:140px; text-align:center; }
+.cal-nav{ width:30px; height:30px; border-radius:50%; border:1px solid var(--line-soft); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:inherit; background:var(--card,#fff); }
+.seg{ margin-left:auto; display:inline-flex; border:1px solid #1d4ed8; border-radius:4px; overflow:hidden; }
+.seg button{ padding:7px 18px; font-size:12px; font-weight:700; letter-spacing:.04em; border:0; background:#fff; color:#1d4ed8; cursor:pointer; }
+.seg button.on{ background:#1d4ed8; color:#fff; }
+.cal{ width:100%; border-collapse:collapse; table-layout:fixed; }
+.cal th{ font-size:12px; font-weight:600; padding:8px 4px; color:var(--muted,#64748b); border-bottom:1px solid var(--line-soft); }
+.cal td{ vertical-align:top; border:1px solid var(--line-soft); height:112px; padding:0; position:relative; cursor:pointer; background:#fff; }
+.cal td.out{ background:#f8fafc; cursor:default; }
+.cal td.sel{ outline:2px solid #3b82f6; outline-offset:-2px; background:#eff6ff; }
+.cal .dn{ font-size:13px; font-weight:600; padding:5px 6px 0; display:flex; justify-content:space-between; }
+.cal .tm{ font-size:10px; color:#475569; padding:0 6px; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cal .ot{ color:#0d9488; }
+.cal .st{ position:absolute; left:0; right:0; bottom:0; font-size:10px; text-align:center; padding:2px 3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.st.present{ background:#dcfce7; color:#166534; } .st.absent{ background:#fecaca; color:#991b1b; } .st.weekoff{ background:#fed7aa; color:#9a3412; }
+.st.holiday{ background:#bfdbfe; color:#1e40af; } .st.leave{ background:#fef9c3; color:#854d0e; } .st.half{ background:#e9d5ff; color:#6b21a8; } .st.notmarked{ background:#f1f5f9; color:#64748b; }
+.dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:3px; }
+.tag-late{ background:#facc15; color:#713f12; font-size:9px; padding:1px 5px; border-radius:2px; font-weight:700; }
+.legend{ display:flex; gap:16px; flex-wrap:wrap; padding:12px 18px; font-size:12px; color:#475569; }
+.legend i{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+.side .box{ border:1px solid var(--line-soft); border-radius:8px; padding:14px; margin-bottom:14px; background:#fff; }
+.dbox{ display:flex; gap:12px; align-items:center; }
+.dbox .big{ background:#dbe5f1; border-radius:6px; text-align:center; padding:8px 12px; min-width:64px; }
+.dbox .big b{ font-size:24px; display:block; line-height:1.1; } .dbox .big span{ font-size:11px; color:#475569; }
+.kv{ display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:12px; margin-top:12px; } .kv b{ display:block; font-size:13px; }
+.donut{ width:150px; height:150px; border-radius:50%; margin:6px auto 14px; position:relative; }
+.donut::after{ content:""; position:absolute; inset:28px; background:#fff; border-radius:50%; }
+.dl{ display:flex; justify-content:space-between; align-items:center; font-size:13px; margin:6px 0; } .dl i{ display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:8px; }
+.tblv{ display:none; } .tblv.show{ display:block; }
+</style>
+<div class="cal-wrap">
+  <div class="card" style="overflow:hidden">
+    <div class="cal-head">
+      <b>Attendance calendar</b>
+      <a class="cal-nav" href="?month={{ prev }}{% if owner %}&employee={{ emp.pk }}{% endif %}" title="Previous month">&lsaquo;</a>
+      <span class="mon">{{ month_label }}</span>
+      <a class="cal-nav" href="?month={{ next }}{% if owner %}&employee={{ emp.pk }}{% endif %}" title="Next month">&rsaquo;</a>
+      {% if owner %}<form method="get" style="margin:0"><input type="hidden" name="month" value="{{ month }}"><select name="employee" onchange="this.form.submit()" style="width:auto;min-width:200px">{% for e in employees %}<option value="{{ e.pk }}" {% if e.pk == emp.pk %}selected{% endif %}>{{ e.full_name }} ({{ e.employee_code }})</option>{% endfor %}</select></form>{% endif %}
+      <span class="seg"><button type="button" id="bCal" class="on" onclick="showView('cal')">CALENDAR</button><button type="button" id="bTbl" onclick="showView('tbl')">TABLE</button></span>
+    </div>
+    <div id="vCal">
+      <table class="cal"><thead><tr><th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr></thead><tbody>
+      {% for w in weeks %}<tr>{% for c in w %}
+        <td class="{% if not c.in_month %}out{% endif %}" {% if c.in_month %}data-d="{{ c.date|date:'Y-m-d' }}" onclick="pick(this)"{% endif %}>
+          <div class="dn"><span style="{% if not c.in_month %}color:#cbd5e1{% endif %}">{{ c.day }}</span>{% if c.late %}<span class="tag-late">Late</span>{% endif %}</div>
+          {% if c.in %}<div class="tm">&rarr; {{ c.in }}</div>{% endif %}{% if c.out %}<div class="tm">&larr; {{ c.out }}</div>{% endif %}
+          {% if c.hours %}<div class="tm">&#9719; {{ c.hours }}</div>{% endif %}{% if c.ot %}<div class="tm ot">{{ c.ot }}</div>{% endif %}
+          {% if c.status %}<div class="st {{ c.css }}">{{ c.status }}{% if c.wfh %} · WFH{% endif %}</div>{% endif %}
+        </td>{% endfor %}</tr>{% endfor %}
+      </tbody></table>
+      <div class="legend"><span><i style="background:#a16207"></i>Late</span><span><i style="background:#c2410c"></i>Early checkout</span><span><i style="background:#b91c1c"></i>Missing punch</span><span><i style="background:#2563eb"></i>Work from home</span><span><i style="background:#16a34a"></i>Present</span></div>
+    </div>
+    <div id="vTbl" class="tblv"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>Shift</th><th>In</th><th>Out</th><th>Hours</th><th>Overtime</th><th>Flags</th></tr></thead><tbody>
+      {% for c in cells %}<tr><td>{{ c.date|date:"D, d M" }}</td><td>{{ c.status|default:"—" }}</td><td>{{ c.shift|default:"—" }}</td><td>{{ c.in|default:"—" }}</td><td>{{ c.out|default:"—" }}</td><td>{{ c.hours|default:"—" }}</td><td>{{ c.ot|default:"—" }}</td>
+        <td>{% if c.late %}Late {% endif %}{% if c.early %}Early exit {% endif %}{% if c.missing %}Missing punch {% endif %}{% if c.wfh %}WFH{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  </div>
+
+  <div class="side">
+    <div class="box"><b>Details</b>
+      <div class="dbox" style="margin-top:12px"><div class="big"><b id="dDay">—</b><span id="dMon"></span></div><div style="font-size:12px"><span style="color:#64748b">SHIFT</span><div id="dShift" style="font-weight:600">—</div><div id="dStatus" style="margin-top:4px"></div></div></div>
+      <div class="kv"><div><span style="color:#64748b">First in</span><b id="dIn">—</b></div><div><span style="color:#64748b">Last out</span><b id="dOut">—</b></div><div><span style="color:#64748b">Hours</span><b id="dHrs">—</b></div><div><span style="color:#64748b">Overtime</span><b id="dOt">—</b></div></div>
+      <div id="dFlags" style="margin-top:10px;font-size:12px"></div><div id="dRem" class="text-sm text-muted" style="margin-top:6px"></div>
+      {% if not owner %}<a class="btn btn-outline btn-sm" style="margin-top:10px" href="{% url 'my_requests' %}">Fix a missing punch / WFH</a>{% endif %}
+    </div>
+    <div class="box"><b>Average attendance</b>
+      <div class="donut" style="background:conic-gradient(#b08fd4 0 {{ summary.stop1 }}%, #6366d1 {{ summary.stop1 }}% {{ summary.stop2 }}%, #4bbfb8 {{ summary.stop2 }}% 100%)"></div>
+      <div class="dl"><span><i style="background:#b08fd4"></i>Present</span><b>{{ summary.present }} Days</b></div>
+      <div class="dl"><span><i style="background:#6366d1"></i>Absent</span><b>{{ summary.absent }} Days</b></div>
+      <div class="dl"><span><i style="background:#4bbfb8"></i>Leave</span><b>{{ summary.leave }} Days</b></div>
+    </div>
+  </div>
+</div>
+{{ cells_json|json_script:"cells-data" }}
+<script>
+function showView(v){document.getElementById('vCal').style.display=v==='cal'?'block':'none';document.getElementById('vTbl').classList.toggle('show',v==='tbl');document.getElementById('bCal').classList.toggle('on',v==='cal');document.getElementById('bTbl').classList.toggle('on',v==='tbl');}
+var DATA={};try{JSON.parse(document.getElementById('cells-data').textContent).forEach(function(c){DATA[c.d]=c;});}catch(e){}
+function pick(td){document.querySelectorAll('.cal td.sel').forEach(function(x){x.classList.remove('sel');});td.classList.add('sel');
+  var c=DATA[td.dataset.d]||{};var dt=new Date(td.dataset.d+'T00:00:00');
+  document.getElementById('dDay').textContent=dt.getDate();document.getElementById('dMon').textContent=dt.toLocaleString('en',{month:'short'}).toUpperCase();
+  document.getElementById('dShift').textContent=c.shift||'—';document.getElementById('dStatus').textContent=c.status||'';
+  document.getElementById('dIn').textContent=c.in||'—';document.getElementById('dOut').textContent=c.out||'—';document.getElementById('dHrs').textContent=c.hours||'—';document.getElementById('dOt').textContent=c.ot||'—';
+  var f=[];if(c.late)f.push('Late arrival');if(c.early)f.push('Early checkout');if(c.missing)f.push('Missing punch');if(c.wfh)f.push('Work from home');
+  document.getElementById('dFlags').textContent=f.join(' · ');document.getElementById('dRem').textContent=c.remarks||'';}
+(function(){var t=document.querySelector('.cal td[data-d="'+new Date().toISOString().slice(0,10)+'"]')||document.querySelector('.cal td[data-d]');if(t)pick(t);})();
+</script>

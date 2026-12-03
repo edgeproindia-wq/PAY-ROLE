@@ -997,10 +997,25 @@ def attendance(request):
     status_map = {'PRESENT': 'Present', 'ABSENT': 'Absent', 'HALF_DAY': 'Half Day', 'LEAVE': 'On Leave'}
     chart_labels = _js([status_map.get(s['status'], s['status']) for s in status_counts])
     chart_values = _js([s['c'] for s in status_counts])
-    return render(request, 'Attendance.html', {
+    ctx = {
         'form': form, 'records': records, 'chart_labels': chart_labels, 'chart_values': chart_values,
         'today_record': today_record,
-    })
+    }
+    try:
+        from .attendance_control import _calendar_ctx
+        is_emp = request.user.role == 'EMPLOYEE'
+        if is_emp:
+            emp = getattr(request.user, 'employee_profile', None)
+            emps = []
+        else:
+            emps = list(employees.filter(employment_status='ACTIVE').order_by('employee_code'))
+            emp = next((e for e in emps if str(e.pk) == request.GET.get('employee')), None) or (emps[0] if emps else None)
+        if emp is not None:
+            ctx.update(_calendar_ctx(emp, request))
+            ctx.update(owner=not is_emp, employees=emps, company=emp.company, title='Attendance')
+    except Exception:
+        logging.getLogger(__name__).exception('attendance calendar unavailable')
+    return render(request, 'Attendance.html', ctx)
 
 
 @require_POST

@@ -184,3 +184,57 @@ class EncashAndPayrollTests(Base):
         self.att(MON, check_in=T(9), check_out=T(20))
         run = self.run_payroll()
         self.assertEqual(run.lines.get(employee=self.e1).other_earnings, D('0.00'))
+
+
+class CalendarTests(Base):
+    def test_calendar_cells_and_statuses(self):
+        from .attendance_control import build_calendar
+        self.att(MON, check_in=T(10, 0), check_out=T(18, 30))
+        self.att(datetime.date(2026, 9, 8), status='ABSENT')
+        self.att(datetime.date(2026, 9, 9), status='HALF_DAY', check_in=T(9, 30), check_out=T(13, 30))
+        LeaveRequest.objects.create(employee=self.e1, leave_type='CASUAL', from_date=datetime.date(2026, 9, 10), to_date=datetime.date(2026, 9, 10), status='APPROVED')
+        data = build_calendar(self.e1, 2026, 9)
+        by = {c['date']: c for c in data['cells']}
+        self.assertEqual(by[MON]['status'], 'Present')
+        self.assertTrue(by[MON]['late'])
+        self.assertEqual(by[datetime.date(2026, 9, 8)]['status'], 'Absent')
+        self.assertEqual(by[datetime.date(2026, 9, 10)]['status'], 'Leave (CL)')
+        self.assertEqual(by[SUN]['status'], 'Week off')
+        self.assertEqual(data['summary']['present'], D('1.5'))
+        self.assertEqual(data['summary']['absent'], D('1.5'))
+        self.assertEqual(data['summary']['leave'], D('1'))
+        self.assertTrue(all(len(w) == 7 for w in data['weeks']))
+
+    def test_pages(self):
+        r = self.client.get(reverse('ac_calendar'), {'month': '2026-09'})
+        self.assertContains(r, 'September 2026')
+        self.assertContains(r, 'Average attendance')
+        self.client.force_login(self.e1.user)
+        self.assertContains(self.client.get(reverse('my_calendar'), {'month': '2026-09'}), 'My Attendance Calendar')
+        self.assertIn(self.client.get(reverse('ac_calendar')).status_code, (302, 403))
+
+    def test_owner_cannot_pick_other_company_employee(self):
+        r = self.client.get(reverse('ac_calendar'), {'employee': self.b1.pk, 'month': '2026-09'})
+        self.assertNotContains(r, 'B1')
+
+
+class AttendancePageCalendarTests(Base):
+    """The main Attendance page opens as a calendar, with the records table below it."""
+    def test_owner_page_has_calendar_and_table(self):
+        self.att(MON, check_in=T(9, 0), check_out=T(18, 0))
+        r = self.client.get(reverse('attendance'), {'month': '2026-09'})
+        self.assertContains(r, 'September 2026')
+        self.assertContains(r, 'Average attendance')
+        self.assertContains(r, 'All attendance records')
+        self.assertContains(r, 'attTable')
+        self.assertNotContains(r, 'attChart')
+
+    def test_owner_does_not_see_other_company_employee(self):
+        r = self.client.get(reverse('attendance'), {'employee': self.b1.pk})
+        self.assertNotContains(r, 'B1')
+
+    def test_employee_sees_own_calendar(self):
+        self.client.force_login(self.e1.user)
+        r = self.client.get(reverse('attendance'), {'month': '2026-09'})
+        self.assertContains(r, 'Average attendance')
+        self.assertContains(r, 'Check In')

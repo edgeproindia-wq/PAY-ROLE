@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Attendance · Payroll{% endblock %}
-{% block extra_head %}<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>{% endblock %}
 {% block content %}
 
 <div class="page-header">
@@ -56,22 +55,9 @@
   </div>
 </div>
 
-<div class="grid-2">
-  <div class="card">
-    <div class="card-header"><h3>Status Breakdown</h3></div>
-    <div class="card-body"><div class="chart-box sm"><canvas id="attChart"></canvas></div></div>
-  </div>
-  <div class="card">
-    <div class="card-header"><h3>Quick Legend</h3></div>
-    <div class="card-body stack-gap">
-      <div class="flex-between"><span class="badge badge-success">Present</span><span class="text-sm text-muted">On duty for the day</span></div>
-      <div class="flex-between"><span class="badge badge-danger">Absent</span><span class="text-sm text-muted">No attendance recorded</span></div>
-      <div class="flex-between"><span class="badge badge-warn">Half Day</span><span class="text-sm text-muted">Worked part of the day</span></div>
-      <div class="flex-between"><span class="badge badge-info">On Leave</span><span class="text-sm text-muted">Approved leave</span></div>
-    </div>
-  </div>
-</div>
+{% if emp %}{% include "attendance_control/_calendar_body.html" %}{% endif %}
 
+<h3 style="margin:22px 0 10px">All attendance records</h3>
 <div class="card">
   <div class="toolbar">
     <div class="search-box"><input type="text" id="attSearch" placeholder="Search employee..." onkeyup="filterAttTable()"></div>
@@ -149,11 +135,6 @@
       r.style.display = (t.includes(q) && (!status || t.includes(status))) ? '' : 'none';
     });
   }
-  new Chart(document.getElementById('attChart'), {
-    type: 'doughnut',
-    data: { labels: {{ chart_labels|safe }}, datasets: [{ data: {{ chart_values|safe }}, backgroundColor:['#0f9d6a','#dc2626','#b45309','#0369a1'] }] },
-    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{boxWidth:10,font:{size:11}} } } }
-  });
   {% if form.errors and not is_employee_role %}document.getElementById('addAttModal').classList.add('open');{% endif %}
 </script>
 {% include "partials/emp_search_single.html" %}

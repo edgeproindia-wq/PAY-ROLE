@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">{{ emp.full_name }} ({{ emp.employee_code }}) · {{ company.name }}{% if locked %} · <b style="color:#b91c1c">Month locked</b>{% endif %}</p></div></div>
+{% if owner %}<div class="ac-tabs">{% for url, label in tabs %}<a href="{% url url %}" class="{% if url == tab %}on{% endif %}">{{ label }}</a>{% endfor %}</div>{% endif %}
+{% if messages %}{% for m in messages %}<div class="alert {{ m.tags }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endif %}
+
+{% include "attendance_control/_calendar_body.html" %}
+{% endblock %}
