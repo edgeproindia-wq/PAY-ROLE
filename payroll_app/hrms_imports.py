@@ -386,6 +386,10 @@ def validate_attendance(ctx, n, raw, options):
             errors.append('Attendance cannot be imported for a future date')
         elif day < emp.date_of_joining:
             errors.append(f'Date is before the joining date ({emp.date_of_joining})')
+        else:
+            from .attendance_control import month_locked
+            if month_locked(emp.company_id, day):
+                errors.append(f'{day:%B %Y} attendance is locked')
     cin = cout = None
     try:
         cin = parse_time(raw.get('check_in'))

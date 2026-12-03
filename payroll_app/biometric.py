@@ -115,6 +115,10 @@ def apply_attendance(company, pairs):
         if emp is None or day < emp.date_of_joining:
             counts['before_joining' if emp else 'unknown'] += 1
             continue
+        from .attendance_control import month_locked
+        if month_locked(company, day):
+            counts['locked'] += 1
+            continue
         start, end = local_day_bounds(day)
         times = list(BiometricPunch.objects.filter(company=company, employee=emp, punched_at__gte=start, punched_at__lt=end)
                      .order_by('punched_at').values_list('punched_at', flat=True))

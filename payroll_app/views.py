@@ -1012,6 +1012,10 @@ def attendance_check(request, action):
     if employee is None:
         raise PermissionDenied("No employee profile linked to this account.")
     now = timezone.localtime()
+    from .attendance_control import month_locked
+    if month_locked(employee.company_id, now.date()):
+        messages.error(request, 'This month is locked. Please contact HR.')
+        return redirect('attendance')
     record, created = Attendance.objects.get_or_create(
         employee=employee, date=now.date(), defaults={'status': 'PRESENT'}
     )

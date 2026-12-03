@@ -300,6 +300,7 @@
         <div class="sb-sub">
           {% url 'attendance' as u_emp4 %}{% if u_emp4 %}<a href="{{ u_emp4 }}"><span class="tx">Attendance</span></a>{% endif %}
           {% url 'leave_management' as u_emp5 %}{% if u_emp5 %}<a href="{{ u_emp5 }}"><span class="tx">Leave</span></a>{% endif %}
+          {% url 'my_requests' as u_emp10 %}{% if u_emp10 %}<a href="{{ u_emp10 }}"><span class="tx">My Requests</span></a>{% endif %}
           {% url 'grievances' as u_emp6 %}{% if u_emp6 %}<a href="{{ u_emp6 }}"><span class="tx">Grievances</span></a>{% endif %}
           {% url 'announcements' as u_emp7 %}{% if u_emp7 %}<a href="{{ u_emp7 }}"><span class="tx">Announcements</span></a>{% endif %}
           {% url 'ess' as u_emp8 %}{% if u_emp8 %}<a href="{{ u_emp8 }}"><span class="tx">My Profile (ESS)</span></a>{% endif %}
@@ -338,11 +339,18 @@
           {% url 'attendance' as u_s6_1 %}{% if u_s6_1 %}<a href="{{ u_s6_1 }}"><span class="tx">Attendance Register</span></a>{% endif %}
           {% url 'leave_management' as u_s6_2 %}{% if u_s6_2 %}<a href="{{ u_s6_2 }}"><span class="tx">Paid Leave</span></a>{% endif %}
           {% url 'working_calendar' as u_s6_3 %}{% if u_s6_3 %}<a href="{{ u_s6_3 }}"><span class="tx">Public Holidays</span></a>{% endif %}
+          {% url 'ac_daily' as u_ac1 %}{% if u_ac1 %}<a href="{{ u_ac1 }}"><span class="tx">Late Coming / Early Going</span></a>{% endif %}
+          {% url 'ac_monthly' as u_ac2 %}{% if u_ac2 %}<a href="{{ u_ac2 }}"><span class="tx">Overtime Hours</span></a>{% endif %}
+          {% url 'ac_requests' as u_ac3 %}{% if u_ac3 %}<a href="{{ u_ac3 }}"><span class="tx">Attendance Approval Status</span></a>{% endif %}
+          {% url 'ac_lock' as u_ac4 %}{% if u_ac4 %}<a href="{{ u_ac4 }}"><span class="tx">Attendance Lock</span></a>{% endif %}
           {% url 'attendance_bulk' as u_s6_4 %}{% if u_s6_4 %}<a href="{{ u_s6_4 }}"><span class="tx">Bulk Attendance</span></a>{% endif %}
           {% url 'hr_shifts' as u_s6_5 %}{% if u_s6_5 %}<a href="{{ u_s6_5 }}"><span class="tx">Shifts</span></a>{% endif %}
           {% url 'shift_assign' as u_s6_6 %}{% if u_s6_6 %}<a href="{{ u_s6_6 }}"><span class="tx">Assign Shifts</span></a>{% endif %}
           {% url 'hr_work_hours' as u_s6_7 %}{% if u_s6_7 %}<a href="{{ u_s6_7 }}"><span class="tx">Working Hours</span></a>{% endif %}
           {% url 'hr_day_hours' as u_s6_8 %}{% if u_s6_8 %}<a href="{{ u_s6_8 }}"><span class="tx">Daily Working Hours</span></a>{% endif %}
+          {% url 'ac_policy' as u_ac5 %}{% if u_ac5 %}<a href="{{ u_ac5 }}"><span class="tx">Attendance Rules &amp; Shift Allowance</span></a>{% endif %}
+          {% url 'ac_leave_policy' as u_ac6 %}{% if u_ac6 %}<a href="{{ u_ac6 }}"><span class="tx">Leave Policy &amp; Accrual</span></a>{% endif %}
+          {% url 'ac_encash' as u_ac7 %}{% if u_ac7 %}<a href="{{ u_ac7 }}"><span class="tx">Leave Encashment</span></a>{% endif %}
         </div>
       </div>
       <div class="sb-group" data-group="approvals">

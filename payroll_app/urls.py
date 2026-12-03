@@ -272,3 +272,6 @@ urlpatterns += _led.urlpatterns
 
 from . import org_views as _org  # noqa: E402
 urlpatterns += _org.urlpatterns
+
+from . import attendance_control as _acl  # noqa: E402
+urlpatterns += _acl.urlpatterns

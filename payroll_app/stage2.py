@@ -41,6 +41,10 @@ def attendance_bulk(request):
     back = f'{request.path}?date={day.isoformat()}' + (f'&q={request.POST.get("q") or request.GET.get("q") or ""}')
     if request.method == 'POST':
         action = request.POST.get('action')
+        from .attendance_control import month_locked
+        if month_locked(company, day):
+            messages.error(request, f'{day:%B %Y} attendance is locked. Unlock the month first.')
+            return redirect(back)
         if action == 'present_all':
             marked = set(Attendance.objects.filter(employee__in=emps, date=day).values_list('employee_id', flat=True))
             on_leave = set(LeaveRequest.objects.filter(employee__in=emps, status='APPROVED', from_date__lte=day, to_date__gte=day)

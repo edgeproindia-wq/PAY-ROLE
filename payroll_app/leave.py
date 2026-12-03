@@ -18,8 +18,10 @@ def leave_balance(employee, year):
     taken = {k: 0 for k in ent}
     for lv in LeaveRequest.objects.filter(employee=employee, status='APPROVED', from_date__year=year):
         taken[lv.leave_type] = taken.get(lv.leave_type, 0) + lv.days
-    return {
+    result = {
         k: {'label': labels.get(k, k), 'entitled': ent[k], 'taken': taken.get(k, 0),
             'remaining': max(ent[k] - taken.get(k, 0), 0)}
         for k in ent
     }
+    from .attendance_control import apply_policy         # company leave policy (accrual, carry forward, encashment), if any
+    return apply_policy(employee, year, result)

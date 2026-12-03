@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}My Requests · Attendance{% endblock %}
+{% block content %}
+<style>.pad{padding:18px}.flag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e}</style>
+<div class="page-header"><div><h1 class="page-title">My Attendance Requests</h1><p class="page-subtitle">Fix a missing punch, ask for regularisation or work from home, and request leave encashment</p></div></div>
+{% if messages %}{% for m in messages %}<div class="alert {{ m.tags }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endif %}
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>New request</h3></div>
+  <form method="post" class="pad">{% csrf_token %}<div class="form-grid">
+    <div class="field"><label>Type</label><select name="kind">{% for k, v in kinds %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Date</label><input type="date" name="date" value="{{ today|date:'Y-m-d' }}" required></div>
+    <div class="field"><label>Check-in (if corrected)</label><input type="time" name="check_in"></div>
+    <div class="field"><label>Check-out (if corrected)</label><input type="time" name="check_out"></div>
+    <div class="field" style="grid-column:1/-1"><label>Reason *</label><input type="text" name="reason" maxlength="255" required></div>
+  </div><button class="btn btn-primary" type="submit">Send to HR</button></form></div>
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>My requests</h3></div><div class="table-wrap"><table><thead><tr><th>Type</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead><tbody>
+  {% for r in reqs %}<tr><td>{{ r.get_kind_display }}</td><td>{{ r.date|date:"d M Y" }}</td><td>{{ r.reason }}</td><td><span class="badge {% if r.status == 'APPROVED' %}badge-success{% elif r.status == 'PENDING' %}badge-warning{% else %}badge-neutral{% endif %}">{{ r.get_status_display }}</span>{% if r.comment %}<div class="text-sm text-muted">{{ r.comment }}</div>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">No requests yet.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>My leave balance</h3></div><div class="table-wrap"><table><thead><tr><th>Leave</th><th>Entitled</th><th>Taken</th><th>Remaining</th></tr></thead><tbody>
+  {% for k, b in balance.items %}<tr><td>{{ b.label }}</td><td>{{ b.entitled }}</td><td>{{ b.taken }}</td><td><b>{{ b.remaining }}</b></td></tr>{% endfor %}</tbody></table></div></div>
+{% if enc_types %}<div class="card"><div class="card-head"><h3>Leave encashment</h3></div>
+  <form method="post" class="pad">{% csrf_token %}<input type="hidden" name="action" value="encash"><div class="form-grid">
+    <div class="field"><label>Leave type</label><select name="leave_type">{% for k, v in enc_types %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Days</label><input type="number" step="0.5" min="0.5" name="days" required></div></div>
+  <button class="btn btn-primary" type="submit">Request encashment</button></form>
+  {% if encs %}<div class="table-wrap"><table><thead><tr><th>Leave</th><th>Days</th><th>Amount</th><th>Status</th></tr></thead><tbody>{% for e in encs %}<tr><td>{{ e.leave_type }}</td><td>{{ e.days }}</td><td>&#8377;{{ e.amount }}</td><td>{{ e.get_status_display }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</div>{% endif %}
+{% endblock %}

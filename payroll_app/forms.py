@@ -126,6 +126,11 @@ class AttendanceForm(forms.ModelForm):
         cin, cout = cleaned.get('check_in'), cleaned.get('check_out')
         if cin and cout and cout <= cin:
             raise forms.ValidationError('Check-out time must be after check-in time.')
+        emp, day = cleaned.get('employee'), cleaned.get('date')
+        if emp and day and emp.company_id:
+            from .attendance_control import month_locked
+            if month_locked(emp.company_id, day):
+                raise forms.ValidationError(f'{day:%B %Y} attendance is locked. Unlock the month first to change it.')
         return cleaned
 
     def __init__(self, *args, employee_queryset=None, **kwargs):

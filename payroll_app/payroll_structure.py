@@ -76,19 +76,22 @@ STRUCTURE = """
   Weekly Offs|
   Public Holidays|working_calendar
   Half-Day Attendance|
-  Late Coming / Early Going|
-  Overtime Hours|
+  Late Coming / Early Going|ac_daily
+  Overtime Hours|ac_monthly
   Weekend Work|
   Compensatory Off|
-  Attendance Approval Status|
+  Attendance Approval Status|ac_requests
   Payable Days Calculation|
   LOP Calculation|
-  Attendance Lock|
+  Attendance Lock|ac_lock
   Bulk Attendance|attendance_bulk
   Shifts|hr_shifts
   Assign Shifts|shift_assign
   Working Hours|hr_work_hours
   Daily Working Hours|hr_day_hours
+  Attendance Rules & Shift Allowance|ac_policy
+  Leave Policy & Accrual|ac_leave_policy
+  Leave Encashment|ac_encash
 7|monthly-payroll-processing|Monthly Payroll Processing
   Step 1: Create Payroll Run|payroll_processing
   Step 2: Employee Eligibility Check|

@@ -224,6 +224,10 @@ def calculate_line(run, employee, period):
     # Other recurring allowances / deductions set by HR (0 unless configured).
     from .phase4 import component_totals
     other_earn, other_taxable, other_ded, _ = component_totals(employee, period, pay_factor)
+    from .attendance_control import attendance_earnings      # overtime, shift allowance, approved leave encashment (0 unless HR set them up)
+    _att_amount, _att_taxable = attendance_earnings(employee, run, period, gross, days_in_month)
+    other_earn += _att_amount
+    other_taxable += _att_taxable
     if other_taxable:
         tds = monthly_tds((gross + other_taxable) * 12)
 
