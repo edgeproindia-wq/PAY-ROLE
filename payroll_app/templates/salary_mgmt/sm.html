@@ -15,7 +15,7 @@
 .sm-note{ font-size:12px; color:#64748b; }
 .muted-row td{ opacity:.55; }
 </style>
-<div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">{{ company.name }}</p></div></div>
+<div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">{{ company.name }}</p></div><div class="page-actions"><a class="btn btn-primary" href="{% url 'salary_structure' %}?add=1">+ Add Employee Salary Structure</a></div></div>
 <div class="sm-tabs">{% for url, label in tabs %}<a href="{% url url %}" class="{% if url == tab %}on{% endif %}">{{ label }}</a>{% endfor %}</div>
 {% if messages %}{% for m in messages %}<div class="alert {{ m.tags }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endif %}
 

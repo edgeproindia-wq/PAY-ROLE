@@ -143,3 +143,8 @@ class SalaryStructureFormTests(TestCase):
         r = self.client.post(reverse('salary_structure'), {'employee': self.other_emp.pk, 'basic': '77777', 'hra': '0', 'conveyance': '0', 'special_allowance': '0', 'mode': 'update'})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(int(SalaryStructure.objects.get(employee=self.other_emp).basic), 5000)
+
+    def test_management_page_links_to_the_add_pop_up(self):
+        r = self.client.get(reverse('sm_templates'))
+        self.assertContains(r, 'Add Employee Salary Structure')
+        self.assertContains(r, reverse('salary_structure') + '?add=1')

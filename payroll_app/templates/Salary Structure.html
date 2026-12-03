@@ -338,6 +338,7 @@
     options: { responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true, grid:{color:'#eef1f6'} }, x:{ grid:{display:false} } }, plugins:{ legend:{ position:'bottom' } } }
   });
   {% if form.errors %}document.getElementById('addSalModal').classList.add('open');{% endif %}
+  if(/[?&]add=1\b/.test(location.search)){ document.getElementById('addSalModal').classList.add('open'); }
 </script>
 {% include "partials/sal_modal_fx.html" %}
 {% endblock %}
