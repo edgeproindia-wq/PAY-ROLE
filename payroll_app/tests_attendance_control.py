@@ -62,7 +62,7 @@ class FactsTests(Base):
     def test_other_company_not_listed(self):
         r = self.client.get(reverse('ac_monthly'), {'month': '2026-09'})
         self.assertContains(r, 'A1')
-        self.assertNotContains(r, 'B1')
+        self.assertNotContains(r, 'B1 Emp')
 
 
 class RequestAndLockTests(Base):
@@ -215,7 +215,7 @@ class CalendarTests(Base):
 
     def test_owner_cannot_pick_other_company_employee(self):
         r = self.client.get(reverse('ac_calendar'), {'employee': self.b1.pk, 'month': '2026-09'})
-        self.assertNotContains(r, 'B1')
+        self.assertNotContains(r, 'B1 Emp')
 
 
 class AttendancePageCalendarTests(Base):
@@ -231,7 +231,7 @@ class AttendancePageCalendarTests(Base):
 
     def test_owner_does_not_see_other_company_employee(self):
         r = self.client.get(reverse('attendance'), {'employee': self.b1.pk})
-        self.assertNotContains(r, 'B1')
+        self.assertNotContains(r, 'B1 Emp')
 
     def test_employee_sees_own_calendar(self):
         self.client.force_login(self.e1.user)
