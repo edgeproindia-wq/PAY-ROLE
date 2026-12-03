@@ -46,6 +46,7 @@ class LedgerEntry(models.Model):
     emp_code = models.CharField(max_length=30, blank=True)
     emp_name = models.CharField(max_length=120, blank=True)
     entry_date = models.DateField(null=True, blank=True)
+    effective_from = models.DateField(null=True, blank=True)
     reference = models.CharField(max_length=60, blank=True)
     remarks = models.CharField(max_length=200, blank=True)
     amounts = models.JSONField(default=dict)

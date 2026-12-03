@@ -129,12 +129,23 @@ def ledger_list(request):
 @company_owner_required
 def ledger_sheet(request, pk):
     led = _ledger(request, pk)
-    employees = [{'code': e.employee_code, 'name': e.full_name} for e in Employee.objects.filter(company=request.user.company).order_by('employee_code')]
-    rows = [{'eid': e.pk, 'id': e.emp_code, 'name': e.emp_name, 'date': e.entry_date.isoformat() if e.entry_date else '',
+    employees = []
+    for e in Employee.objects.filter(company=request.user.company).select_related('org_allocation__branch', 'org_allocation__department', 'org_allocation__designation').order_by('employee_code'):
+        al = getattr(e, 'org_allocation', None)
+        employees.append({'code': e.employee_code, 'name': e.full_name,
+                          'dept': (al.department.name if al and al.department else e.department) or '',
+                          'desig': (al.designation.name if al and al.designation else e.designation) or '',
+                          'branch': (al.branch.name if al and al.branch else '') or '',
+                          'doj': e.date_of_joining.isoformat() if e.date_of_joining else ''})
+    rows = [{'eid': e.pk, 'id': e.emp_code, 'name': e.emp_name, 'date': e.entry_date.isoformat() if e.entry_date else '', 'eff': e.effective_from.isoformat() if e.effective_from else '',
              'ref': e.reference, 'rem': e.remarks, 'v': {k: str(v) for k, v in e.amounts.items()}}
             for e in led.entries.filter(is_void=False)]
+    from .salary_mgmt import seed_defaults
+    from .salary_mgmt_models import SalaryTemplate
+    seed_defaults(request.user.company)
+    templates = [{'id': t.pk, 'name': t.name} for t in SalaryTemplate.objects.filter(company=request.user.company, is_active=True)]
     return render(request, 'ledgers/ledger_sheet.html', {
-        'ledger': led, 'employees': employees, 'fy_choices': _fy_choices(),
+        'ledger': led, 'employees': employees, 'templates': templates, 'fy_choices': _fy_choices(),
         'columns_json': json.dumps(led.columns), 'rows_json': json.dumps(rows), 'locked': led.status == 'CLOSED'})
 
 
@@ -183,6 +194,12 @@ def ledger_save(request, pk):
                     dt = datetime.date.fromisoformat(str(r['date']).strip())
                 except ValueError:
                     raise ValueError(f'Row {i}: the date is not valid.')
+            eff = None
+            if str(r.get('eff', '')).strip():
+                try:
+                    eff = datetime.date.fromisoformat(str(r['eff']).strip())
+                except ValueError:
+                    raise ValueError(f'Row {i}: the salary effective date is not valid.')
             if not (code or nm) and not amounts:
                 continue                                    # a completely empty row is ignored
             if not (code or nm):
@@ -199,7 +216,7 @@ def ledger_save(request, pk):
                 eid = None
             if eid is not None:
                 seen_eids.add(eid)
-            prepared.append((eid, emp, code, nm, dt, str(r.get('ref', '')).strip()[:60], str(r.get('rem', '')).strip()[:200], amounts))
+            prepared.append((eid, emp, code, nm, dt, eff, str(r.get('ref', '')).strip()[:60], str(r.get('rem', '')).strip()[:200], amounts))
     except ValueError as ex:
         return JsonResponse({'ok': False, 'error': str(ex)}, status=400)
 
@@ -210,15 +227,15 @@ def ledger_save(request, pk):
             led.period = str(body.get('period', '')).strip()[:40]
             led.columns = columns
             led.save()
-            for eid, emp, code, nm, dt, reference, rem, amounts in prepared:
+            for eid, emp, code, nm, dt, eff, reference, rem, amounts in prepared:
                 e_, d_, n_ = _totals(columns, amounts)
                 if eid is None:
-                    LedgerEntry.objects.create(ledger=led, employee=emp, emp_code=code, emp_name=nm, entry_date=dt, reference=reference,
+                    LedgerEntry.objects.create(ledger=led, employee=emp, emp_code=code, emp_name=nm, entry_date=dt, effective_from=eff, reference=reference,
                                                remarks=rem, amounts=amounts, earnings=e_, deductions=d_, net=n_)
                     added += 1
                 else:
                     en = existing[eid]
-                    new = dict(employee=emp, emp_code=code, emp_name=nm, entry_date=dt, reference=reference, remarks=rem,
+                    new = dict(employee=emp, emp_code=code, emp_name=nm, entry_date=dt, effective_from=eff, reference=reference, remarks=rem,
                                amounts=amounts, earnings=e_, deductions=d_, net=n_)
                     if any(getattr(en, k) != v for k, v in new.items()):
                         for k, v in new.items():
@@ -233,7 +250,7 @@ def ledger_save(request, pk):
     except IntegrityError:
         return JsonResponse({'ok': False, 'error': f'Another ledger already uses reference {ref}.'}, status=400)
     log_action(request, 'UPDATE', led, details=f'Ledger sheet saved: {added} added, {changed} changed, {voided} voided', company=request.user.company)
-    rows = [{'eid': e.pk, 'id': e.emp_code, 'name': e.emp_name, 'date': e.entry_date.isoformat() if e.entry_date else '',
+    rows = [{'eid': e.pk, 'id': e.emp_code, 'name': e.emp_name, 'date': e.entry_date.isoformat() if e.entry_date else '', 'eff': e.effective_from.isoformat() if e.effective_from else '',
              'ref': e.reference, 'rem': e.remarks, 'v': {k: str(v) for k, v in e.amounts.items()}} for e in led.entries.filter(is_void=False)]
     return JsonResponse({'ok': True, 'added': added, 'changed': changed, 'voided': voided, 'rows': rows})
 
@@ -357,8 +374,40 @@ def my_ledger(request):
     return render(request, 'ledgers/my_ledger.html', {'entries': entries})
 
 
+@company_owner_required
+def ledger_fill(request):
+    """Work out a new joiner's earnings and deductions from a salary template and a monthly CTC (nothing is saved)."""
+    from .salary_calc import compute_breakup, employee_deduction_estimate
+    from .salary_mgmt import seed_defaults, template_lines
+    from .salary_mgmt_models import SalaryTemplate
+    company = request.user.company
+    seed_defaults(company)
+    t = SalaryTemplate.objects.filter(company=company, is_active=True, pk=request.GET.get('template') or 0).first()
+    if t is None:
+        return JsonResponse({'ok': False, 'error': 'Pick a salary template.'}, status=400)
+    try:
+        ctc = Decimal((request.GET.get('ctc') or '').replace(',', '').strip())
+        if ctc <= 0 or ctc > MONEY_MAX:
+            raise InvalidOperation
+        if request.GET.get('per') == 'annual':
+            ctc = ctc / 12
+    except (InvalidOperation, ValueError):
+        return JsonResponse({'ok': False, 'error': 'Enter the CTC as a number greater than zero.'}, status=400)
+    b = compute_breakup(company, template_lines(t), ctc)
+    if b['errors']:
+        return JsonResponse({'ok': False, 'error': ' '.join(b['errors'])}, status=400)
+    names = {'BASIC': 'Basic', 'HRA': 'HRA', 'CONVEYANCE': 'Conveyance', 'SPECIAL': 'Special Allowance'}
+    earnings = {}
+    for e in b['earnings']:
+        earnings[names.get(e['code'], e['name'])] = str(e['amount'])
+    est = employee_deduction_estimate(company, b['gross'], b['basic'])
+    deductions = {'PF': str(est['pf']), 'ESI': str(est['esi']), 'Prof. Tax': str(est['pt']), 'TDS': str(est['tds'])}
+    return JsonResponse({'ok': True, 'earnings': earnings, 'deductions': deductions, 'gross': str(b['gross']), 'ctc': str(b['ctc'])})
+
+
 urlpatterns = [
     path('ledgers/', ledger_list, name='ledger_list'),
+    path('ledgers/fill/', ledger_fill, name='ledger_fill'),
     path('ledgers/<int:pk>/', ledger_sheet, name='ledger_sheet'),
     path('ledgers/<int:pk>/save/', ledger_save, name='ledger_save'),
     path('ledgers/<int:pk>/status/', ledger_status, name='ledger_status'),

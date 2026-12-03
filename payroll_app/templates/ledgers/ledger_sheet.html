@@ -44,6 +44,34 @@
   .grid3 input:disabled{ background:#f1f3f5; color:#9aa3ad; }
   .live{ display:flex; gap:22px; margin-top:16px; padding:12px 14px; border-radius:8px; background:#f1f8f4; border:1px solid #d3eadc; font-size:13px; }
   .live b{ font-variant-numeric:tabular-nums; }
+  .modal-box.sal{ max-width:1080px; width:96vw; }
+  .modal-box.sal .modal-body{ max-height:calc(100vh - 190px); overflow:auto; background:#f7faf8; }
+  .sx-card,.sx-box,.sx-sum{ background:#fff; border:1px solid #d5e8dc; border-radius:12px; padding:14px 16px; }
+  .sx-card{ background:#f1f9f4; margin-bottom:14px; }
+  .sx-row{ display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px; }
+  .sx-row .field{ margin:0; min-width:150px; flex:1; } .sx-row .field.btns{ flex:0 0 auto; min-width:0; }
+  .sx-row label,.sx-det label{ font-size:12.5px; font-weight:700; color:#1f2937; }
+  .sx-row .radios{ display:flex; gap:14px; height:40px; align-items:center; } .sx-row .radios label{ font-weight:600; display:flex; gap:5px; align-items:center; margin:0; } .sx-row .radios input{ width:auto; height:auto; }
+  .rs{ display:flex; align-items:center; border:1px solid #cfe3d6; border-radius:8px; background:#fff; padding-left:10px; } .rs input{ border:none!important; box-shadow:none!important; }
+  .pc{ display:flex; align-items:center; gap:6px; } .pc input{ width:72px; } .pc span{ font-size:12px; color:#4b6b58; white-space:nowrap; }
+  .afbtn{ height:40px; padding:0 16px; border:1px solid #16a34a; border-radius:8px; background:#fff; color:#15803d; font-size:13px; font-weight:700; cursor:pointer; }
+  .t-msg{ font-size:12.5px; color:#4b6b58; }
+  .sx-split{ display:grid; grid-template-columns:2fr 1fr; gap:14px; align-items:stretch; }
+  .sx-split .sx-sum.wide{ grid-column:auto; } .sx-split:nth-of-type(3){ grid-template-columns:1fr 1fr; }
+  .sx-title{ font-size:13px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; margin-bottom:10px; } .sx-title small{ text-transform:none; font-weight:600; color:#6b7280; }
+  .sx-title.e{ color:#15803d; } .sx-title.d{ color:#b4452f; }
+  .sx-two{ display:grid; grid-template-columns:1fr 1fr; gap:0 22px; }
+  .er{ display:grid; grid-template-columns:1fr 150px; gap:8px; align-items:center; margin-bottom:8px; } .er label{ font-size:13px; margin:0; color:#374151; } .er input{ text-align:right; }
+  .sx-sum .sl{ display:flex; justify-content:space-between; padding:9px 4px; border-bottom:1px solid #e3efe7; font-size:13.5px; } .sx-sum .sl b{ font-variant-numeric:tabular-nums; }
+  .sx-sum .sl.hl{ background:#e4f5ea; border-radius:6px; border-bottom:none; font-weight:800; padding:10px 8px; margin-top:4px; }
+  .sx-ded{ display:grid; grid-template-columns:1fr 1fr; gap:10px 28px; }
+  .dr{ display:grid; grid-template-columns:24px 1fr 76px 140px; gap:8px; align-items:center; } .dr.nopct{ grid-template-columns:24px 1fr 140px; }
+  .dr label{ margin:0; font-size:13.5px; color:#1f2937; cursor:pointer; } .dr input[type=checkbox]{ width:auto; height:auto; margin:0; }
+  .dr input[type=text],.dr input[type=number]{ text-align:right; } .dr input:disabled{ background:#f1f3f5; color:#9aa3ad; }
+  .dr .pcw{ display:flex; align-items:center; gap:3px; font-size:12px; } .dr .pcw input{ width:62px; }
+  .sx-det{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px 16px; } .sx-det .field{ margin:0; } .sx-det textarea{ width:100%; resize:vertical; }
+  .sx-det input[readonly]{ background:#f3f4f6; }
+  @media (max-width:900px){ .sx-split,.sx-two,.sx-ded,.sx-det{ grid-template-columns:1fr; } }
 </style>
 
 <div class="page-header">
@@ -80,37 +108,78 @@
 </div>
 
 <div class="modal-overlay" id="addModal">
-  <div class="modal-box wide" style="max-width:760px">
-    <div class="modal-head"><h3 id="m_title">Add Ledger Entry</h3><button class="modal-close" type="button" id="closeAdd">&times;</button></div>
+  <div class="modal-box wide sal">
+    <div class="modal-head"><h3 id="m_title">Add Employee Salary Structure</h3><button class="modal-close" type="button" id="closeAdd">&times;</button></div>
     <form id="addForm">
       <div class="modal-body">
-        <div class="form-grid">
-          <div class="field"><label>Employee</label><select id="m_emp"><option value="">- Select an option -</option>{% for e in employees %}<option value="{{ e.code }}">{{ e.code }} - {{ e.name }}</option>{% endfor %}</select></div>
-          <div class="field" id="f_Basic"><label>Basic</label></div>
-          <div class="field" id="f_HRA"><label>HRA</label></div>
-          <div class="field" id="f_Conveyance"><label>Conveyance</label></div>
-          <div class="field" id="f_SpecialAllowance"><label>Special Allowance</label></div>
+        <div class="sx-card" id="tplFill">
+          <div class="sx-row">
+            <div class="field"><label>Salary Template</label><select id="t_tpl">{% for t in templates %}<option value="{{ t.id }}">{{ t.name }}</option>{% empty %}<option value="">No template yet</option>{% endfor %}</select></div>
+            <div class="field"><label>CTC Type</label><div class="radios"><label><input type="radio" name="t_per" value="annual" checked> Annual</label><label><input type="radio" name="t_per" value="monthly"> Monthly</label></div></div>
+            <div class="field"><label>CTC Amount</label><div class="rs"><span>&#8377;</span><input type="text" inputmode="decimal" id="t_ctc" placeholder="e.g. 600000"></div></div>
+            <div class="field btns"><button type="button" class="afbtn" id="t_fill">Fill from template</button></div>
+          </div>
+          <div class="sx-row pct">
+            <div class="field"><label>Basic Salary</label><div class="pc"><input type="number" id="p_basic" value="40" min="0" max="100" step="0.01"><span>% of CTC</span></div></div>
+            <div class="field"><label>HRA</label><div class="pc"><input type="number" id="p_hra" value="50" min="0" max="100" step="0.01"><span>% of Basic</span></div></div>
+            <div class="field"><label>Conveyance Allowance</label><div class="pc"><input type="number" id="p_conv" value="10" min="0" max="100" step="0.01"><span>% of Basic</span></div></div>
+            <div class="field"><label>Special Allowance</label><div class="pc"><input type="number" id="p_spec" value="40" min="0" max="100" step="0.01"><span>% of Basic</span></div></div>
+            <div class="field btns"><button type="button" class="afbtn" id="recalc">&#8635; Recalculate</button></div>
+          </div>
+          <div id="t_msg" class="t-msg">Fill from template uses the template's own rules. Recalculate uses the percentages above. You can change any box afterwards.</div>
         </div>
-        <div class="autofill" id="autofill">
-          <div style="font-weight:700;margin-bottom:6px">Auto-fill from Basic</div>
-          <label class="af">HRA <input type="number" min="0" max="100" step="0.01" id="p_hra" value="50"> %</label>
-          <label class="af">Conveyance <input type="number" min="0" max="100" step="0.01" id="p_conv" value="10"> %</label>
-          <label class="af">Special allowance <input type="number" min="0" max="100" step="0.01" id="p_spec" value="40"> %</label>
-          <button type="button" class="afbtn" id="recalc">Recalculate</button>
-          <div style="margin-top:8px;font-weight:700">Gross per month: <span id="gross">&#8377;0</span></div>
-          <div style="margin-top:4px;color:#4b6b58">These are suggestions. You can change any box; a box you type in is kept as you typed it.</div>
+
+        <div class="sx-split">
+          <div class="sx-box">
+            <div class="sx-title e">Earnings components <small>(per month)</small></div>
+            <div class="sx-two"><div id="m_earnA"></div><div id="m_earnB"></div></div>
+          </div>
+          <div class="sx-sum">
+            <div class="sx-title e">Monthly earnings summary</div>
+            <div class="sl"><span>Total Gross Salary</span><b id="s_gross">&#8377;0.00</b></div>
+            <div class="sl"><span>Annual Gross Salary</span><b id="s_agross">&#8377;0.00</b></div>
+            <div class="sl hl"><span>Total Annual CTC</span><b id="s_actc">&#8377;0.00</b></div>
+          </div>
         </div>
-        <div class="sec-title e">Other earnings</div><div class="grid3" id="m_earn"></div>
-        <div class="sec-title d">Deductions</div><div class="apl-note" id="aplNote">Tick the deductions this employee has. Untick (for example PF or TDS) to remove it for this employee.</div><div class="grid3" id="m_ded"></div>
-        <div class="sec-title">Entry details</div>
-        <div class="form-grid">
-          <div class="field"><label>Employee ID (if not in the list)</label><input type="text" id="m_id" placeholder="e.g. EPRO001"></div>
-          <div class="field"><label>Name (if not in the list)</label><input type="text" id="m_name" placeholder="Employee name"></div>
-          <div class="field"><label>Transaction date</label><input type="date" id="m_date"></div>
-          <div class="field"><label>Reference number</label><input type="text" id="m_ref" maxlength="60"></div>
-          <div class="field" style="grid-column:1 / -1"><label>Remarks</label><input type="text" id="m_rem" maxlength="200"></div>
+
+        <div class="sx-box" style="margin-top:14px">
+          <div class="sx-title d">Statutory &amp; other deductions</div>
+          <div class="apl-note" id="aplNote">Tick the deductions this employee has. Untick (for example PF or TDS) to remove it for this employee.</div>
+          <div class="sx-ded" id="m_ded"></div>
         </div>
-        <div class="live"><span>Earnings <b id="l_e">&#8377;0.00</b></span><span>Deductions <b id="l_d">&#8377;0.00</b></span><span>Net <b id="l_n">&#8377;0.00</b></span></div>
+
+        <div class="sx-split" style="margin-top:14px">
+          <div class="sx-sum wide">
+            <div class="sx-title e">Salary summary</div>
+            <div class="sl"><span>Monthly Basic Salary</span><b id="r_basic">&#8377;0.00</b></div>
+            <div class="sl"><span>Monthly Gross Salary</span><b id="r_gross">&#8377;0.00</b></div>
+            <div class="sl"><span>Total Monthly Deductions</span><b id="r_ded">&#8377;0.00</b></div>
+            <div class="sl hl"><span>Monthly Net Take-Home Salary</span><b id="r_net">&#8377;0.00</b></div>
+          </div>
+          <div class="sx-sum wide">
+            <div class="sl"><span>Annual Gross Salary</span><b id="r_agross">&#8377;0.00</b></div>
+            <div class="sl"><span>Annual Deductions</span><b id="r_aded">&#8377;0.00</b></div>
+            <div class="sl"><span>Annual Net Salary</span><b id="r_anet">&#8377;0.00</b></div>
+            <div class="sl"><span>Employer PF Contribution</span><b id="r_erpf">&#8377;0.00</b></div>
+            <div class="sl"><span>Employer ESI Contribution</span><b id="r_eresi">&#8377;0.00</b></div>
+            <div class="sl hl"><span>Total Annual CTC</span><b id="r_actc">&#8377;0.00</b></div>
+          </div>
+        </div>
+
+        <div class="sx-title e" style="margin-top:16px">Employee &amp; entry details</div>
+        <div class="sx-det">
+          <div class="field"><label>Employee ID</label><input type="text" id="m_id" list="empIds" placeholder="e.g. EPRO001" autocomplete="off"></div>
+          <div class="field"><label>Designation</label><input type="text" id="m_desig" readonly placeholder="from Employee Master"></div>
+          <div class="field"><label>Salary Effective Date</label><input type="date" id="m_eff"></div>
+          <div class="field"><label>Remarks</label><textarea id="m_rem" maxlength="200" rows="2"></textarea></div>
+          <div class="field"><label>Employee Name</label><input type="text" id="m_name" placeholder="Employee name"></div>
+          <div class="field"><label>Branch</label><input type="text" id="m_branch" readonly placeholder="from Organisation set-up"></div>
+          <div class="field"><label>Transaction Date</label><input type="date" id="m_date"></div>
+          <div class="field"></div>
+          <div class="field"><label>Department</label><input type="text" id="m_dept" readonly placeholder="from Employee Master"></div>
+          <div class="field"><label>Joining Date</label><input type="date" id="m_doj" readonly></div>
+          <div class="field"><label>Reference Number</label><input type="text" id="m_ref" maxlength="60"></div>
+        </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-outline" id="cancelAdd">Cancel</button>
@@ -166,60 +235,104 @@
   document.getElementById('addCol').onclick=function(){ var n=prompt('Column name (for example: Incentive, Canteen)'); if(!n||!n.trim()) return; var d=confirm('Is "'+n.trim()+'" a DEDUCTION?\nOK = Deduction, Cancel = Earning'); cols.push({n:n.trim().slice(0,30),t:d?'D':'E'}); build(); };
   document.getElementById('gridSearch').oninput=function(){ var q=this.value.trim().toLowerCase(); [].forEach.call(body.rows,function(tr){ var t=(tr.querySelector('.id').value+' '+tr.querySelector('.nm').value).toLowerCase(); tr.style.display=(!q||t.indexOf(q)>-1)?'':'none'; }); };
 
-  /* ---- Add entry pop-up ---- */
-  var modal=document.getElementById('addModal'), mE=document.getElementById('m_earn'), mD=document.getElementById('m_ded'), editIdx=null, touched={};
-  var FIXED={'Basic':'f_Basic','HRA':'f_HRA','Conveyance':'f_Conveyance','Special Allowance':'f_SpecialAllowance'};
-  function mInput(c){ return '<input type="text" inputmode="decimal" data-n="'+esc(c.n)+'" data-t="'+c.t+'" value="" placeholder="0.00">'; }
-  function buildModal(){
-    mE.innerHTML=''; mD.innerHTML='';
-    Object.keys(FIXED).forEach(function(n){ var f=document.getElementById(FIXED[n]); [].forEach.call(f.querySelectorAll('input'),function(i){ i.remove(); }); f.style.display=''; });
-    cols.forEach(function(c){ var d=document.createElement('div'); d.className='field';
-      if(FIXED[c.n] && c.t==='E'){ document.getElementById(FIXED[c.n]).insertAdjacentHTML('beforeend',mInput(c)); return; }
-      d.innerHTML=(c.t=='D'?'<label class="apl"><input type="checkbox" class="ap" data-for="'+esc(c.n)+'" checked> '+esc(c.n)+'</label>':'<label>'+esc(c.n)+'</label>')+mInput(c); (c.t=='D'?mD:mE).appendChild(d); });
-    Object.keys(FIXED).forEach(function(n){ var f=document.getElementById(FIXED[n]); if(!f.querySelector('input')) f.style.display='none'; });
-    document.querySelector('#m_earn').previousElementSibling.style.display=mE.children.length?'':'none';
-    document.querySelector('#m_ded').previousElementSibling.style.display=mD.children.length?'':'none';
-    document.getElementById('aplNote').style.display=mD.children.length?'':'none';
-    touched={}; live();
-  }
+  /* ---- Add / edit entry pop-up (salary structure style) ---- */
+  var modal=document.getElementById('addModal'), mA=document.getElementById('m_earnA'), mB=document.getElementById('m_earnB'), mD=document.getElementById('m_ded'), editIdx=null, touched={};
+  var CORE=['Basic','HRA','Conveyance','Special Allowance'];
+  var LABEL={'Conveyance':'Conveyance Allowance','Allowance':'Other Allowance','PF':'Provident Fund (PF)','ESI':'Employee State Insurance (ESI)','Prof. Tax':'Professional Tax (PT)','TDS':'Tax Deducted at Source (TDS)','Advance':'Salary Advance','Other Deduction':'Other Deductions'};
+  var DEFOFF={'Advance':1,'Loan EMI':1,'Other Deduction':1}, PCT={'PF':12,'ESI':0.75}, PF_CEIL=15000, ESI_LIMIT=21000, ER_ESI=3.25;
+  var EMPD={ {% for e in employees %}"{{ e.code }}":{n:"{{ e.name|escapejs }}",d:"{{ e.dept|escapejs }}",g:"{{ e.desig|escapejs }}",b:"{{ e.branch|escapejs }}",j:"{{ e.doj }}"},{% endfor %} };
+  function lab(n){ return LABEL[n]||n; }
+  function mInput(c){ return '<input type="text" inputmode="decimal" data-n="'+esc(c.n)+'" data-t="'+c.t+'" placeholder="0.00">'; }
+  function erow(c){ return '<div class="er"><label>'+esc(lab(c.n))+'</label>'+mInput(c)+'</div>'; }
   function field(n){ return modal.querySelector('input[data-n="'+n+'"]'); }
-  function suggest(n){ var b=num((field('Basic')||{}).value), g=0; Object.keys(FIXED).forEach(function(k){ var i=field(k); if(i) g+=num(i.value); });
-    if(n==='PF'&&b>0) return String(Math.round(Math.min(b,15000)*0.12));
-    if(n==='ESI'&&g>0&&g<=21000) return String(Math.round(g*0.0075*100)/100);
-    return ''; }
-  function setApply(cb,on,fill){ var i=field(cb.dataset['for']); if(!i) return; cb.checked=on; i.disabled=!on;
-    if(!on){ i.value=''; i.placeholder='not applicable'; } else { i.placeholder='0.00'; if(fill&&!i.value) i.value=suggest(cb.dataset['for']); } live(); }
+  function val(n){ var i=field(n); return i?num(i.value):0; }
+  function ticked(n){ var cb=modal.querySelector('input.ap[data-for="'+n+'"]'); return !!(cb&&cb.checked); }
+  function r2(x){ return Math.round(x*100)/100; }
+  function put(n,v,mark){ var i=field(n); if(!i||i.disabled) return; i.value=(v===''||v===null||v===undefined)?'':String(v); if(mark) touched[n]=1; }
+  function sumE(){ var g=0; modal.querySelectorAll('input[data-t="E"]').forEach(function(i){ g+=num(i.value); }); return g; }
+  function sumD(){ var d=0; modal.querySelectorAll('input[data-t="D"]').forEach(function(i){ d+=num(i.value); }); return d; }
+  function buildModal(){
+    mA.innerHTML=''; mB.innerHTML=''; mD.innerHTML=''; touched={};
+    cols.filter(function(c){ return c.t==='E'&&CORE.indexOf(c.n)>-1; }).sort(function(a,b){ return CORE.indexOf(a.n)-CORE.indexOf(b.n); }).forEach(function(c){ mA.insertAdjacentHTML('beforeend',erow(c)); });
+    cols.filter(function(c){ return c.t==='E'&&CORE.indexOf(c.n)<0; }).forEach(function(c){ mB.insertAdjacentHTML('beforeend',erow(c)); });
+    cols.filter(function(c){ return c.t==='D'; }).forEach(function(c,k){
+      var off=!!DEFOFF[c.n], id='ap'+k, p=PCT[c.n];
+      mD.insertAdjacentHTML('beforeend','<div class="dr'+(p===undefined?' nopct':'')+'"><input type="checkbox" class="ap" id="'+id+'" data-for="'+esc(c.n)+'"'+(off?'':' checked')+'><label for="'+id+'">'+esc(lab(c.n))+'</label>'+
+        (p===undefined?'':'<span class="pcw"><input type="number" class="pct" data-for="'+esc(c.n)+'" value="'+p+'" min="0" max="100" step="0.01">%</span>')+mInput(c)+'</div>');
+      if(off){ var i=field(c.n); i.disabled=true; i.placeholder='not applicable'; }
+    });
+    var has=cols.some(function(c){ return c.t==='D'; }); document.getElementById('aplNote').style.display=has?'':'none';
+    live();
+  }
+  function autoDed(){
+    var basic=val('Basic'), gross=sumE();
+    if(ticked('PF')&&!touched['PF']){ var pp=modal.querySelector('input.pct[data-for="PF"]'); put('PF',basic>0?Math.round(Math.min(basic,PF_CEIL)*num(pp&&pp.value)/100):''); }
+    if(ticked('ESI')&&!touched['ESI']){ var ep=modal.querySelector('input.pct[data-for="ESI"]'); put('ESI',(gross>0&&gross<=ESI_LIMIT)?r2(gross*num(ep&&ep.value)/100):''); }
+  }
+  function ctcMonthly(){ var a=num(document.getElementById('t_ctc').value), per=(modal.querySelector('input[name="t_per"]:checked')||{}).value; return per==='annual'?a/12:a; }
+  function dependents(force){
+    var b=val('Basic'), r={'HRA':num(document.getElementById('p_hra').value),'Conveyance':num(document.getElementById('p_conv').value),'Special Allowance':num(document.getElementById('p_spec').value)};
+    Object.keys(r).forEach(function(n){ if(force) delete touched[n]; if(touched[n]) return; put(n,b>0?Math.round(b*Math.min(Math.max(r[n],0),100)/100):''); });
+  }
+  function recalc(force){
+    var m=ctcMonthly(); if(force){ delete touched['Basic']; delete touched['PF']; delete touched['ESI']; }
+    if(m>0&&!touched['Basic']) put('Basic',Math.round(m*Math.min(Math.max(num(document.getElementById('p_basic').value),0),100)/100));
+    dependents(force); autoDed(); live();
+  }
+  function live(){
+    var e=sumE(), d=sumD(), basic=val('Basic'), erpf=ticked('PF')?val('PF'):0, eresi=(ticked('ESI')&&e>0&&e<=ESI_LIMIT)?r2(e*ER_ESI/100):0, actc=(e+erpf+eresi)*12;
+    var set=function(id,v){ document.getElementById(id).textContent=money(v); };
+    set('s_gross',e); set('s_agross',e*12); set('s_actc',actc);
+    set('r_basic',basic); set('r_gross',e); set('r_ded',d); set('r_net',e-d);
+    set('r_agross',e*12); set('r_aded',d*12); set('r_anet',(e-d)*12); set('r_erpf',erpf); set('r_eresi',eresi); set('r_actc',actc);
+  }
+  function setApply(cb,on,fill){ var n=cb.dataset['for'], i=field(n); if(!i) return; cb.checked=on; i.disabled=!on;
+    if(!on){ i.value=''; i.placeholder='not applicable'; delete touched[n]; } else { i.placeholder='0.00'; if(fill){ delete touched[n]; autoDed(); } } live(); }
   modal.addEventListener('change',function(e){ if(e.target.classList.contains('ap')) setApply(e.target,e.target.checked,true); });
-  function live(){ var e=0,d=0; modal.querySelectorAll('input[data-n]').forEach(function(i){ var v=num(i.value); if(i.dataset.t=='D') d+=v; else e+=v; });
-    document.getElementById('l_e').textContent=money(e); document.getElementById('l_d').textContent=money(d); document.getElementById('l_n').textContent=money(e-d);
-    var g=0; Object.keys(FIXED).forEach(function(n){ var i=field(n); if(i) g+=num(i.value); }); document.getElementById('gross').textContent='\u20B9'+Math.round(g).toLocaleString('en-IN'); }
-  function recalc(force){ var b=field('Basic'); if(!b) return; var bv=num(b.value), r={HRA:num(document.getElementById('p_hra').value),Conveyance:num(document.getElementById('p_conv').value),'Special Allowance':num(document.getElementById('p_spec').value)};
-    Object.keys(r).forEach(function(n){ var i=field(n); if(!i) return; if(force) delete touched[n]; if(touched[n]) return; i.value=bv>0?String(Math.round(bv*Math.min(Math.max(r[n],0),100)/100)):''; }); live(); }
   modal.addEventListener('input',function(e){ var t=e.target;
-    if(t.dataset.n){ if(t.dataset.n==='Basic') recalc(false); else if(FIXED[t.dataset.n]) touched[t.dataset.n]=1; else if(t.dataset.t==='D') touched[t.dataset.n]=1;
-      if(FIXED[t.dataset.n]) ['PF','ESI'].forEach(function(n){ var cb=modal.querySelector('input.ap[data-for="'+n+'"]'), i=field(n); if(cb&&cb.checked&&i&&!touched[n]) i.value=suggest(n); });
+    if(t.dataset.n){
+      if(t.dataset.t==='E'){ touched[t.dataset.n]=1; if(t.dataset.n==='Basic'){ delete touched['PF']; dependents(false); } autoDed(); }
+      else { touched[t.dataset.n]=1; }
       live(); }
-    else if(t.id==='p_hra'||t.id==='p_conv'||t.id==='p_spec'){ recalc(false); } });
+    else if(t.classList.contains('pct')){ delete touched[t.dataset['for']]; autoDed(); live(); }
+    else if(t.id==='p_hra'||t.id==='p_conv'||t.id==='p_spec'){ dependents(false); autoDed(); live(); }
+    else if(t.id==='p_basic'||t.id==='t_ctc'||t.name==='t_per'){ recalc(false); } });
   document.getElementById('recalc').onclick=function(){ recalc(true); };
-  document.getElementById('m_emp').onchange=function(){ if(this.value){ document.getElementById('m_id').value=this.value; document.getElementById('m_name').value=EMP[this.value]||''; } };
-  document.getElementById('m_id').onchange=function(){ var c=this.value.trim(); if(EMP[c]!==undefined){ document.getElementById('m_name').value=EMP[c]; document.getElementById('m_emp').value=c; } };
+  function who(){ var c=document.getElementById('m_id').value.trim(), d=EMPD[c]; if(!d) return;
+    document.getElementById('m_name').value=d.n; document.getElementById('m_dept').value=d.d; document.getElementById('m_desig').value=d.g; document.getElementById('m_branch').value=d.b; document.getElementById('m_doj').value=d.j; }
+  document.getElementById('m_id').addEventListener('change',who);
+  var tFill=document.getElementById('t_fill');
+  tFill.onclick=function(){
+    var msg=document.getElementById('t_msg'), per=(modal.querySelector('input[name="t_per"]:checked')||{}).value;
+    var q='?template='+encodeURIComponent(document.getElementById('t_tpl').value)+'&ctc='+encodeURIComponent(document.getElementById('t_ctc').value)+'&per='+per;
+    msg.style.color='#4b6b58'; msg.textContent='Working it out...';
+    fetch('{% url "ledger_fill" %}'+q,{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); }).then(function(x){
+      if(!x.ok||!x.j.ok){ msg.style.color='#b91c1c'; msg.textContent=x.j.error||'Could not work it out.'; return; }
+      var skipped=[];
+      modal.querySelectorAll('input[data-t="E"]').forEach(function(i){ i.value=''; });
+      Object.keys(x.j.earnings).forEach(function(n){ var i=field(n); if(i&&i.dataset.t==='E'){ put(n,x.j.earnings[n],true); } else { var al=field('Allowance'); if(al&&al.dataset.t==='E'){ put('Allowance',r2(num(al.value)+num(x.j.earnings[n])),true); } else skipped.push(n); } });
+      Object.keys(x.j.deductions).forEach(function(n){ if(ticked(n)){ var v=Number(x.j.deductions[n]); put(n,v>0?x.j.deductions[n]:'',true); } });
+      live(); msg.style.color='#15803d'; msg.textContent='Gross '+money(x.j.gross)+' for a CTC of '+money(x.j.ctc)+' a month.'+(skipped.length?' Not in this ledger (add a column to keep them): '+skipped.join(', ')+'.':''); });
+  };
   function open_(idx){
-    editIdx=(typeof idx==='number')?idx:null; buildModal(); document.getElementById('addForm').reset();
-    document.getElementById('m_title').textContent=editIdx===null?'Add Ledger Entry':'Edit Ledger Entry';
-    document.getElementById('m_save').textContent='Save';
+    editIdx=(typeof idx==='number')?idx:null; document.getElementById('addForm').reset(); buildModal();
+    ['m_dept','m_desig','m_branch','m_doj'].forEach(function(id){ document.getElementById(id).value=''; });
+    document.getElementById('m_title').textContent=editIdx===null?'Add Employee Salary Structure':'Edit Employee Salary Structure';
+    document.getElementById('m_save').textContent=editIdx===null?'Save':'Update';
     document.getElementById('m_date').value=new Date().toISOString().slice(0,10);
-    if(editIdx!==null){ var r=data[editIdx]; document.getElementById('m_emp').value=EMP[r.id]!==undefined?r.id:''; document.getElementById('m_id').value=r.id||''; document.getElementById('m_name').value=r.name||'';
-      document.getElementById('m_date').value=r.date||''; document.getElementById('m_ref').value=r.ref||''; document.getElementById('m_rem').value=r.rem||'';
-      Object.keys(r.v||{}).forEach(function(n){ var i=field(n); if(i){ i.value=r.v[n]; if(FIXED[n]) touched[n]=1; } });
+    document.getElementById('t_msg').style.color='#4b6b58'; document.getElementById('t_msg').textContent="Fill from template uses the template's own rules. Recalculate uses the percentages above. You can change any box afterwards.";
+    if(editIdx!==null){ var r=data[editIdx]; document.getElementById('m_id').value=r.id||''; document.getElementById('m_name').value=r.name||''; who(); if(r.name) document.getElementById('m_name').value=r.name;
+      document.getElementById('m_date').value=r.date||''; document.getElementById('m_eff').value=r.eff||''; document.getElementById('m_ref').value=r.ref||''; document.getElementById('m_rem').value=r.rem||'';
+      Object.keys(r.v||{}).forEach(function(n){ var i=field(n); if(i){ i.value=r.v[n]; touched[n]=1; } });
       modal.querySelectorAll('input.ap').forEach(function(cb){ var i=field(cb.dataset['for']); setApply(cb,!!(i&&num(i.value)!==0),false); }); }
     live(); modal.classList.add('open'); }
   function close_(){ modal.classList.remove('open'); }
   document.getElementById('openAdd').onclick=function(){ open_(); }; document.getElementById('closeAdd').onclick=close_; document.getElementById('cancelAdd').onclick=close_;
   document.getElementById('addForm').onsubmit=function(ev){ ev.preventDefault();
-    var id=document.getElementById('m_id').value.trim(), nm=document.getElementById('m_name').value.trim(), sel=document.getElementById('m_emp').value;
-    if(sel&&!id){ id=sel; } if(!id&&!nm){ alert('Select an employee, or type an ID or name.'); return; }
-    var v={}; modal.querySelectorAll('input[data-n]').forEach(function(i){ if(i.value.trim()!=='') v[i.dataset.n]=i.value.replace(/,/g,''); });
-    var row={id:id,name:nm||EMP[id]||'',date:document.getElementById('m_date').value,ref:document.getElementById('m_ref').value,rem:document.getElementById('m_rem').value,v:v};
+    var id=document.getElementById('m_id').value.trim(), nm=document.getElementById('m_name').value.trim();
+    if(!id&&!nm){ alert('Enter an employee ID or name.'); return; }
+    var v={}; modal.querySelectorAll('input[data-n]').forEach(function(i){ if(!i.disabled&&i.value.trim()!=='') v[i.dataset.n]=i.value.replace(/,/g,''); });
+    var row={id:id,name:nm||(EMPD[id]||{}).n||'',date:document.getElementById('m_date').value,eff:document.getElementById('m_eff').value,ref:document.getElementById('m_ref').value,rem:document.getElementById('m_rem').value,v:v};
     if(editIdx===null){ data.push(row); } else { row.eid=data[editIdx].eid; data[editIdx]=row; }
     build(); close_(); doSave(true); };
 
