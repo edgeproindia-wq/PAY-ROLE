@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Salary Structure · Payroll{% endblock %}
-{% block extra_head %}<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>{% endblock %}
 {% block content %}
 <style>
   .modal-box.sal{ max-width:1080px; width:96vw; }
@@ -46,11 +45,6 @@
     <button class="btn btn-outline" type="button" onclick="document.getElementById('bulkSalModal').classList.add('open')">&#8679; Bulk Upload (Excel)</button>
     <button class="btn btn-primary" onclick="document.getElementById('addSalModal').classList.add('open')">+ Add Salary Structure</button>
   </div>
-</div>
-
-<div class="card">
-  <div class="card-header"><h3>Basic vs HRA (Top 15)</h3></div>
-  <div class="card-body"><div class="chart-box"><canvas id="salChart"></canvas></div></div>
 </div>
 
 <div class="card">
@@ -330,14 +324,6 @@
     const q = document.getElementById('salSearch').value.toLowerCase();
     document.querySelectorAll('#salTable tbody tr').forEach(r => { r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; });
   }
-  new Chart(document.getElementById('salChart'), {
-    type: 'bar',
-    data: { labels: {{ chart_labels|safe }}, datasets: [
-      { label:'Basic', data: {{ chart_basic|safe }}, backgroundColor:'#147d39', borderRadius:5 },
-      { label:'HRA', data: {{ chart_hra|safe }}, backgroundColor:'#0f9d6a', borderRadius:5 }
-    ]},
-    options: { responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true, grid:{color:'#eef1f6'} }, x:{ grid:{display:false} } }, plugins:{ legend:{ position:'bottom' } } }
-  });
   {% if form.errors %}document.getElementById('addSalModal').classList.add('open');{% endif %}
   if(/[?&]add=1\b/.test(location.search)){ document.getElementById('addSalModal').classList.add('open'); }
 </script>
