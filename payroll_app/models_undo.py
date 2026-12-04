@@ -14,6 +14,7 @@ class DeletedRecord(models.Model):
     object_pk = models.CharField(max_length=64)
     label = models.CharField(max_length=250, blank=True)
     summary = models.CharField(max_length=300, blank=True)           # what the user sees for the whole batch
+    kind = models.CharField(max_length=6, default='DELETE')          # DELETE = record was removed, EDIT = old values of a changed record
     data = models.TextField()                                        # the record as JSON
     deleted_at = models.DateTimeField(auto_now_add=True, db_index=True)
     restored_at = models.DateTimeField(null=True, blank=True)
