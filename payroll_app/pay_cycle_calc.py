@@ -75,6 +75,43 @@ class CalendarRules:
         return out
 
 
+class PatternRules(CalendarRules):
+    """The company calendar's holidays and special days, but the weekly offs follow the employee's own pattern:
+    4 a month = the first four of the week-off day, 2 a month = its 2nd and 4th."""
+
+    def __init__(self, base, count, weekday):
+        super().__init__(base.weekly_offs, base.days)
+        self.count = int(count)
+        self.weekday = int(weekday)
+
+    def _is_off(self, d):
+        if d.weekday() != self.weekday:
+            return False
+        nth = (d.day - 1) // 7 + 1
+        return nth in ((1, 2, 3, 4) if self.count == 4 else (2, 4))
+
+    def kind(self, d):
+        t = self.days.get(d)
+        if t in HOLIDAY_TYPES:
+            return 'HOLIDAY'
+        if t in ('SPECIAL_WORKING', 'HALF_DAY', 'OPTIONAL_HOLIDAY'):
+            return 'WORKING'
+        return 'WEEKLY_OFF' if self._is_off(d) else 'WORKING'
+
+
+def pattern_for(employee, base):
+    """The employee's own week-off pattern when one is set in Employee Master, else the calendar rules as they are."""
+    count = getattr(employee, 'week_off_count', '') or ''
+    if count in ('2', '4'):
+        day = getattr(employee, 'week_off_weekday', '') or '6'
+        return PatternRules(base, count, day if day in '0123456' else '6')
+    return base
+
+
+def pattern_key(employee):
+    return (getattr(employee, 'week_off_count', '') or '', getattr(employee, 'week_off_weekday', '') or '')
+
+
 def calendar_for(employee, cycle):
     """The calendar that applies: the cycle's own, else the employee's, else the company default (else None)."""
     from .pay_cycle_models import WorkingCalendar
@@ -91,9 +128,9 @@ def rules_for(employee, cycle):
     """CalendarRules for this employee, cached on the cycle object for the duration of a run."""
     cache = cycle.__dict__.setdefault('_rules_cache', {})
     cal = calendar_for(employee, cycle)
-    key = cal.pk if cal else None
+    key = (cal.pk if cal else None, pattern_key(employee))
     if key not in cache:
-        cache[key] = CalendarRules.load(cal)
+        cache[key] = pattern_for(employee, CalendarRules.load(cal))
     return cache[key]
 
 

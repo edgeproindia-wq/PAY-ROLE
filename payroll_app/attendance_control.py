@@ -17,7 +17,7 @@ from .attendance_models import (AttendanceLock, AttendancePolicy, AttendanceRequ
 from .audit import log_action
 from .models import Attendance, Employee, LeaveRequest
 from .models_phase4 import Shift
-from .pay_cycle_calc import CalendarRules, calendar_for
+from .pay_cycle_calc import CalendarRules, calendar_for, pattern_for, pattern_key
 from .permissions import company_owner_required, role_required
 from .phase4 import shift_for
 
@@ -62,9 +62,9 @@ class Rules:
 
     def kind(self, emp, day):
         cal = calendar_for(emp, None)
-        key = cal.pk if cal else None
+        key = (cal.pk if cal else None, pattern_key(emp))
         if key not in self._cal:
-            self._cal[key] = CalendarRules.load(cal)
+            self._cal[key] = pattern_for(emp, CalendarRules.load(cal))
         return self._cal[key].kind(day)
 
     def times(self, emp, day):
