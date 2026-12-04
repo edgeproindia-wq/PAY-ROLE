@@ -267,7 +267,7 @@
 <body>
   <aside class="sidebar" id="sidebar">
     {% url 'employee_home' as u_brand_emp %}<a class="sb-brand" href="{% if is_admin_role %}{% url 'admin_dashboard' %}{% elif is_employee_role and u_brand_emp %}{{ u_brand_emp }}{% else %}{% url 'dashboard' %}{% endif %}">
-      <img src="{% static 'img/namma-payroll-logo.png' %}" alt="Namma Payroll" style="height:40px;width:auto;display:block;">
+      {% if company_logo_uri %}<img src="{{ company_logo_uri }}" alt="Company logo" style="max-height:44px;max-width:190px;width:auto;display:block;background:#fff;border-radius:6px;padding:3px 6px;">{% else %}<img src="{% static 'img/namma-payroll-logo.png' %}" alt="Namma Payroll" style="height:40px;width:auto;display:block;">{% endif %}
     </a>
     <nav class="sb-nav" aria-label="Main menu">
     {% if is_admin_role %}
