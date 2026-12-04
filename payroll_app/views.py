@@ -21,7 +21,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Sum, F, Q
-from django.http import FileResponse, HttpResponse, Http404
+from django.http import FileResponse, HttpResponse, Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
@@ -1934,36 +1934,63 @@ def payslip_pdf(request, pk):
     return response
 
 
+def _real_email(addr):
+    addr = (addr or '').strip()
+    return '@' in addr and not addr.lower().endswith('.invalid')
+
+
+def _send_payslip_mail(request, line, to_addr):
+    """(ok, message). Sends one payslip PDF."""
+    from django.core.mail import EmailMessage
+    from django.conf import settings as dj_settings
+    from .pdf import build_payslip_pdf
+    to_addr = (to_addr or line.employee.email or '').strip()
+    if not _real_email(to_addr):
+        return False, f"{line.employee.full_name} has no real email address ({to_addr or 'blank'}). Type a valid email in the box, then click Email again."
+    try:
+        msg = EmailMessage(
+            subject=f'Payslip - {line.payroll_run.month}',
+            body=f'Dear {line.employee.full_name},\n\nPlease find attached your payslip for {line.payroll_run.month}.\n'
+                 f'Net Pay: {line.net_pay}\n\nRegards,\nPayroll Team',
+            from_email=dj_settings.DEFAULT_FROM_EMAIL, to=[to_addr],
+        )
+        msg.attach(f'{line.payslip_number or "payslip"}.pdf', build_payslip_pdf(line), 'application/pdf')
+        msg.send(fail_silently=False)
+    except Exception:
+        logger.exception('Emailing payslip %s failed', line.pk)
+        return False, "Could not send the email right now. Reason: " + str(__import__("sys").exc_info()[1])[:250]
+    log_action(request, 'OTHER', line, company=line.employee.company, details='Payslip emailed')
+    return True, f"Payslip emailed to {to_addr}."
+
+
 @owner_or_employee_required
 def email_payslip(request):
-    lines = _scoped_released_lines(request)
+    all_lines = _scoped_released_lines(request)
     sent = False
     if request.method == 'POST':
-        from django.core.mail import EmailMessage
-        from django.conf import settings as dj_settings
-        from .pdf import build_payslip_pdf
-        line = get_object_or_404(lines, pk=request.POST.get('line_id'))
-        to_addr = (request.POST.get('to_email') or line.employee.email or '').strip()
-        if '@' not in to_addr or to_addr.lower().endswith('.invalid'):
-            messages.error(request, f"{line.employee.full_name} has no real email address ({to_addr or 'blank'}). Type a valid email in the box next to the button, then click Email again.")
-            return render(request, 'payslip management/Email payslip.html', {'lines': lines, 'sent': False})
-        try:
-            msg = EmailMessage(
-                subject=f'Payslip - {line.payroll_run.month}',
-                body=f'Dear {line.employee.full_name},\n\nPlease find attached your payslip for {line.payroll_run.month}.\n'
-                     f'Net Pay: {line.net_pay}\n\nRegards,\nPayroll Team',
-                from_email=dj_settings.DEFAULT_FROM_EMAIL, to=[to_addr],
-            )
-            msg.attach(f'{line.payslip_number or "payslip"}.pdf', build_payslip_pdf(line), 'application/pdf')
-            msg.send(fail_silently=False)
-            sent = True
-            log_action(request, 'OTHER', line, company=line.employee.company, details='Payslip emailed')
-            messages.success(request, f"Payslip emailed to {to_addr}.")
-        except Exception:
-            logger.exception('Emailing payslip %s failed', line.pk)
-            _why = str(__import__("sys").exc_info()[1])[:250]
-            messages.error(request, "Could not send the email right now. Reason: " + _why)
-    return render(request, 'payslip management/Email payslip.html', {'lines': lines, 'sent': sent})
+        line = get_object_or_404(all_lines, pk=request.POST.get('line_id'))
+        ok, text = _send_payslip_mail(request, line, request.POST.get('to_email'))
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':      # the "Send selected" button sends one payslip per request
+            return JsonResponse({'ok': ok, 'message': text, 'name': line.employee.full_name})
+        (messages.success if ok else messages.error)(request, text)
+        sent = ok
+    q = (request.GET.get('q') or '').strip()
+    month = (request.GET.get('month') or '').strip()
+    mail = request.GET.get('mail') or ''
+    months = list(dict.fromkeys(all_lines.values_list('payroll_run__month', flat=True)))
+    lines = all_lines
+    for term in q.split():                       # every word must match the name, code or email, so "asha rao" works
+        lines = lines.filter(Q(employee__first_name__icontains=term) | Q(employee__last_name__icontains=term)
+                             | Q(employee__employee_code__icontains=term) | Q(employee__email__icontains=term))
+    if month:
+        lines = lines.filter(payroll_run__month=month)
+    lines = list(lines)
+    if mail == 'ok':
+        lines = [l for l in lines if _real_email(l.employee.email)]
+    elif mail == 'missing':
+        lines = [l for l in lines if not _real_email(l.employee.email)]
+    return render(request, 'payslip management/Email payslip.html', {'lines': lines, 'sent': sent, 'months': months, 'q': q, 'month': month,
+                  'mail': mail, 'total': all_lines.count()})
 
 
 @company_owner_required
