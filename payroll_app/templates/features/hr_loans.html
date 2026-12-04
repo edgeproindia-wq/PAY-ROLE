@@ -32,8 +32,9 @@
   var note = document.createElement("small");
   note.className = "text-muted";
   emi.parentNode.insertBefore(note, emi.nextSibling);
+  function num(v) { var n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.\-]/g, "")); return isNaN(n) ? NaN : n; }   /* the amount box shows 33,333.00 with commas */
   function work() {
-    var a = parseFloat(amount.value), m = parseInt(months.value, 10), annual = rate ? parseFloat(rate.value) : 0;
+    var a = num(amount.value), m = parseInt(months.value, 10), annual = rate ? parseFloat(rate.value) : 0;
     if (!(a > 0) || !(m > 0)) return null;
     var r = (isNaN(annual) ? 0 : annual) / 12 / 100, e;
     if (r === 0) { e = a / m; } else { var g = Math.pow(1 + r, m); e = a * r * g / (g - 1); }
@@ -45,11 +46,14 @@
     emi.value = e === null ? "" : e.toFixed(2);
     emi.dataset.auto = e === null ? "" : "1";
     if (e === null) { note.textContent = ""; return; }
-    var total = Math.round(e * parseInt(months.value, 10) * 100) / 100, a = parseFloat(amount.value);
+    var total = Math.round(e * parseInt(months.value, 10) * 100) / 100, a = num(amount.value);
     note.textContent = "Worked out from the interest rate and months. Total to repay " + total.toFixed(2) + (total - a >= 0.005 ? " (interest " + (Math.round((total - a) * 100) / 100).toFixed(2) + ")" : "");
   }
   emi.addEventListener("input", function () { emi.dataset.auto = ""; note.textContent = ""; });
   amount.addEventListener("input", refresh);
+  amount.addEventListener("change", refresh);
+  amount.addEventListener("blur", refresh);
+  amount.addEventListener("keyup", refresh);
   months.addEventListener("change", refresh);
   months.addEventListener("input", refresh);
   if (rate) { rate.addEventListener("change", refresh); rate.addEventListener("input", refresh); }
