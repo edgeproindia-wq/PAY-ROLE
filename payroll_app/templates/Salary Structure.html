@@ -43,6 +43,7 @@
     <p class="page-subtitle">Define basic pay, HRA, conveyance and allowances for each employee</p>
   </div>
   <div class="page-actions">
+    <button class="btn btn-outline" type="button" onclick="document.getElementById('bulkSalModal').classList.add('open')">&#8679; Bulk Upload (Excel)</button>
     <button class="btn btn-primary" onclick="document.getElementById('addSalModal').classList.add('open')">+ Add Salary Structure</button>
   </div>
 </div>
@@ -341,4 +342,5 @@
   if(/[?&]add=1\b/.test(location.search)){ document.getElementById('addSalModal').classList.add('open'); }
 </script>
 {% include "partials/sal_modal_fx.html" %}
+{% include "partials/ss_bulk_modal.html" %}
 {% endblock %}

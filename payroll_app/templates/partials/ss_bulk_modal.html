@@ -1,0 +1,46 @@
+{# Bulk upload of salary structures from Excel. Used on the Salary Structure page. #}
+<div class="modal-overlay" id="bulkSalModal">
+  <div class="modal-box" style="max-width:900px">
+    <div class="modal-head"><h3>Bulk Upload Salary Structures</h3><button type="button" class="modal-close" onclick="document.getElementById('bulkSalModal').classList.remove('open')">&times;</button></div>
+    <div class="modal-body">
+      {% csrf_token %}
+      <p style="margin-top:0"><b>1.</b> <a href="{% url 'salary_structure_bulk_template' %}">Download the Excel template</a>. It already lists your employees; fill the monthly amounts.</p>
+      <p><b>2.</b> Choose the file and press <b>Check file</b>. Nothing is saved yet.</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="bsFile" accept=".xlsx,.csv">
+        <button type="button" class="btn btn-outline" id="bsCheck">Check file</button>
+      </div>
+      <p style="margin:10px 0 0"><label><input type="checkbox" id="bsUpdate"> Also update employees who already have a salary structure</label></p>
+      <div id="bsMsg" style="margin-top:12px;font-size:13.5px"></div>
+      <div id="bsTable" style="margin-top:10px;max-height:340px;overflow:auto"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('bulkSalModal').classList.remove('open')">Close</button>
+      <button type="button" class="btn btn-primary" id="bsImport" disabled>Import</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var $=function(i){ return document.getElementById(i); }, modal=$('bulkSalModal'); if(!modal) return;
+  var tok=modal.querySelector('input[name=csrfmiddlewaretoken]').value, ready=false;
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+  var LAB={add:'Add',update:'Update',skip:'Skipped',error:'Problem'}, COL={add:'#15803d',update:'#1d4ed8',skip:'#6b7280',error:'#b91c1c'};
+  function send(step){
+    var f=$('bsFile').files[0], msg=$('bsMsg'); if(!f){ msg.style.color='#b91c1c'; msg.textContent='Choose a file first.'; return; }
+    var fd=new FormData(); fd.append('file',f); fd.append('step',step); fd.append('update',$('bsUpdate').checked?'1':'0'); fd.append('csrfmiddlewaretoken',tok);
+    msg.style.color='#4b5563'; msg.textContent=step==='import'?'Importing...':'Checking...'; $('bsImport').disabled=true;
+    fetch('{% url "salary_structure_bulk" %}',{method:'POST',body:fd,credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); }).then(function(x){
+      if(!x.ok||!x.j.ok){ msg.style.color='#b91c1c'; msg.textContent=x.j.error||'Could not read the file.'; $('bsTable').innerHTML=''; return; }
+      var c=x.j.counts, h='<table style="width:100%;font-size:13px"><thead><tr><th>Row</th><th>Employee ID</th><th>Name</th><th>Result</th><th>Note</th></tr></thead><tbody>';
+      x.j.rows.forEach(function(r){ h+='<tr><td>'+r.line+'</td><td>'+esc(r.code)+'</td><td>'+esc(r.name)+'</td><td style="color:'+COL[r.status]+';font-weight:700">'+LAB[r.status]+'</td><td>'+esc(r.msg)+'</td></tr>'; });
+      $('bsTable').innerHTML=h+'</tbody></table>';
+      if(step==='import'){ msg.style.color='#15803d'; msg.innerHTML='<b>Done.</b> '+x.j.applied+' salary structure'+(x.j.applied===1?'':'s')+' saved. Reloading...'; setTimeout(function(){ location.reload(); },1500); return; }
+      msg.style.color='#111827'; msg.innerHTML='<b>'+c.add+'</b> to add, <b>'+c.update+'</b> to update, <b>'+c.skip+'</b> skipped, <b style="color:'+(c.error?'#b91c1c':'inherit')+'">'+c.error+'</b> with problems. Rows with problems are not imported.';
+      $('bsImport').disabled=!(c.add+c.update>0); ready=c.add+c.update>0; });
+  }
+  $('bsCheck').onclick=function(){ send('check'); };
+  $('bsImport').onclick=function(){ if(ready) send('import'); };
+  $('bsFile').onchange=$('bsUpdate').onchange=function(){ $('bsImport').disabled=true; ready=false; };
+})();
+</script>
