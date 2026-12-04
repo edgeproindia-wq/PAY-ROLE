@@ -332,13 +332,52 @@ class UserRoleAssignmentForm(forms.ModelForm):
 
 
 class CompanySettingsForm(forms.ModelForm):
+    logo = forms.FileField(required=False, widget=forms.FileInput(attrs={'accept': 'image/png,image/jpeg'}),
+                           help_text='PNG or JPG, up to 2 MB. Shown at the top of every payslip.')
+    remove_logo = forms.BooleanField(required=False, label='Remove the logo')
+
     class Meta:
         model = CompanySettings
-        exclude = ['company']
+        exclude = ['company', 'logo_data']
+
+    def clean_logo(self):
+        f = self.cleaned_data.get('logo')
+        if not f:
+            return ''
+        if f.size > 2 * 1024 * 1024:
+            raise forms.ValidationError('The logo is too big. Use a file under 2 MB.')
+        try:
+            import base64
+            from io import BytesIO
+            from PIL import Image as _Img
+            img = _Img.open(f)
+            img.verify()
+            f.seek(0)
+            img = _Img.open(f)
+            if img.format not in ('PNG', 'JPEG'):
+                raise ValueError
+            img = img.convert('RGBA')
+            img.thumbnail((900, 300))
+            buf = BytesIO()
+            img.save(buf, format='PNG', optimize=True)
+            return base64.b64encode(buf.getvalue()).decode('ascii')
+        except Exception:
+            raise forms.ValidationError('That file is not a PNG or JPG picture.')
+
+    def save(self, commit=True):
+        inst = super().save(commit=False)
+        if self.cleaned_data.get('remove_logo'):
+            inst.logo_data = ''
+        elif self.cleaned_data.get('logo'):
+            inst.logo_data = self.cleaned_data['logo']
+        if commit:
+            inst.save()
+        return inst
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         _style(self.fields)
+        self.fields['remove_logo'].widget.attrs['class'] = ''
         ceiling = self.fields.get('pf_wage_ceiling')
         if ceiling is not None:                 # PF is capped at the statutory ceiling by law, not by a company setting
             ceiling.disabled = True

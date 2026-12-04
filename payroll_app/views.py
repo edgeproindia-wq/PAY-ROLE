@@ -1879,7 +1879,7 @@ def settings_view(request):
             if warning:
                 messages.warning(request, warning)
             else:
-                form = CompanySettingsForm(request.POST, instance=locked)
+                form = CompanySettingsForm(request.POST, request.FILES, instance=locked)
                 if form.is_valid():
                     form.save()
                     log_action(request, 'UPDATE', locked, details='Company settings updated')
@@ -1888,7 +1888,7 @@ def settings_view(request):
     if form is None:
         form = CompanySettingsForm(instance=company_settings, initial=form_initial)
     remember_version(request, company_settings)
-    return render(request, 'Settings.html', {'form': form})
+    return render(request, 'Settings.html', {'form': form, 'logo_data': company_settings.logo_data})
 
 
 @owner_or_employee_required

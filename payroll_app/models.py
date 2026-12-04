@@ -422,6 +422,8 @@ class CompanySettings(VersionedModel):
     casual_leave_days = models.IntegerField(default=12)
     sick_leave_days = models.IntegerField(default=12)
     earned_leave_days = models.IntegerField(default=15)
+    # Company logo shown on payslips: a small PNG kept in the database (as base64) so it survives redeploys.
+    logo_data = models.TextField(blank=True, default='')
 
     def __str__(self):
         return self.company_name

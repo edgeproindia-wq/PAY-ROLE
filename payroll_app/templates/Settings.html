@@ -9,7 +9,7 @@
   </div>
 </div>
 
-<form method="post" action="{% url 'settings' %}">
+<form method="post" action="{% url 'settings' %}" enctype="multipart/form-data">
   {% csrf_token %}
 
   <div class="card">
@@ -20,6 +20,11 @@
         <div class="field"><label>{{ form.pan_number.label }}</label>{{ form.pan_number }}{{ form.pan_number.errors }}</div>
         <div class="field"><label>{{ form.gst_number.label }}</label>{{ form.gst_number }}{{ form.gst_number.errors }}</div>
         <div class="field" style="grid-column:1/-1;"><label>{{ form.address.label }}</label>{{ form.address }}{{ form.address.errors }}</div>
+        <div class="field" style="grid-column:1/-1;"><label>Company logo (for payslips)</label>
+          {% if logo_data %}<div style="margin:6px 0 10px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;display:inline-block"><img src="data:image/png;base64,{{ logo_data }}" alt="Company logo" style="max-height:70px;max-width:320px;display:block"></div><br>{% endif %}
+          {{ form.logo }}{{ form.logo.errors }}<div class="helptext">{{ form.logo.help_text }}</div>
+          {% if logo_data %}<label style="font-weight:400;margin-top:6px;display:block"><input type="checkbox" name="remove_logo" value="on"> {{ form.remove_logo.label }}</label>{% endif %}
+        </div>
       </div>
     </div>
   </div>

@@ -881,7 +881,20 @@ def build_payslip_pdf(line):
     W = A4[0] - 28 * mm
 
     import base64 as _b64
-    if is_edgepro:
+    logo = None
+    if cs and getattr(cs, 'logo_data', ''):          # the logo the company uploaded in Settings
+        try:
+            from PIL import Image as _PI
+            raw = _b64.b64decode(cs.logo_data)
+            iw, ih = _PI.open(BytesIO(raw)).size
+            scale = min(58 * mm / iw, 16 * mm / ih)
+            logo = Image(BytesIO(raw), width=iw * scale, height=ih * scale)
+            logo.hAlign = 'LEFT'
+        except Exception:
+            logo = None
+    if logo is not None:
+        pass
+    elif is_edgepro:
         logo = Image(BytesIO(_b64.b64decode(_LOGO_B64)), width=52 * mm, height=12 * mm, kind='proportional')
     else:
         logo = Paragraph(f'<font size="16" color="#1f4e9c"><b>{company_name}</b></font>',
