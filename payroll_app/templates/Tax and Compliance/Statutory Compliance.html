@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Statutory Compliance · Payroll{% endblock %}
-{% block extra_head %}<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>{% endblock %}
 {% block content %}
 
 <div class="page-header">
@@ -8,11 +7,6 @@
     <h1 class="page-title">Statutory Compliance</h1>
     <p class="page-subtitle">PF (12% of Basic, up to the statutory wage ceiling: &#8377;25,000 from 17 Sep 2026) and ESI (0.75% of Gross, if Gross &le; &#8377;21,000) per employee. This is a full-month estimate from salary structures and ignores loss of pay; released payslips show the exact amounts.</p>
   </div>
-</div>
-
-<div class="card">
-  <div class="card-header"><h3>PF vs ESI by Employee</h3></div>
-  <div class="card-body"><div class="chart-box"><canvas id="scChart"></canvas></div></div>
 </div>
 
 <div class="card">
@@ -48,13 +42,5 @@
     const q = document.getElementById('scSearch').value.toLowerCase();
     document.querySelectorAll('#scTable tbody tr').forEach(r => { r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; });
   }
-  new Chart(document.getElementById('scChart'), {
-    type:'bar',
-    data:{ labels:{{ chart_labels|safe }}, datasets:[
-      { label:'PF', data:{{ chart_pf|safe }}, backgroundColor:'#147d39', borderRadius:5 },
-      { label:'ESI', data:{{ chart_esi|safe }}, backgroundColor:'#0f9d6a', borderRadius:5 }
-    ]},
-    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{ y:{beginAtZero:true, grid:{color:'#eef1f6'}}, x:{grid:{display:false}} } }
-  });
 </script>
 {% endblock %}
