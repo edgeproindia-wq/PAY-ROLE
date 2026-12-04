@@ -9,6 +9,15 @@
   </div>
 </div>
 
+{% url 'recycle_bin' as u_rb %}{% if u_rb and user.role == 'COMPANY_OWNER' or u_rb and user.role == 'ADMIN' %}
+<div class="card" id="recycleBinCard" style="margin-bottom:16px"><div class="card-body" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+  <div style="display:flex;align-items:center;gap:14px">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1f9a4d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>
+    <div><b>Recycle Bin</b><div style="color:#6b7280;font-size:13px">Restore anything you deleted or changed by mistake. Kept for 30 days.</div></div>
+  </div>
+  <a class="btn" href="{{ u_rb }}">Open Recycle Bin</a>
+</div></div>
+{% endif %}
 <form method="post" action="{% url 'settings' %}" enctype="multipart/form-data">
   {% csrf_token %}
 
