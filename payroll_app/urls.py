@@ -286,3 +286,6 @@ urlpatterns += _acl.urlpatterns
 
 from . import salary_mgmt as _smg  # noqa: E402
 urlpatterns += _smg.urlpatterns
+
+from . import undo as _undo  # noqa: E402
+urlpatterns += _undo.urlpatterns

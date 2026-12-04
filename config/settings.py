@@ -76,6 +76,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'payroll_app.credentials.ForcePasswordChangeMiddleware',
+    'payroll_app.undo.UndoMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -94,6 +95,7 @@ TEMPLATES = [
                 'payroll_app.context_processors.role_context',
                 'payroll_app.notification_sync.notification_context',
                 'payroll_app.context_public.public_contact',
+                'payroll_app.undo.undo_context',
             ],
         },
     },

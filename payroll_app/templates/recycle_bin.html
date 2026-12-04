@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Recycle Bin{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Recycle Bin</h1>
+<p class="page-subtitle">Deleted records are kept for {{ keep_days }} days. Press Restore to put one back.</p></div></div>
+<div class="card"><div class="card-body">
+{% if batches %}
+  <table>
+    <thead><tr><th>Deleted</th><th>When</th><th>By</th><th>Records</th><th></th></tr></thead>
+    <tbody>
+    {% for b in batches %}
+      <tr><td><b>{{ b.summary }}</b></td><td>{{ b.when|date:"d M Y, H:i" }}</td><td>{{ b.by.get_full_name|default:b.by.username|default:"-" }}</td><td>{{ b.count }}</td>
+      <td><form method="post" action="{% url 'undo_restore' b.batch %}" style="margin:0">{% csrf_token %}<button class="btn" type="submit">Restore</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p style="color:#6b7280;font-size:13px;margin-top:12px">Only everyday records can be restored (employees, salary templates and components, shifts, branches, departments, policies, documents and similar). Deletes that touch payroll runs, journals, bank payments or ledgers are never offered here, to keep your books correct.</p>
+{% else %}
+  <p>Nothing has been deleted lately.</p>
+{% endif %}
+</div></div>
+{% endblock %}

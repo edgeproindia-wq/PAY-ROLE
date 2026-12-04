@@ -547,7 +547,7 @@
           <div class="pf-menu" id="pfMenu" role="menu">
             <div class="pf-head"><b>{{ user.get_full_name|default:user.username }}</b><small>{% if is_admin_role %}Platform Admin{% else %}{{ user.get_role_display }}{% endif %}{% if user.company %} &middot; {{ user.company.name }}{% endif %}</small></div>
             <a href="{% url 'my_profile' %}" role="menuitem">My Profile</a>
-            {% if not is_admin_role and not is_employee_role %}{% url 'settings' as u_acc %}{% if u_acc %}<a href="{{ u_acc }}" role="menuitem">Account Settings</a>{% endif %}{% endif %}
+            {% if not is_admin_role and not is_employee_role %}{% url 'settings' as u_acc %}{% if u_acc %}<a href="{{ u_acc }}" role="menuitem">Account Settings</a>{% endif %}{% endif %}{% if not is_employee_role %}{% url 'recycle_bin' as u_rb %}{% if u_rb %}<a href="{{ u_rb }}" role="menuitem">Recycle Bin</a>{% endif %}{% endif %}
             <a href="{% url 'password_change' %}" role="menuitem">Change Password</a>
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" role="menuitem">Logout</button></form>
           </div>
@@ -660,5 +660,6 @@
   });
 })();
 </script>
+{% include 'partials/undo_toast.html' %}
 </body>
 </html>
