@@ -210,7 +210,7 @@ PAYROLL_ADMIN_ALLOWED = {
     'dashboard', 'salary_structure', 'salary_structure_edit', 'salary_structure_delete', 'payslips', 'payslip_detail', 'payslip_pdf', 'payslips_export_csv',
     'payslips_export_excel', 'payslip_history', 'email_payslip', 'generate_payslip', 'statutory_compliance',
     'income_tax', 'compliance_reports', 'payroll_cost_report', 'pending_payroll_report', 'payroll_run_detail',
-    'payroll_run_download_docx', 'payroll_combined', 'payroll_processing', 'payroll_preview', 'payroll_validation',
+    'payroll_run_download_docx', 'payroll_run_download_pdf', 'payroll_combined', 'payroll_processing', 'payroll_preview', 'payroll_validation',
     'payroll_approval', 'payroll_release', 'arrears', 'full_final_settlement', 'bank_transfer', 'bank_payment_update',
     'download_pdf', 'failed_transaction_report', 'payment_states', 'salary_transfer_file', 'reports_analytics',
     'hr_pay_components', 'hr_professional_tax', 'hr_form16', 'notifications', 'notification_mark_read',

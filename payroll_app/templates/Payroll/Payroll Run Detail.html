@@ -12,6 +12,7 @@
     </p>
   </div>
   <div class="page-actions no-print">
+    <a href="{% url 'payroll_run_download_pdf' run.pk %}" class="btn btn-primary">&#8681; Download PDF</a>
     <a href="{% url 'payroll_run_download_docx' run.pk %}" class="btn btn-outline">&#8681; Download DOCX</a>
     <button onclick="window.print()" class="btn btn-outline">&#128424; Print</button>
     <a href="{% url 'payroll_processing' %}" class="btn btn-dark">Back to Runs</a>
