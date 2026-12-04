@@ -278,7 +278,7 @@ def build_run_lines(run, employees):
         loans = values.pop('_loans', [])
         line, _ = PayrollRunLine.objects.update_or_create(payroll_run=run, employee=emp, defaults=values)
         from .payroll_extras import record_loan_repayments
-        record_loan_repayments(line, loans)
+        record_loan_repayments(line, loans, period)
         created += 1
     return created, skipped
 

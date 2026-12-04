@@ -940,7 +940,7 @@ def build_payslip_pdf(line):
         earnings.append(('Arrears', line.arrears))
     earnings += [('Reimbursement', line.reimbursements), ('Incentives', other)]
     deductions = [('Provident Fund', line.pf), ('Professional Tax', getattr(line, 'professional_tax', 0)),
-                  ('TDS', line.tds), ('Advance', getattr(line, 'loan_deduction', 0))]
+                  ('TDS', line.tds), ('Loan EMI', getattr(line, 'loan_deduction', 0))]
     if line.esi:
         deductions.append(('ESI', line.esi))
     for label, value in (('Insurance', getattr(line, 'insurance_deduction', 0)),

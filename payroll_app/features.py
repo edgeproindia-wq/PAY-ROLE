@@ -279,6 +279,21 @@ class PTSlabForm(forms.ModelForm):
 def hr_loans(request):
     company = request.user.company
     form = _style(LoanForm(company, request.POST or None))
+    if request.method == 'POST' and request.POST.get('loan_action') in ('approve', 'disburse', 'cancel'):
+        from .loan_flow import approve_loan, cancel_loan
+        act, pk = request.POST['loan_action'], request.POST.get('loan_id')
+        get_object_or_404(Loan, pk=pk, company=company)
+        if act == 'approve':
+            error = approve_loan(request, pk)
+            messages.error(request, error) if error else messages.success(request, 'Loan approved. You can now disburse it.')
+        elif act == 'cancel':
+            error = cancel_loan(request, pk)
+            messages.error(request, error) if error else messages.success(request, 'Loan cancelled.')
+        else:
+            from .accounting import post_loan_disbursement
+            entry, error = post_loan_disbursement(request, company, get_object_or_404(Loan, pk=pk, company=company))
+            messages.error(request, error) if error else messages.success(request, f'Loan disbursed. Journal {entry.voucher_no} posted; EMIs start from the loan start month.')
+        return redirect('hr_loans')
     if request.method == 'POST' and request.POST.get('close'):
         loan = get_object_or_404(Loan, pk=request.POST['close'], company=company)
         loan.status = 'CLOSED'
@@ -313,6 +328,7 @@ def hr_loans(request):
         from .models_features import LoanPayment
         loan = form.save(commit=False)
         loan.company = company
+        loan.status = 'PENDING'                 # a new loan must be approved and disbursed before payroll deducts it
         loan.save()
         bal = form.cleaned_data.get('balance_now')
         if bal is not None and bal < loan.loan_amount:
@@ -321,9 +337,18 @@ def hr_loans(request):
         log_action(request, 'CREATE', loan, details=f'Loan {loan.reference_no} added')
         if loan.employee.user_id:
             _notify([loan.employee.user], f'Loan {loan.reference_no} added: EMI {loan.emi_amount} from {loan.start_date:%b %Y}', '/me/')
-        messages.success(request, 'Loan added.')
+        messages.success(request, 'Loan added. Approve it and then disburse it to start the EMIs.')
         return redirect('hr_loans')
     return render(request, 'features/hr_loans.html', {'form': form, 'items': Loan.objects.filter(company=company).select_related('employee')})
+
+
+@company_owner_required
+def hr_loan_detail(request, pk):
+    from .loan_flow import schedule_rows
+    loan = get_object_or_404(Loan.objects.select_related('employee', 'approved_by'), pk=pk, company=request.user.company)
+    history = loan.repayments.select_related('line__payroll_run').order_by('-line__payroll_run__created_at')
+    return render(request, 'features/hr_loan_detail.html', {'loan': loan, 'rows': schedule_rows(loan), 'history': history,
+                  'manual': loan.manual_payments.all(), 'journals': loan.journal_entries.all()})
 
 
 @company_owner_required

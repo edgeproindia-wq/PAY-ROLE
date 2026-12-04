@@ -257,7 +257,7 @@ class PayrollExtrasTests(Base):
         pdf = self.client.get(reverse('payslip_pdf', args=[l1.pk]))
         from pypdf import PdfReader
         text = ' '.join(p.extract_text() for p in PdfReader(io.BytesIO(pdf.content)).pages)
-        for label in ('Professional Tax', 'Advance', 'Insurance'):
+        for label in ('Professional Tax', 'Loan EMI', 'Insurance'):
             self.assertIn(label, text)
 
     def test_february_pt_and_reprocessing_draft_does_not_double_count_loan(self):

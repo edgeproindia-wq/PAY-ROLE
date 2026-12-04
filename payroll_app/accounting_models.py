@@ -36,13 +36,14 @@ class LedgerMapping(models.Model):
 
 
 class JournalEntry(models.Model):
-    SALARY, PAYMENT = 'SALARY', 'PAYMENT'
-    KIND_CHOICES = [(SALARY, 'Salary journal'), (PAYMENT, 'Salary payment')]
+    SALARY, PAYMENT, LOAN = 'SALARY', 'PAYMENT', 'LOAN'
+    KIND_CHOICES = [(SALARY, 'Salary journal'), (PAYMENT, 'Salary payment'), (LOAN, 'Loan disbursement')]
     POSTED, REVERSED = 'POSTED', 'REVERSED'
     STATUS_CHOICES = [(POSTED, 'Posted'), (REVERSED, 'Reversed')]
 
     company = models.ForeignKey('payroll_app.Company', on_delete=models.CASCADE, related_name='journal_entries')
-    payroll_run = models.ForeignKey('payroll_app.PayrollRun', on_delete=models.PROTECT, related_name='journal_entries')
+    payroll_run = models.ForeignKey('payroll_app.PayrollRun', on_delete=models.PROTECT, related_name='journal_entries', null=True, blank=True)
+    loan = models.ForeignKey('payroll_app.Loan', on_delete=models.PROTECT, related_name='journal_entries', null=True, blank=True)
     kind = models.CharField(max_length=8, choices=KIND_CHOICES)
     voucher_no = models.CharField(max_length=30)
     entry_date = models.DateField()
@@ -63,6 +64,7 @@ class JournalEntry(models.Model):
             models.UniqueConstraint(fields=['company', 'voucher_no'], name='unique_voucher_per_company'),
             # A payroll run can have only one live salary journal: posting twice is refused by the database too.
             models.UniqueConstraint(fields=['payroll_run'], condition=Q(kind='SALARY', status='POSTED'), name='one_posted_salary_journal_per_run'),
+            models.UniqueConstraint(fields=['loan'], condition=Q(kind='LOAN', status='POSTED'), name='one_posted_disbursement_per_loan'),
         ]
 
     def __str__(self):

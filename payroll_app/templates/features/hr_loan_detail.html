@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Loan {{ loan.reference_no }}{% endblock %}
+{% block content %}{% include "features/_ui.html" %}
+<div class="fx">
+  <div class="fx-card"><h1>Loan {{ loan.reference_no }} &middot; {{ loan.employee }}</h1>
+    <div class="muted">Amount &#8377;{{ loan.loan_amount }} &middot; EMI &#8377;{{ loan.emi_amount }} &middot; starts {{ loan.start_date|date:"M Y" }} &middot; Status <b>{{ loan.get_status_display }}</b>
+      {% if loan.approved_at %}&middot; approved {{ loan.approved_at|date:"d M Y" }}{% if loan.approved_by %} by {{ loan.approved_by.get_username }}{% endif %}{% endif %}
+      {% if loan.disbursed_on %}&middot; disbursed {{ loan.disbursed_on|date:"d M Y" }}{% endif %}</div>
+    <div class="muted">Repaid &#8377;{{ loan.repaid }} &middot; Outstanding balance <b>&#8377;{{ loan.balance }}</b> (counts only released payroll)</div>
+    <p><a class="fx-btn" href="{% url 'hr_loans' %}">Back to loans</a></p></div>
+  <div class="fx-card fx-table"><h2>EMI schedule</h2>{% if rows %}<table><tr><th>Month</th><th>EMI</th><th>Taken</th><th>Status</th></tr>
+    {% for r in rows %}<tr><td>{{ r.month|date:"M Y" }}</td><td>&#8377;{{ r.emi }}</td><td>&#8377;{{ r.paid }}</td><td>{{ r.status }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No schedule.</p>{% endif %}</div>
+  <div class="fx-card fx-table"><h2>Repayment history</h2>{% if history or manual %}<table><tr><th>Date / month</th><th>Source</th><th>Amount</th></tr>
+    {% for h in history %}<tr><td>{{ h.line.payroll_run.month }}</td><td>Payroll ({{ h.line.payroll_run.get_status_display }})</td><td>&#8377;{{ h.amount }}</td></tr>{% endfor %}
+    {% for m in manual %}<tr><td>{{ m.paid_on|date:"d M Y" }}</td><td>Recorded by hand {{ m.note }}</td><td>&#8377;{{ m.amount }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No repayments yet.</p>{% endif %}</div>
+  {% if journals %}<div class="fx-card fx-table"><h2>Accounting entries</h2><table><tr><th>Voucher</th><th>Status</th><th>Amount</th></tr>
+    {% for j in journals %}<tr><td><a href="{% url 'acc_journal_detail' j.pk %}">{{ j.voucher_no }}</a></td><td>{{ j.get_status_display }}</td><td>&#8377;{{ j.total_debit }}</td></tr>{% endfor %}</table></div>{% endif %}
+</div>{% endblock %}

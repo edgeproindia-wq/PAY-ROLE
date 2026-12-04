@@ -36,11 +36,19 @@ def _released_recovered(loan, run):
 def loan_deductions(employee, run, period):
     """[(loan, amount)] - the EMI, capped at what is still to be recovered. Amounts
     already taken in OTHER runs count; this run's own earlier draft does not."""
-    from .models_features import Loan
+    from django.db import transaction
+    from .models_features import Loan, LoanRepayment
     if not period:
         return []
     result = []
-    for loan in Loan.objects.filter(employee=employee, status='ACTIVE', start_date__lte=period[1]):
+    loans_qs = Loan.objects.filter(employee=employee, status='ACTIVE', start_date__lte=period[1])
+    if transaction.get_connection().in_atomic_block:
+        loans_qs = loans_qs.select_for_update()         # two payroll runs at once queue up on the loan row
+    month = period[1].replace(day=1)
+    for loan in loans_qs:
+        # One EMI per loan per pay month: another run of the same month has already taken it.
+        if LoanRepayment.objects.filter(loan=loan, month=month).exclude(line__payroll_run=run).exists():
+            continue
         remaining = loan.loan_amount - loan.recovered(exclude_run=run)
         if remaining <= 0:
             # Nothing more to deduct. Close the loan only when RELEASED payroll has recovered all of it: if the EMIs that
@@ -65,8 +73,9 @@ def insurance_deduction(employee, period):
     return q(sum((p.employee_premium_monthly for p in policies), Decimal('0')))
 
 
-def record_loan_repayments(line, loans):
+def record_loan_repayments(line, loans, period=None):
     from .models_features import LoanRepayment
     LoanRepayment.objects.filter(line=line).delete()      # reprocessing a draft replaces its EMIs
+    month = period[1].replace(day=1) if period else None
     for loan, amount in loans:
-        LoanRepayment.objects.create(loan=loan, line=line, amount=amount)
+        LoanRepayment.objects.create(loan=loan, line=line, amount=amount, month=month)

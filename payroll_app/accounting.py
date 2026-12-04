@@ -211,7 +211,7 @@ def build_lines(company, run, fig):
 
 
 def _next_voucher(company, kind):
-    prefix = 'SJ' if kind == JournalEntry.SALARY else 'PJ'
+    prefix = {JournalEntry.SALARY: 'SJ', JournalEntry.LOAN: 'LJ'}.get(kind, 'PJ')
     year = timezone.localdate().year
     n = JournalEntry.objects.filter(company=company, voucher_no__startswith=f'{prefix}-{year}-').count() + 1
     while JournalEntry.objects.filter(company=company, voucher_no=f'{prefix}-{year}-{n:04d}').exists():
@@ -219,10 +219,10 @@ def _next_voucher(company, kind):
     return f'{prefix}-{year}-{n:04d}'
 
 
-def _make_entry(request, company, run, kind, lines, narration):
+def _make_entry(request, company, run, kind, lines, narration, loan=None, entry_date=None):
     mapping = ledger_map(company)
     entry = JournalEntry.objects.create(
-        company=company, payroll_run=run, kind=kind, voucher_no=_next_voucher(company, kind), entry_date=_entry_date(run),
+        company=company, payroll_run=run, loan=loan, kind=kind, voucher_no=_next_voucher(company, kind), entry_date=entry_date or _entry_date(run),
         narration=narration[:255], created_by=request.user,
         total_debit=sum((l[2] for l in lines), ZERO), total_credit=sum((l[3] for l in lines), ZERO))
     JournalLine.objects.bulk_create([JournalLine(entry=entry, head=h, ledger_name=mapping[h][0], ledger_code=mapping[h][1], department=dept,
@@ -278,6 +278,30 @@ def post_payment_journal(request, company, run):
     return entry, ''
 
 
+def post_loan_disbursement(request, company, loan):
+    """(entry, error message). Dr Employee Loans and Advances / Cr Bank for an approved loan, once. The loan becomes Active."""
+    from .models_features import Loan
+    try:
+        with transaction.atomic():
+            Company.objects.select_for_update().get(pk=company.pk)
+            loan = Loan.objects.select_for_update().get(pk=loan.pk, company=company)
+            if loan.status != 'APPROVED':
+                return None, f'Loan {loan.reference_no} is {loan.get_status_display()}; only an approved loan can be disbursed.'
+            if JournalEntry.objects.filter(loan=loan, kind=JournalEntry.LOAN, status=JournalEntry.POSTED).exists():
+                return None, f'Loan {loan.reference_no} already has a disbursement entry.'
+            amount = _d(loan.loan_amount)
+            today = timezone.localdate()
+            narr = f'Loan {loan.reference_no} to {loan.employee.full_name}'
+            lines = [('LOAN_RECOVERY', '', amount, ZERO, f'Loan disbursed: {narr}'), ('BANK', '', ZERO, amount, f'Loan disbursed: {narr}')]
+            entry = _make_entry(request, company, None, JournalEntry.LOAN, lines, f'Loan disbursement {loan.reference_no}', loan=loan, entry_date=today)
+            loan.status, loan.disbursed_on, loan.disbursed_by = 'ACTIVE', today, request.user
+            loan.save(update_fields=['status', 'disbursed_on', 'disbursed_by'])
+            log_action(request, 'CREATE', entry, details=f'Loan disbursement {entry.voucher_no}: {loan.reference_no} {amount}')
+    except IntegrityError:
+        return None, 'This loan was just disbursed by someone else.'
+    return entry, ''
+
+
 def reverse_journal(request, company, entry_id, reason):
     """Error message, or '' when reversed. A reversed salary journal lets the month be posted again."""
     with transaction.atomic():
@@ -289,6 +313,12 @@ def reverse_journal(request, company, entry_id, reason):
             return 'Please write why the entry is reversed.'
         if entry.kind == JournalEntry.SALARY and JournalEntry.objects.filter(payroll_run=entry.payroll_run, kind=JournalEntry.PAYMENT, status=JournalEntry.POSTED).exists():
             return 'Reverse the payment entries of this month first.'
+        if entry.kind == JournalEntry.LOAN:
+            loan = entry.loan
+            if loan.repayments.exists() or loan.manual_payments.exists():
+                return f'Loan {loan.reference_no} already has repayments, so its disbursement cannot be reversed.'
+            loan.status, loan.disbursed_on = 'APPROVED', None
+            loan.save(update_fields=['status', 'disbursed_on'])
         if entry.kind == JournalEntry.PAYMENT:
             entry.payment_links.all().delete()               # those payments can be posted again
         entry.status, entry.reversed_by, entry.reversed_at, entry.reverse_reason = JournalEntry.REVERSED, request.user, timezone.now(), reason[:255]
@@ -469,7 +499,7 @@ def acc_export(request):
     run = _run_from_request(request, company)
     status = request.GET.get('status') if request.GET.get('status') in dict(JournalEntry.STATUS_CHOICES) else JournalEntry.POSTED
     kind = request.GET.get('kind') if request.GET.get('kind') in dict(JournalEntry.KIND_CHOICES) else ''
-    lines = JournalLine.objects.filter(entry__company=company, entry__status=status).select_related('entry', 'entry__payroll_run').order_by('entry__entry_date', 'entry_id', 'id')
+    lines = JournalLine.objects.filter(entry__company=company, entry__status=status).select_related('entry', 'entry__payroll_run', 'entry__loan').order_by('entry__entry_date', 'entry_id', 'id')
     if run is not None:
         lines = lines.filter(entry__payroll_run=run)
     if kind:
@@ -477,7 +507,7 @@ def acc_export(request):
     fmt = request.GET.get('export')
     if fmt in ('csv', 'xlsx'):
         headers = ['Voucher No', 'Date', 'Type', 'Month', 'Ledger Name', 'Ledger Code', 'Department', 'Debit', 'Credit', 'Narration']
-        rows = [[l.entry.voucher_no, l.entry.entry_date.isoformat(), l.entry.get_kind_display(), l.entry.payroll_run.month, l.ledger_name, l.ledger_code,
+        rows = [[l.entry.voucher_no, l.entry.entry_date.isoformat(), l.entry.get_kind_display(), (l.entry.payroll_run.month if l.entry.payroll_run_id else (l.entry.loan.reference_no if l.entry.loan_id else '')), l.ledger_name, l.ledger_code,
                  l.department, l.debit, l.credit, l.narration] for l in lines[:50000]]
         log_action(request, 'EXPORT', company=company, details=f'Accounting export ({fmt}, {len(rows)} lines)')
         return table_response(fmt, f'accounting_export_{timezone.localdate():%Y%m%d}', headers, rows)

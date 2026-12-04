@@ -141,7 +141,8 @@ class Loan(models.Model):
     """ASSUMPTION (confirm with HR/finance): loan_amount is the TOTAL amount to be
     recovered (principal + any interest). The fixed monthly EMI is deducted from
     net pay until it is recovered. interest_rate is informational only."""
-    STATUS_CHOICES = [('ACTIVE', 'Active'), ('CLOSED', 'Closed')]
+    STATUS_CHOICES = [('PENDING', 'Pending approval'), ('APPROVED', 'Approved'), ('ACTIVE', 'Active'),
+                      ('CLOSED', 'Completed'), ('CANCELLED', 'Cancelled')]
 
     company = models.ForeignKey('payroll_app.Company', on_delete=models.CASCADE, related_name='loans')
     employee = models.ForeignKey('payroll_app.Employee', on_delete=models.CASCADE, related_name='loans')
@@ -154,9 +155,13 @@ class Loan(models.Model):
     tenure_months = models.PositiveSmallIntegerField()
     emi_amount = models.DecimalField(max_digits=10, decimal_places=2)
     start_date = models.DateField(help_text='First month the EMI is deducted')
-    status = models.CharField(max_length=6, choices=STATUS_CHOICES, default='ACTIVE')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='ACTIVE')
     notes = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    approved_by = models.ForeignKey('payroll_app.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    approved_at = models.DateTimeField(null=True, blank=True)
+    disbursed_on = models.DateField(null=True, blank=True)
+    disbursed_by = models.ForeignKey('payroll_app.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 
     class Meta:
         app_label = 'payroll_app'
@@ -173,13 +178,18 @@ class Loan(models.Model):
             qs = qs.exclude(line__payroll_run=exclude_run)
         return (qs.aggregate(s=models.Sum('amount'))['s'] or 0) + self.manual_paid()
 
+    def recovered_released(self):
+        """Recovered so far counting only payroll that has been RELEASED (posted) plus hand-recorded repayments."""
+        qs = self.repayments.filter(line__payroll_run__status='RELEASED')
+        return (qs.aggregate(s=models.Sum('amount'))['s'] or 0) + self.manual_paid()
+
     @property
     def balance(self):
-        return max(self.loan_amount - self.recovered(), 0)
+        return max(self.loan_amount - self.recovered_released(), 0)
 
     @property
     def repaid(self):
-        return min(self.recovered(), self.loan_amount)
+        return min(self.recovered_released(), self.loan_amount)
 
 
 class LoanPayment(models.Model):
@@ -204,10 +214,12 @@ class LoanRepayment(models.Model):
     loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name='repayments')
     line = models.ForeignKey('payroll_app.PayrollRunLine', on_delete=models.CASCADE, related_name='loan_repayments')
     amount = models.DecimalField(max_digits=10, decimal_places=2)
+    month = models.DateField(null=True, blank=True, help_text='First day of the pay month this EMI belongs to')
 
     class Meta:
         app_label = 'payroll_app'
-        constraints = [models.UniqueConstraint(fields=['loan', 'line'], name='one_repayment_per_loan_per_line')]
+        constraints = [models.UniqueConstraint(fields=['loan', 'line'], name='one_repayment_per_loan_per_line'),
+                       models.UniqueConstraint(fields=['loan', 'month'], name='one_repayment_per_loan_per_month')]
 
 
 # ------------------------------------------------------------------ insurance

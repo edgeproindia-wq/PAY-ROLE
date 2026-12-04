@@ -213,7 +213,7 @@ PAYROLL_ADMIN_ALLOWED = {
     'payroll_run_download_docx', 'payroll_run_download_pdf', 'payroll_combined', 'payroll_processing', 'payroll_preview', 'payroll_validation',
     'payroll_approval', 'payroll_release', 'arrears', 'full_final_settlement', 'bank_transfer', 'bank_payment_update',
     'download_pdf', 'failed_transaction_report', 'payment_states', 'salary_transfer_file', 'reports_analytics',
-    'hr_pay_components', 'hr_professional_tax', 'hr_form16', 'notifications', 'notification_mark_read',
+    'hr_pay_components', 'hr_loans', 'hr_loan_detail', 'hr_professional_tax', 'hr_form16', 'notifications', 'notification_mark_read',
     'logout', 'post_login_redirect', 'post_login_employee_aware', 'password_change', 'password_change_done',
     'issued_credentials',
     'ledger_list', 'ledger_sheet', 'ledger_save', 'ledger_status', 'ledger_export_xlsx', 'ledger_export_pdf',

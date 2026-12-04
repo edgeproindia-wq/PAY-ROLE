@@ -35,7 +35,7 @@
       <thead><tr><th>Voucher</th><th>Type</th><th>Month</th><th>Date</th><th>Amount</th><th>Status</th><th>By</th></tr></thead>
       <tbody>
       {% for e in page.object_list %}
-        <tr><td class="cell-title"><a href="{% url 'acc_journal_detail' e.pk %}">{{ e.voucher_no }}</a></td><td>{{ e.get_kind_display }}</td><td>{{ e.payroll_run.month }}</td><td>{{ e.entry_date|date:"d M Y" }}</td>
+        <tr><td class="cell-title"><a href="{% url 'acc_journal_detail' e.pk %}">{{ e.voucher_no }}</a></td><td>{{ e.get_kind_display }}</td><td>{% if e.loan %}{{ e.loan.reference_no }}{% else %}{{ e.payroll_run.month }}{% endif %}</td><td>{{ e.entry_date|date:"d M Y" }}</td>
           <td>&#8377;{{ e.total_debit }}</td><td><span class="badge {% if e.status == 'POSTED' %}badge-success{% else %}badge-danger{% endif %}">{{ e.get_status_display }}</span></td><td class="text-sm">{{ e.created_by.username|default:"-" }}</td></tr>
       {% endfor %}
       </tbody>
