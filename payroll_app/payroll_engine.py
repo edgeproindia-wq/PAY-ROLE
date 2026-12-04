@@ -233,7 +233,8 @@ def calculate_line(run, employee, period):
     from .payroll_extras import insurance_deduction, loan_deductions, professional_tax_for
     pt = professional_tax_for(employee.company, earned_gross, period)
     loans = loan_deductions(employee, run, period)
-    loan_total = q(sum((amount for _, amount in loans), Decimal('0')))
+    loan_total = q(sum((amount for ln, amount in loans if ln.loan_type != 'SALARY_ADVANCE'), Decimal('0')))
+    advance_total = q(sum((amount for ln, amount in loans if ln.loan_type == 'SALARY_ADVANCE'), Decimal('0')))
     insurance = insurance_deduction(employee, period)
     # Other recurring allowances / deductions set by HR (0 unless configured).
     from .phase4 import component_totals
@@ -246,7 +247,7 @@ def calculate_line(run, employee, period):
         tds = monthly_tds((gross + other_taxable) * 12)
 
     total_earnings = q(earned_gross + arrears_total + reimb_total + other_earn)
-    total_deductions = q(pf + esi + tds + pt + loan_total + insurance + other_ded)
+    total_deductions = q(pf + esi + tds + pt + loan_total + advance_total + insurance + other_ded)
     net = q(max(total_earnings - total_deductions, Decimal('0')))
 
     return {
@@ -256,7 +257,7 @@ def calculate_line(run, employee, period):
         'days_in_month': days_in_month, 'lop_days': lop_days, 'lop_amount': lop_amount,
         'arrears': arrears_total, 'reimbursements': reimb_total,
         'total_earnings': total_earnings, 'pf': pf, 'esi': esi, 'tds': tds,
-        'professional_tax': pt, 'loan_deduction': loan_total, 'insurance_deduction': insurance,
+        'professional_tax': pt, 'loan_deduction': loan_total, 'advance_deduction': advance_total, 'insurance_deduction': insurance,
         'other_earnings': other_earn, 'other_deductions': other_ded,
         'total_deductions': total_deductions, 'net_pay': net,
         '_loans': loans,

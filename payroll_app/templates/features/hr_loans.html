@@ -2,7 +2,7 @@
 {% block title %}Employee Loans{% endblock %}
 {% block content %}{% include "features/_ui.html" %}
 <div class="fx">
-  <div class="fx-card"><h1>Employee Loans</h1><div class="muted">A new loan is Pending until it is approved and disbursed; then the EMI is deducted in each payroll run from the start month until the loan amount is recovered. Enter the loan amount as the total to recover (including any interest).</div></div>
+  <div class="fx-card"><h1>Employee Loans</h1><p><a class="fx-btn" href="{% url 'hr_advances' %}">Salary advances &rarr;</a></p><div class="muted">A new loan is Pending until it is approved and disbursed; then the EMI is deducted in each payroll run from the start month until the loan amount is recovered. Enter the loan amount as the total to recover (including any interest).</div></div>
   <div class="fx-card"><h2>Add loan</h2><form method="post" novalidate>{% csrf_token %}{% include "features/_form.html" %}<p style="margin-top:12px"><button class="fx-btn" type="submit">Add loan</button></p><script>/* autofill-loan v5: interest rate and months are dropdowns, the first day of next month is pre-filled, and the EMI is worked out from the amount, the interest rate and the months (reducing balance; still editable) */
 (function () {
   var f = document.currentScript.closest("form");

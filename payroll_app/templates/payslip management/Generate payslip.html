@@ -36,6 +36,7 @@
     <tr><td>TDS</td><td>&#8377;{{ line.tds }}</td></tr>
     {% if line.professional_tax %}<tr><td>Professional Tax</td><td>&#8377;{{ line.professional_tax }}</td></tr>{% endif %}
     {% if line.loan_deduction %}<tr><td>Loan EMI</td><td>&#8377;{{ line.loan_deduction }}</td></tr>{% endif %}
+    {% if line.advance_deduction %}<tr><td>Salary Advance Recovery</td><td>&#8377;{{ line.advance_deduction }}</td></tr>{% endif %}
     {% if line.insurance_deduction %}<tr><td>Insurance</td><td>&#8377;{{ line.insurance_deduction }}</td></tr>{% endif %}
     {% if line.other_deductions %}<tr><td>Other Deductions</td><td>&#8377;{{ line.other_deductions }}</td></tr>{% endif %}
     <tr><td class="cell-title">Total Deductions</td><td class="cell-title">&#8377;{{ line.total_deductions }}</td></tr>

@@ -395,6 +395,7 @@ class PayrollRunLine(models.Model):
     tds = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     professional_tax = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     loan_deduction = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    advance_deduction = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     insurance_deduction = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     other_earnings = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     other_deductions = models.DecimalField(max_digits=10, decimal_places=2, default=0)

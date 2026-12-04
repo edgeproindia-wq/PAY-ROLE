@@ -943,7 +943,8 @@ def build_payslip_pdf(line):
                   ('TDS', line.tds), ('Loan EMI', getattr(line, 'loan_deduction', 0))]
     if line.esi:
         deductions.append(('ESI', line.esi))
-    for label, value in (('Insurance', getattr(line, 'insurance_deduction', 0)),
+    for label, value in (('Salary Advance Recovery', getattr(line, 'advance_deduction', 0)),
+                         ('Insurance', getattr(line, 'insurance_deduction', 0)),
                          ('Other Deductions', getattr(line, 'other_deductions', 0))):
         if value:
             deductions.append((label, value))

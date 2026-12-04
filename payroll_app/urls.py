@@ -132,6 +132,7 @@ urlpatterns += [
     path('grievances/<int:pk>/attachment/', _fx.grievance_attachment, name='grievance_attachment'),
     path('announcements/', _fx.announcements, name='announcements'),
     path('hr/loans/', _fx.hr_loans, name='hr_loans'),
+    path('hr/advances/', _fx.hr_advances, name='hr_advances'),
     path('hr/loans/<int:pk>/', _fx.hr_loan_detail, name='hr_loan_detail'),
     path('hr/insurance/', _fx.hr_insurance, name='hr_insurance'),
     path('hr/professional-tax/', _fx.hr_professional_tax, name='hr_professional_tax'),

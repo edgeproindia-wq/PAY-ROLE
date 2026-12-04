@@ -48,6 +48,7 @@ HEADS = OrderedDict([
     ('TDS_PAYABLE', ('TDS on salary payable', 'TDS Payable on Salary', 'Liability')),
     ('PT_PAYABLE', ('Professional tax payable', 'Professional Tax Payable', 'Liability')),
     ('LOAN_RECOVERY', ('Employee loan recovery', 'Employee Loans and Advances', 'Asset')),
+    ('ADVANCE_RECOVERY', ('Employee salary advance recovery', 'Employee Salary Advance', 'Asset')),
     ('INSURANCE_PAYABLE', ('Insurance premium payable', 'Insurance Premium Payable', 'Liability')),
     ('OTHER_DEDUCTIONS', ('Other deductions payable', 'Other Deductions Payable', 'Liability')),
     ('BANK', ('Bank account (salary payments)', 'Bank Account', 'Asset')),
@@ -148,7 +149,7 @@ def run_figures(company, run):
     base_esi = _d(getattr(cs, 'esi_percentage', 0)) if cs else ZERO
     emp_pf_pct = _d(acc.employer_pf_percent) if acc else ZERO
     emp_esi_pct = _d(acc.employer_esi_percent) if acc else ZERO
-    t = {k: ZERO for k in ('earnings', 'pf', 'esi', 'tds', 'pt', 'loan', 'insurance', 'other', 'diff', 'net', 'deductions')}
+    t = {k: ZERO for k in ('earnings', 'pf', 'esi', 'tds', 'pt', 'loan', 'advance', 'insurance', 'other', 'diff', 'net', 'deductions')}
     dept = defaultdict(lambda: {'count': 0, 'earnings': ZERO})
     employer_pf = employer_esi = ZERO
     problems, diff_people, count = [], 0, 0
@@ -162,12 +163,12 @@ def run_figures(company, run):
         if earnings - deductions != net:
             problems.append(f'{emp.employee_code} {emp.full_name}: earnings {earnings} minus deductions {deductions} is not net pay {net}')
             continue
-        heads = _d(line.pf) + _d(line.esi) + _d(line.tds) + _d(line.professional_tax) + _d(line.loan_deduction) + _d(line.insurance_deduction) + _d(line.other_deductions)
+        heads = _d(line.pf) + _d(line.esi) + _d(line.tds) + _d(line.professional_tax) + _d(line.loan_deduction) + _d(line.advance_deduction) + _d(line.insurance_deduction) + _d(line.other_deductions)
         diff = deductions - heads
         if diff != ZERO:
             diff_people += 1
         for key, val in (('earnings', earnings), ('pf', _d(line.pf)), ('esi', _d(line.esi)), ('tds', _d(line.tds)), ('pt', _d(line.professional_tax)),
-                         ('loan', _d(line.loan_deduction)), ('insurance', _d(line.insurance_deduction)), ('other', _d(line.other_deductions)),
+                         ('loan', _d(line.loan_deduction)), ('advance', _d(line.advance_deduction)), ('insurance', _d(line.insurance_deduction)), ('other', _d(line.other_deductions)),
                          ('diff', diff), ('net', net), ('deductions', deductions)):
             t[key] += val
         name = (emp.department or '').strip() or 'Unassigned'
@@ -201,7 +202,7 @@ def build_lines(company, run, fig):
         out.append(('EMPLOYER_ESI_EXPENSE', '', fig['employer_esi'], ZERO, f'Employer ESI {month}'))
     credits = [('SALARY_PAYABLE', t['net'], f'Net salary payable {month}'), ('PF_PAYABLE', t['pf'] + fig['employer_pf'], f'PF payable {month}'),
                ('ESI_PAYABLE', t['esi'] + fig['employer_esi'], f'ESI payable {month}'), ('TDS_PAYABLE', t['tds'], f'TDS payable {month}'),
-               ('PT_PAYABLE', t['pt'], f'Professional tax payable {month}'), ('LOAN_RECOVERY', t['loan'], f'Loan recovery {month}'),
+               ('PT_PAYABLE', t['pt'], f'Professional tax payable {month}'), ('LOAN_RECOVERY', t['loan'], f'Loan recovery {month}'), ('ADVANCE_RECOVERY', t['advance'], f'Salary advance recovery {month}'),
                ('INSURANCE_PAYABLE', t['insurance'], f'Insurance payable {month}'),
                ('OTHER_DEDUCTIONS', t['other'] + t['diff'], f'Other deductions {month}')]
     for head, amount, narr in credits:
@@ -292,7 +293,9 @@ def post_loan_disbursement(request, company, loan):
             amount = _d(loan.loan_amount)
             today = timezone.localdate()
             narr = f'Loan {loan.reference_no} to {loan.employee.full_name}'
-            lines = [('LOAN_RECOVERY', '', amount, ZERO, f'Loan disbursed: {narr}'), ('BANK', '', ZERO, amount, f'Loan disbursed: {narr}')]
+            head = 'ADVANCE_RECOVERY' if loan.loan_type == 'SALARY_ADVANCE' else 'LOAN_RECOVERY'
+            what = 'Salary advance given' if head == 'ADVANCE_RECOVERY' else 'Loan disbursed'
+            lines = [(head, '', amount, ZERO, f'{what}: {narr}'), ('BANK', '', ZERO, amount, f'{what}: {narr}')]
             entry = _make_entry(request, company, None, JournalEntry.LOAN, lines, f'Loan disbursement {loan.reference_no}', loan=loan, entry_date=today)
             loan.status, loan.disbursed_on, loan.disbursed_by = 'ACTIVE', today, request.user
             loan.save(update_fields=['status', 'disbursed_on', 'disbursed_by'])

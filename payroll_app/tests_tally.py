@@ -134,14 +134,14 @@ class LedgerTests(AccBase):
         root = parse(r)
         self.assertEqual((root.findtext('.//REPORTNAME'), root.findtext('HEADER/TALLYREQUEST')), ('All Masters', 'Import Data'))
         ledgers = {l.get('NAME'): (l.findtext('PARENT'), l.get('ACTION'), l.findtext('NAME.LIST/NAME')) for l in root.findall('.//LEDGER')}
-        self.assertEqual(len(ledgers), 12)
+        self.assertEqual(len(ledgers), 13)
         self.assertEqual(ledgers['Salaries and Wages'], ('Indirect Expenses', 'Create', 'Salaries and Wages'))
         self.assertEqual(ledgers['Salary Payable'][0], 'Current Liabilities')
         self.assertEqual(ledgers['Bank Account'][0], 'Bank Accounts')
         self.assertEqual(ledgers['Employee Loans and Advances'][0], 'Loans & Advances (Asset)')
         self.assertIn('attachment', r['Content-Disposition'])
         self.assertEqual(set(PARENT_GROUP), {'SALARY_EXPENSE', 'EMPLOYER_PF_EXPENSE', 'EMPLOYER_ESI_EXPENSE', 'SALARY_PAYABLE', 'PF_PAYABLE', 'ESI_PAYABLE', 'TDS_PAYABLE',
-                                             'PT_PAYABLE', 'INSURANCE_PAYABLE', 'OTHER_DEDUCTIONS', 'LOAN_RECOVERY', 'BANK'})
+                                             'PT_PAYABLE', 'INSURANCE_PAYABLE', 'OTHER_DEDUCTIONS', 'LOAN_RECOVERY', 'ADVANCE_RECOVERY', 'BANK'})
 
     def test_mapped_names_are_used_escaped_and_never_repeated(self):
         LedgerMapping.objects.create(company=self.co, head='BANK', ledger_name='HDFC & Co Current')
@@ -165,7 +165,7 @@ class LedgerTests(AccBase):
 
     def test_the_export_is_recorded(self):
         self.get()
-        self.assertTrue(AuditLog.objects.filter(action='EXPORT', details__startswith='Tally ledgers XML exported (12').exists())
+        self.assertTrue(AuditLog.objects.filter(action='EXPORT', details__startswith='Tally ledgers XML exported (13').exists())
 
 
 class AccessTests(AccBase):

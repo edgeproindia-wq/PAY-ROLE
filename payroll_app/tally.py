@@ -29,7 +29,7 @@ PARENT_GROUP = {
     'SALARY_EXPENSE': 'Indirect Expenses', 'EMPLOYER_PF_EXPENSE': 'Indirect Expenses', 'EMPLOYER_ESI_EXPENSE': 'Indirect Expenses',
     'SALARY_PAYABLE': 'Current Liabilities', 'PF_PAYABLE': 'Current Liabilities', 'ESI_PAYABLE': 'Current Liabilities',
     'TDS_PAYABLE': 'Current Liabilities', 'PT_PAYABLE': 'Current Liabilities', 'INSURANCE_PAYABLE': 'Current Liabilities',
-    'OTHER_DEDUCTIONS': 'Current Liabilities', 'LOAN_RECOVERY': 'Loans & Advances (Asset)', 'BANK': 'Bank Accounts',
+    'OTHER_DEDUCTIONS': 'Current Liabilities', 'LOAN_RECOVERY': 'Loans & Advances (Asset)', 'ADVANCE_RECOVERY': 'Loans & Advances (Asset)', 'BANK': 'Bank Accounts',
 }
 _BAD_XML = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]')
 

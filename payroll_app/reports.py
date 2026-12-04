@@ -122,12 +122,12 @@ def r_monthly_register(c):
     cols = [('code', 'Code', T), ('name', 'Employee', T), ('dept', 'Department', T), ('days', 'Days', I), ('lop_days', 'LOP days', I),
             ('basic', 'Basic', M), ('hra', 'HRA', M), ('conveyance', 'Conveyance', M), ('special', 'Special allowance', M), ('arrears', 'Arrears', M),
             ('reimb', 'Reimbursements', M), ('other_earn', 'Other earnings', M), ('earnings', 'Total earnings', M), ('pf', 'PF', M), ('esi', 'ESI', M),
-            ('tds', 'TDS', M), ('pt', 'Prof. tax', M), ('loan', 'Loan', M), ('insurance', 'Insurance', M), ('other_ded', 'Other deductions', M),
+            ('tds', 'TDS', M), ('pt', 'Prof. tax', M), ('loan', 'Loan', M), ('advance', 'Salary advance', M), ('insurance', 'Insurance', M), ('other_ded', 'Other deductions', M),
             ('deductions', 'Total deductions', M), ('net', 'Net pay', M)]
     rows = [{'code': l.employee.employee_code, 'name': l.employee.full_name, 'dept': l.employee.department, 'days': l.days_in_month, 'lop_days': l.lop_days,
              'basic': _d(l.basic), 'hra': _d(l.hra), 'conveyance': _d(l.conveyance), 'special': _d(l.special_allowance), 'arrears': _d(l.arrears),
              'reimb': _d(l.reimbursements), 'other_earn': _d(l.other_earnings), 'earnings': _d(l.total_earnings), 'pf': _d(l.pf), 'esi': _d(l.esi),
-             'tds': _d(l.tds), 'pt': _d(l.professional_tax), 'loan': _d(l.loan_deduction), 'insurance': _d(l.insurance_deduction),
+             'tds': _d(l.tds), 'pt': _d(l.professional_tax), 'loan': _d(l.loan_deduction), 'advance': _d(l.advance_deduction), 'insurance': _d(l.insurance_deduction),
              'other_ded': _d(l.other_deductions), 'deductions': _d(l.total_deductions), 'net': _d(l.net_pay)} for l in run_lines(c['company'], c['run'])]
     return cols, rows, totals_of(rows, [k for k, _l, kind in cols if kind == M]), []
 
@@ -218,7 +218,7 @@ def r_earnings_deductions(c):
     heads = [('Earning', 'Basic', 'basic'), ('Earning', 'HRA', 'hra'), ('Earning', 'Conveyance', 'conveyance'), ('Earning', 'Special allowance', 'special_allowance'),
              ('Earning', 'Arrears', 'arrears'), ('Earning', 'Reimbursements', 'reimbursements'), ('Earning', 'Other earnings', 'other_earnings'),
              ('Deduction', 'PF', 'pf'), ('Deduction', 'ESI', 'esi'), ('Deduction', 'TDS', 'tds'), ('Deduction', 'Professional tax', 'professional_tax'),
-             ('Deduction', 'Loan', 'loan_deduction'), ('Deduction', 'Insurance', 'insurance_deduction'), ('Deduction', 'Other deductions', 'other_deductions')]
+             ('Deduction', 'Loan', 'loan_deduction'), ('Deduction', 'Salary advance', 'advance_deduction'), ('Deduction', 'Insurance', 'insurance_deduction'), ('Deduction', 'Other deductions', 'other_deductions')]
     total_earn = sum((_d(l.total_earnings) for l in lines), ZERO)
     total_ded = sum((_d(l.total_deductions) for l in lines), ZERO)
     rows = []

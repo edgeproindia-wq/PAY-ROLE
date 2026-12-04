@@ -2,12 +2,14 @@
 professional-tax slabs, investment-proof downloads and the admin demo-request CRM.
 Every view is role-checked by decorator AND scoped by company/employee in its query,
 so changing an id in the URL never reaches another company's or employee's data."""
+import datetime
 import os
 
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,7 +17,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .audit import log_action
-from .models import DemoRequest, InvestmentDeclaration, LeaveRequest, Notification, User
+from .models import DemoRequest, Employee, InvestmentDeclaration, LeaveRequest, Notification, User
 from .models_features import (Announcement, DemoRequestActivity, Grievance, GrievanceUpdate, InsurancePolicy,
                               Loan, ProfessionalTaxSlab)
 from .permissions import (admin_required, company_owner_required, effective_role, get_object_scoped,
@@ -340,6 +342,54 @@ def hr_loans(request):
         messages.success(request, 'Loan added. Approve it and then disburse it to start the EMIs.')
         return redirect('hr_loans')
     return render(request, 'features/hr_loans.html', {'form': form, 'items': Loan.objects.filter(company=company).select_related('employee')})
+
+
+@company_owner_required
+def hr_advances(request):
+    """Record a salary advance (approved and paid out in one step) and see every employee's advance balance and history."""
+    import math
+    from decimal import Decimal, InvalidOperation
+    from .accounting import post_loan_disbursement
+    company = request.user.company
+    if request.method == 'POST':
+        emp = Employee.objects.filter(company=company, pk=request.POST.get('employee')).first()
+        try:
+            amount = Decimal(str(request.POST.get('amount', '')).replace(',', '').strip())
+            recovery = Decimal(str(request.POST.get('monthly_recovery', '')).replace(',', '').strip())
+            paid_on = datetime.date.fromisoformat(request.POST.get('paid_on', ''))
+        except (InvalidOperation, ValueError):
+            amount = recovery = None
+        if emp is None or amount is None or amount <= 0 or recovery <= 0:
+            messages.error(request, 'Choose the employee and enter a valid amount, monthly recovery and date.')
+            return redirect('hr_advances')
+        recovery = min(recovery, amount)
+        with transaction.atomic():
+            n = Loan.objects.filter(company=company, employee=emp, loan_type='SALARY_ADVANCE').count() + 1
+            ref = f'ADV-{emp.employee_code}-{n:03d}'
+            while Loan.objects.filter(company=company, reference_no=ref).exists():
+                n += 1
+                ref = f'ADV-{emp.employee_code}-{n:03d}'
+            adv = Loan.objects.create(company=company, employee=emp, reference_no=ref, loan_type='SALARY_ADVANCE', loan_amount=amount,
+                                      interest_rate=0, tenure_months=int(math.ceil(amount / recovery)), emi_amount=recovery,
+                                      start_date=paid_on.replace(day=1), status='APPROVED', approved_by=request.user, approved_at=timezone.now(),
+                                      notes=(request.POST.get('reference') or '')[:200])
+            entry, error = post_loan_disbursement(request, company, adv)
+            if error:
+                transaction.set_rollback(True)
+        if error:
+            messages.error(request, error)
+        else:
+            messages.success(request, f'Advance {adv.reference_no} of Rs {amount} recorded for {emp.full_name}. Recovery Rs {recovery} a month from {paid_on:%b %Y}. Journal {entry.voucher_no} posted.')
+        return redirect('hr_advances')
+    advances = Loan.objects.filter(company=company, loan_type='SALARY_ADVANCE').select_related('employee').order_by('-created_at')
+    summary = {}
+    for a in advances:
+        if a.status in ('ACTIVE', 'APPROVED'):
+            s = summary.setdefault(a.employee_id, {'employee': a.employee, 'given': 0, 'balance': 0})
+            s['given'] += a.loan_amount
+            s['balance'] += a.balance
+    return render(request, 'features/hr_advances.html', {'advances': advances, 'summary': sorted(summary.values(), key=lambda r: r['employee'].employee_code),
+                  'employees': Employee.objects.filter(company=company).order_by('employee_code'), 'today': timezone.localdate().isoformat()})
 
 
 @company_owner_required

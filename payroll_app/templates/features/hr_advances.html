@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Salary Advances{% endblock %}
+{% block content %}{% include "features/_ui.html" %}
+<div class="fx">
+  <div class="fx-card"><h1>Salary Advances</h1>
+    <div class="muted">An advance is recovered from the employee's own salary every month by the amount you set, as a separate "Salary Advance Recovery" deduction, until the balance reaches zero. The balance falls only after that month's payroll is released.</div>
+    <p><a class="fx-btn" href="{% url 'hr_loans' %}">&larr; Employee loans</a></p></div>
+  <div class="fx-card"><h2>Record an advance</h2>
+    <form method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end">{% csrf_token %}
+      <label>Employee<select name="employee" class="form-control" required><option value="">Choose...</option>{% for e in employees %}<option value="{{ e.pk }}">{{ e.employee_code }} - {{ e.full_name }}</option>{% endfor %}</select></label>
+      <label>Advance amount<input name="amount" class="form-control" inputmode="decimal" required placeholder="10000"></label>
+      <label>Recovery per month<input name="monthly_recovery" class="form-control" inputmode="decimal" required placeholder="2000"></label>
+      <label>Paid on<input type="date" name="paid_on" class="form-control" value="{{ today }}" required></label>
+      <label>Transaction reference<input name="reference" class="form-control" maxlength="200" placeholder="Bank / UTR / cash voucher"></label>
+      <button class="fx-btn" type="submit">Record advance</button></form>
+    <div class="muted" style="margin-top:8px">Recovery starts in the pay month of the "Paid on" date. The last month takes only what is left. A journal Dr Employee Salary Advance / Cr Bank is posted once.</div></div>
+  <div class="fx-card fx-table"><h2>Outstanding by employee</h2>{% if summary %}<table><tr><th>Employee</th><th>Advance given</th><th>Outstanding</th></tr>
+    {% for r in summary %}<tr><td>{{ r.employee.employee_code }} - {{ r.employee.full_name }}</td><td>&#8377;{{ r.given }}</td><td><b>&#8377;{{ r.balance }}</b></td></tr>{% endfor %}</table>{% else %}<p class="muted">No outstanding advances.</p>{% endif %}</div>
+  <div class="fx-card fx-table"><h2>All advances</h2>{% if advances %}<table><tr><th>Reference</th><th>Employee</th><th>Amount</th><th>Per month</th><th>Balance</th><th>Status</th><th></th></tr>
+    {% for a in advances %}<tr><td>{{ a.reference_no }}</td><td>{{ a.employee.employee_code }} - {{ a.employee.full_name }}</td><td>&#8377;{{ a.loan_amount }}</td><td>&#8377;{{ a.emi_amount }}</td><td>&#8377;{{ a.balance }}</td><td>{{ a.get_status_display }}</td><td><a class="fx-btn" href="{% url 'hr_loan_detail' a.pk %}">History</a></td></tr>{% endfor %}</table>{% else %}<p class="muted">No advances recorded.</p>{% endif %}</div>
+</div>{% endblock %}
