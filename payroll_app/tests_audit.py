@@ -588,7 +588,7 @@ class PayrollCalculationAndIsolationTests(TestCase):
             self.assertEqual(self.client.get(reverse('payroll_run_detail', args=[pk])).status_code, 403)
 
     def release(self, run):
-        for action in ('validate', 'approve', 'release'):
+        for action in ('validate', 'approve', 'release', 'publish'):
             self.client.post(reverse('payroll_combined'), {'action': action, 'run_id': run.pk})
         run.refresh_from_db()
         self.assertEqual(run.status, 'RELEASED')

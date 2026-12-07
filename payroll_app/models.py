@@ -361,6 +361,9 @@ class PayrollRun(VersionedModel):
     month = models.CharField(max_length=20, help_text='e.g. August 2026')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='DRAFT')
     is_locked = models.BooleanField(default=False)
+    payslips_published = models.BooleanField(
+        default=True, help_text='Employees see the payslips of a released run only while this is on. Release switches it off; Publish switches it on.')
+    published_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='payroll_runs_created'
     )

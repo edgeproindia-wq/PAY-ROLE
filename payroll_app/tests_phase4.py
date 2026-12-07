@@ -109,7 +109,7 @@ class ComponentTests(Base):
         PayComponent.objects.create(company=self.c1, employee=self.e1, name='Canteen', kind='DEDUCTION', amount=500,
                                     effective_from=datetime.date(2026, 1, 1))
         run = self.run_payroll('September 2026')
-        for a in ('validate', 'approve', 'release'):
+        for a in ('validate', 'approve', 'release', 'publish'):
             self.client.post(reverse('payroll_combined'), {'action': a, 'run_id': run.pk})
         line = run.lines.get(employee=self.e1)
         self.login(self.e1.user)
@@ -137,7 +137,7 @@ class JoinerPayslipTests(Base):
         mid.save()
         SalaryStructure.objects.create(employee=mid, basic=20000, hra=8000, conveyance=1600, special_allowance=10400)
         run = self.run_payroll('September 2026')
-        for a in ('validate', 'approve', 'release'):
+        for a in ('validate', 'approve', 'release', 'publish'):
             self.client.post(reverse('payroll_combined'), {'action': a, 'run_id': run.pk})
         line = run.lines.get(employee=mid)
         self.login(mid.user)

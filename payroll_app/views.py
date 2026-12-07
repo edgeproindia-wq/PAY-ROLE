@@ -716,7 +716,7 @@ def dashboard(request):
     status_values = _js([s['c'] for s in status_data])
 
     if request.user.role == 'EMPLOYEE':
-        runs = PayrollRun.objects.filter(lines__employee__in=employees, status='RELEASED').distinct()
+        runs = PayrollRun.objects.filter(lines__employee__in=employees, status='RELEASED', payslips_published=True).distinct()
     else:
         runs = scope_runs(request)
     run_status_data = runs.values('status').annotate(c=Count('id'))
@@ -1442,6 +1442,36 @@ def payroll_run_detail(request, pk):
 
 
 # Allowed status transitions — a run can only move one step at a time.
+def _run_tracker(run):
+    """The nine payroll steps for one run: done / current / todo, and what to press next."""
+    if run is None:
+        return None
+    from .models import BankPayment
+    lines = run.lines.count()
+    status = run.status
+    released = status == 'RELEASED'
+    paid = BankPayment.objects.filter(payroll_line__payroll_run=run, status='PAID').count() if released else 0
+    flags = [
+        ('Select month', True, ''),
+        ('Import attendance', lines > 0, 'Reprocess the run after marking attendance.'),
+        ('Earnings', lines > 0, ''),
+        ('Deductions', lines > 0, ''),
+        ('Payroll register', lines > 0, ''),
+        ('HR verification', status in ('VALIDATED', 'APPROVED', 'RELEASED'), 'Press Validate.'),
+        ('Management approval', status in ('APPROVED', 'RELEASED'), 'Press Approve.'),
+        ('Salary disbursement', released and lines > 0 and paid >= lines,
+         'Release the run, then make the bank batch and record payments.' if not released else 'Make the bank batch and record payments.'),
+        ('Publish payslips', released and run.payslips_published, 'Release the run, then press Publish payslips.' if not released else 'Press Publish payslips.'),
+    ]
+    steps, current = [], None
+    for i, (name, done, hint) in enumerate(flags, 1):
+        state = 'done' if done else 'todo'
+        if not done and current is None:
+            state, current = 'current', {'n': i, 'name': name, 'hint': hint}
+        steps.append({'n': i, 'name': name, 'state': state})
+    return {'run': run, 'steps': steps, 'next': current}
+
+
 RUN_TRANSITIONS = {
     'validate': ('DRAFT', 'VALIDATED'),
     'approve': ('VALIDATED', 'APPROVED'),
@@ -1514,14 +1544,35 @@ def payroll_combined(request):
                     pass
                 else:
                     run.status = target
-                    run.save(update_fields=['status'])
+                    if target == 'RELEASED':
+                        run.payslips_published = False            # employees see the payslips only after HR presses Publish
+                        run.save(update_fields=['status', 'payslips_published'])
+                    else:
+                        run.save(update_fields=['status'])
                     log_action(request, 'PROCESS_PAYROLL', run, details=f'Payroll run status -> {target}')
                     if target == 'RELEASED':
+                        messages.success(request, f"'{run.month}' is released. Employees will see their payslips after you press Publish payslips.")
+                    else:
+                        messages.success(request, f"'{run.month}' is now {run.get_status_display()}.")
+            elif action in ('publish', 'unpublish'):
+                if run.status != 'RELEASED':
+                    messages.error(request, f"'{run.month}' must be released before payslips are published.")
+                elif action == 'publish':
+                    if not run.payslips_published:
+                        run.payslips_published = True
+                        run.published_at = timezone.now()
+                        run.save(update_fields=['payslips_published', 'published_at'])
                         for line in run.lines.select_related('employee').exclude(employee__user__isnull=True):
                             Notification.objects.create(recipient_id=line.employee.user_id,
                                                         message=f"Your payslip for {run.month} is available.",
                                                         link=reverse('payslip_detail', args=[line.pk]))
-                    messages.success(request, f"'{run.month}' is now {run.get_status_display()}.")
+                        log_action(request, 'PROCESS_PAYROLL', run, details='Payslips published to employees')
+                    messages.success(request, f"Payslips for '{run.month}' are now visible to employees.")
+                else:
+                    run.payslips_published = False
+                    run.save(update_fields=['payslips_published'])
+                    log_action(request, 'PROCESS_PAYROLL', run, details='Payslips hidden from employees')
+                    messages.success(request, f"Payslips for '{run.month}' are hidden from employees again.")
             elif action in ('lock', 'unlock'):
                 run.is_locked = action == 'lock'
                 run.save(update_fields=['is_locked'])
@@ -1578,6 +1629,7 @@ def payroll_combined(request):
     payroll_runs = paginator.get_page(request.GET.get('page'))
     return render(request, 'Payroll/Payroll Combined.html', {
         'form': form, 'payroll_runs': payroll_runs, 'summary': summary, 'company_choices': company_qs,
+        'tracker': _run_tracker(all_runs.first()),
     })
 
 
@@ -1626,6 +1678,7 @@ def payslips(request):
     lines = scope_by_employee_fk(
         request, PayrollRunLine.objects.select_related('employee', 'payroll_run')
     ).filter(payroll_run__status='RELEASED')
+    lines = _published_only(request, lines)
     return render(request, 'Payslips.html', {'lines': lines})
 
 
@@ -1763,7 +1816,7 @@ def bank_payment_update(request, pk):
 def reports_analytics(request):
     employees = scope_employees(request, Employee.objects.all())
     if request.user.role == 'EMPLOYEE':
-        runs = PayrollRun.objects.filter(lines__employee__in=employees, status='RELEASED').distinct()
+        runs = PayrollRun.objects.filter(lines__employee__in=employees, status='RELEASED', payslips_published=True).distinct()
     else:
         runs = scope_runs(request)
     leaves = scope_by_employee_fk(request, LeaveRequest.objects.all())
@@ -1782,7 +1835,7 @@ def reports_analytics(request):
 
 @owner_or_employee_required
 def ess(request):
-    lines = scope_by_employee_fk(request, PayrollRunLine.objects.all()).filter(payroll_run__status='RELEASED')
+    lines = _published_only(request, scope_by_employee_fk(request, PayrollRunLine.objects.all()).filter(payroll_run__status='RELEASED'))
     leaves = scope_by_employee_fk(request, LeaveRequest.objects.all())
     reimbursements = scope_by_employee_fk(request, Reimbursement.objects.all())
     context = {
@@ -1896,15 +1949,23 @@ def payslip_history(request):
     lines = scope_by_employee_fk(
         request, PayrollRunLine.objects.select_related('employee', 'payroll_run')
     ).filter(payroll_run__status='RELEASED').order_by('-payroll_run__created_at')
+    lines = _published_only(request, lines)
     paginator = Paginator(lines, 15)
     lines_page = paginator.get_page(request.GET.get('page'))
     return render(request, 'payslip management/payslip History.html', {'lines': lines_page})
 
 
+def _published_only(request, queryset):
+    """An employee sees a payslip only after HR pressed Publish; owners and payroll staff see every released payslip."""
+    if request.user.role == 'EMPLOYEE':
+        return queryset.filter(payroll_run__payslips_published=True)
+    return queryset
+
+
 def _scoped_released_lines(request):
-    return scope_by_employee_fk(
+    return _published_only(request, scope_by_employee_fk(
         request, PayrollRunLine.objects.select_related('employee', 'employee__company', 'payroll_run')
-    ).filter(payroll_run__status='RELEASED')
+    ).filter(payroll_run__status='RELEASED'))
 
 
 @owner_or_employee_required

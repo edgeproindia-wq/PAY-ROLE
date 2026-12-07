@@ -54,7 +54,7 @@ class PayrollEndToEndTests(TestCase):
     def run_to_release(self):
         self.owner_post(action='create', month='September 2026')
         run = PayrollRun.objects.get(company=self.co)
-        for action in ('validate', 'approve', 'release'):
+        for action in ('validate', 'approve', 'release', 'publish'):
             self.owner_post(action=action, run_id=run.pk)
         run.refresh_from_db()
         return run
@@ -77,7 +77,7 @@ class PayrollEndToEndTests(TestCase):
         self.assertEqual(len(self.client.get(reverse('payslips')).context['lines']), 0)
 
         # 3. approve + release -> now visible, and only their own
-        for action in ('validate', 'approve', 'release'):
+        for action in ('validate', 'approve', 'release', 'publish'):
             self.owner_post(action=action, run_id=run.pk)
         run.refresh_from_db()
         self.assertEqual(run.status, 'RELEASED')

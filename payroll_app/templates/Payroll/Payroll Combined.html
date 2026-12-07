@@ -19,8 +19,21 @@
   <div class="kpi-card"><div class="label">Locked Runs</div><div class="value">{{ summary.locked_count }}</div></div>
 </div>
 
+{% if tracker %}
+<div class="card" id="runTracker">
+  <div class="card-header"><h3>Payroll steps &mdash; {{ tracker.run.month }}</h3><div class="sub">{% if tracker.next %}Next: step {{ tracker.next.n }}, {{ tracker.next.name }}{% if tracker.next.hint %} &mdash; {{ tracker.next.hint }}{% endif %}{% else %}All nine steps are done.{% endif %}</div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 16px">
+    {% for s in tracker.steps %}
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;font-size:13px;border:1px solid {% if s.state == 'done' %}#86efac{% elif s.state == 'current' %}#f59e0b{% else %}#e5e7eb{% endif %};background:{% if s.state == 'done' %}#f0fdf4{% elif s.state == 'current' %}#fffbeb{% else %}#fff{% endif %};color:{% if s.state == 'todo' %}#6b7280{% else %}#111827{% endif %}">
+      <b style="display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;color:#fff;background:{% if s.state == 'done' %}#16a34a{% elif s.state == 'current' %}#f59e0b{% else %}#9ca3af{% endif %}">{% if s.state == 'done' %}&#10003;{% else %}{{ s.n }}{% endif %}</b>{{ s.name }}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
 <div class="card">
-  <div class="card-header"><h3>All Payroll Runs</h3><div class="sub">Workflow: Draft &rarr; Validated &rarr; Approved &rarr; Released</div></div>
+  <div class="card-header"><h3>All Payroll Runs</h3><div class="sub">Workflow: Draft &rarr; Validated &rarr; Approved &rarr; Released &rarr; Publish payslips</div></div>
   <div class="table-wrap">
     {% if payroll_runs %}
     <table>
@@ -45,6 +58,13 @@
                 <form method="post" style="display:inline;" onsubmit="return confirm('Reject and move back to Draft?');">{% csrf_token %}<input type="hidden" name="action" value="reject"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-danger btn-sm">Reject</button></form>
               {% elif run.status == 'APPROVED' %}
                 <form method="post" style="display:inline;" onsubmit="return confirm('Release payroll for {{ run.month|escapejs }}? This finalizes payslips.');">{% csrf_token %}<input type="hidden" name="action" value="release"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-success btn-sm">Release</button></form>
+              {% elif run.status == 'RELEASED' %}
+                {% if run.payslips_published %}
+                  <span class="badge badge-success">Payslips published</span>
+                  <form method="post" style="display:inline;" onsubmit="return confirm('Hide the payslips of {{ run.month|escapejs }} from employees?');">{% csrf_token %}<input type="hidden" name="action" value="unpublish"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-outline btn-sm">Hide</button></form>
+                {% else %}
+                  <form method="post" style="display:inline;" onsubmit="return confirm('Publish the payslips of {{ run.month|escapejs }}? Employees will be able to see them.');">{% csrf_token %}<input type="hidden" name="action" value="publish"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-success btn-sm">Publish payslips</button></form>
+                {% endif %}
               {% endif %}
               {% if run.status != 'RELEASED' %}
                 {% if run.is_locked %}

@@ -43,7 +43,7 @@ class Base(TestCase):
         self.login(owner or self.owner)
         self.client.post(reverse('payroll_combined'), {'action': 'create', 'month': month})
         run = PayrollRun.objects.get(company=(owner or self.owner).company, month__iexact=month)
-        for a in ('validate', 'approve', 'release'):
+        for a in ('validate', 'approve', 'release', 'publish'):
             self.client.post(reverse('payroll_combined'), {'action': a, 'run_id': run.pk})
         run.refresh_from_db()
         return run
