@@ -1,7 +1,7 @@
 """Financial year 2026-27 has its own income-tax rules (same numbers as 2025-26) and no longer falls back with a warning."""
 from decimal import Decimal as D
 
-from django.test import SimpleTestCase
+from django.test import TestCase as SimpleTestCase      # the tax engine now also reads saved tax-year rules from the database
 
 from .payroll_engine import CURRENT_TAX_YEAR, annual_tax, monthly_tds, parse_month, tax_year_for_period
 

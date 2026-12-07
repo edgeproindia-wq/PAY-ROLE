@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} &middot; Payroll{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">{{ subtitle }}</p></div></div>
+
+<div id="statNav" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+  {% for label, url in nav %}<a href="{{ url }}" class="btn btn-secondary" style="font-size:13px;padding:6px 12px">{{ label }}</a>{% endfor %}
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:10px;border-left:4px solid {% if m.tags == 'error' %}#dc2626{% else %}#0f9d6a{% endif %}">{{ m }}</div>{% endfor %}{% endif %}
+
+{% for f in forms %}
+<div class="card" style="margin-bottom:14px">
+  <div class="card-header"><h3>{{ f.title }}</h3></div>
+  <form method="{{ f.method|default:'post' }}" style="display:flex;flex-wrap:wrap;gap:12px;padding:6px 16px 16px;align-items:flex-end">
+    {% if f.method != 'get' %}{% csrf_token %}{% endif %}
+    {% for k, v in f.hidden.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    {% for fld in f.fields %}
+    <label style="font-size:13px;display:flex;flex-direction:column;gap:4px">{{ fld.label }}
+      {% if fld.options %}<select name="{{ fld.name }}">{% for val, text in fld.options %}<option value="{{ val }}"{% if val == fld.value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+      {% elif fld.type == 'textarea' %}<textarea name="{{ fld.name }}" rows="5" style="min-width:260px">{{ fld.value|default:'' }}</textarea>
+      {% else %}<input name="{{ fld.name }}" type="{{ fld.type|default:'text' }}" value="{{ fld.value|default:'' }}" {% if fld.type == 'number' %}step="any"{% endif %}>{% endif %}
+    </label>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">{{ f.button }}</button>
+  </form>
+</div>
+{% endfor %}
+
+{% if downloads %}<div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap">{% for d in downloads %}<a class="btn btn-primary" href="{{ d.url }}">{{ d.label }}</a>{% endfor %}</div>{% endif %}
+
+{% if alerts %}
+<div class="card" id="alertsCard" style="margin-bottom:14px">
+  <div class="card-header"><h3>Exception alerts ({{ alerts|length }})</h3><div class="sub">{{ alert_month }}</div></div>
+  <div class="table-wrap"><table><thead><tr><th>Level</th><th>Who / what</th><th>Problem</th></tr></thead><tbody>
+    {% for level, who, text in alerts %}<tr><td><span style="font-weight:700;color:{% if level == 'High' %}#dc2626{% elif level == 'Medium' %}#b45309{% else %}#64748b{% endif %}">{{ level }}</span></td><td>{{ who }}</td><td>{{ text }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endif %}
+
+{% if grid %}
+<div class="card" style="margin-bottom:14px"><form method="post">{% csrf_token %}
+  <div class="table-wrap"><table><thead><tr>{% for h in grid.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+    {% for row in grid.rows %}<tr>{% for c in row %}<td>{% if c.name %}{% if c.options %}<select name="{{ c.name }}">{% for val, text in c.options %}<option value="{{ val }}"{% if val == c.value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>{% else %}<input name="{{ c.name }}" value="{{ c.value }}" style="width:150px">{% endif %}{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div>
+  <div style="padding:12px 16px"><button class="btn btn-primary" type="submit">{{ grid.button }}</button></div>
+</form></div>
+{% endif %}
+
+{% for t in tables %}
+<div class="card" style="margin-bottom:14px">
+  <div class="card-header"><h3>{{ t.title }}</h3>{% if t.note %}<div class="sub">{{ t.note }}</div>{% endif %}</div>
+  <div class="table-wrap">
+    {% if t.rows %}
+    <table><thead><tr>{% for h in t.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+      {% for row in t.rows %}<tr>{% for c in row %}<td>{% if c.post %}<form method="post" style="display:inline">{% csrf_token %}{% for k, v in c.post.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="btn btn-secondary" type="submit" style="font-size:12px;padding:3px 8px">{{ c.label }}</button></form>{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    </tbody></table>
+    {% else %}<div class="empty-state"><div class="title">Nothing to show yet</div></div>{% endif %}
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

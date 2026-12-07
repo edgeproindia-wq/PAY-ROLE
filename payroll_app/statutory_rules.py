@@ -25,7 +25,11 @@ def pf_defaults():
 
 # Built-in starting values for the percentages. A row added in Settings > Statutory Rates takes over from its start day.
 PCT_DEFAULTS = {'PF_EE_PCT': Decimal('12'), 'PF_ER_PCT': Decimal('12'), 'EPS_PCT': Decimal('8.33'), 'EDLI_PCT': Decimal('0.5'),
-                'EPF_ADM_PCT': Decimal('0.5'), 'ESI_EE_PCT': Decimal('0.75'), 'ESI_ER_PCT': Decimal('3.25')}
+                'EPF_ADM_PCT': Decimal('0.5'), 'ESI_EE_PCT': Decimal('0.75'), 'ESI_ER_PCT': Decimal('3.25'),
+                # Starting values for the pay-by days, gratuity and bonus rules. Add a dated row in Statutory Rates to change any of them.
+                'DUE_PF': Decimal('15'), 'DUE_ESI': Decimal('15'), 'DUE_PT': Decimal('20'), 'DUE_TDS': Decimal('7'), 'DUE_LWF': Decimal('15'),
+                'GRAT_YEARS': Decimal('5'), 'GRAT_DAYS': Decimal('15'), 'GRAT_DIV': Decimal('26'), 'GRAT_CAP': Decimal('2000000'),
+                'BONUS_ELIG': Decimal('21000'), 'BONUS_CALC': Decimal('7000'), 'BONUS_MINP': Decimal('8.33'), 'BONUS_MAXP': Decimal('20')}
 
 
 def defaults_for(kind):
@@ -97,7 +101,7 @@ def rates_in_force(day, company=None):
             value = esi_ee * 100
         else:
             value = value_on(kind, day)
-        out.append({'kind': kind, 'label': label, 'value': value.normalize() if value == value.to_integral() else value})
+        out.append({'kind': kind, 'label': label, 'value': value.quantize(Decimal('1')) if value == value.to_integral() else value.normalize()})
     return out
 
 

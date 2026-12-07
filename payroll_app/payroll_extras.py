@@ -10,10 +10,37 @@ def q(value):
     return Decimal(value).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
-def professional_tax_for(company, monthly_gross, period):
+def _state_pt(company, gross, period, employee):
+    """Professional tax from the state-wise dated slabs (State PT, LWF and minimum wages page).
+    None means no state slabs apply, so the older company slabs are used."""
+    from .models_statutory2 import CompanyStatutory, EmployeeStatutory, StatePTSlab
+    if not period:
+        return None
+    prof = EmployeeStatutory.objects.filter(employee=employee).first() if employee is not None else None
+    cs = CompanyStatutory.objects.filter(company=company).first()
+    state = ((prof.state if prof and prof.state else (cs.state if cs else '')) or '').strip()
+    if not state:
+        return None
+    rows = StatePTSlab.objects.filter(company=company, state__iexact=state, effective_from__lte=period[1])
+    latest = rows.order_by('-effective_from').values_list('effective_from', flat=True).first()
+    if latest is None:
+        return None
+    slab = (rows.filter(effective_from=latest, min_gross__lte=gross).filter(Q(max_gross__isnull=True) | Q(max_gross__gte=gross))
+            .order_by('-min_gross').first())
+    if slab is None:
+        return Decimal('0.00')
+    if period[0].month == 2 and slab.feb_amount is not None:
+        return q(slab.feb_amount)
+    return q(slab.amount)
+
+
+def professional_tax_for(company, monthly_gross, period, employee=None):
     from .models_features import ProfessionalTaxSlab
     if company is None:
         return Decimal('0.00')
+    state_amount = _state_pt(company, monthly_gross, period, employee)
+    if state_amount is not None:
+        return state_amount
     slab = (ProfessionalTaxSlab.objects.filter(company=company, min_monthly_gross__lte=monthly_gross)
             .filter(Q(max_monthly_gross__isnull=True) | Q(max_monthly_gross__gte=monthly_gross))
             .order_by('-min_monthly_gross').first())

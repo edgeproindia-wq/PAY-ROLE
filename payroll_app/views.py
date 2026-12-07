@@ -1293,8 +1293,10 @@ def compliance_reports(request):
     month_start = today.replace(day=1)
     month_end = month_start.replace(day=calendar.monthrange(today.year, today.month)[1])
     # Same PF wage ceiling as the payslip and the Statutory Compliance page (Basic is capped before the 12%).
-    total_pf = sum((pf_wage_for_month(s.basic, month_start, month_end) * Decimal('0.12') for s in structures), Decimal('0'))
-    total_esi = sum((s.gross_salary * Decimal('0.0075') for s in structures if s.gross_salary <= 21000), Decimal('0'))
+    from .statutory_rules import employee_contributions
+    parts = [employee_contributions(s.basic, s.gross_salary, month_start, month_end, s.employee.company) for s in structures.select_related('employee__company')]
+    total_pf = sum((c['pf_employee'] for c in parts), Decimal('0'))
+    total_esi = sum((c['esi_employee'] for c in parts), Decimal('0'))
     total_gross = sum((s.gross_salary for s in structures), Decimal('0'))
     chart_labels = _js(['PF', 'ESI', 'Gross'])
     chart_values = _js([float(round(total_pf, 2)), float(round(total_esi, 2)), float(round(total_gross, 2))])
