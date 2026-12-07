@@ -64,6 +64,8 @@ class WeekOffTests(TestCase):
         self.assertEqual(offs, [6, 13, 20, 27])
 
     def test_employee_without_pattern_still_follows_company_calendar(self):
+        self.emp.week_off_count = ''
+        self.emp.save()
         cal = build_calendar(self.emp, 2026, 12)
         offs = [c['day'] for c in cal['cells'] if c['in_month'] and c['status'] == 'Week off']
         self.assertEqual(offs[:3], [1, 2, 3])                           # unchanged behaviour: Monday-Friday off

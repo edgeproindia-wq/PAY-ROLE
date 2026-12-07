@@ -149,7 +149,7 @@ class Employee(VersionedModel):
     WEEK_OFF_COUNT_CHOICES = [('', 'Follow the company Working Calendar'), ('2', '2 week-offs a month'), ('4', '4 week-offs a month')]
     WEEK_OFF_DAY_CHOICES = [('6', 'Sunday'), ('0', 'Monday'), ('1', 'Tuesday'), ('2', 'Wednesday'), ('3', 'Thursday'), ('4', 'Friday'), ('5', 'Saturday')]
     week_off_count = models.CharField(
-        'Week-offs per month', max_length=1, choices=WEEK_OFF_COUNT_CHOICES, blank=True, default='',
+        'Week-offs per month', max_length=1, choices=WEEK_OFF_COUNT_CHOICES, blank=True, default='4',
         help_text='4 = the first four of the week-off day in a month. 2 = the 2nd and 4th. Blank = use the company Working Calendar.')
     week_off_weekday = models.CharField(
         'Week-off day', max_length=1, choices=WEEK_OFF_DAY_CHOICES, blank=True, default='6',
