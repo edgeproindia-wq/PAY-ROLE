@@ -26,6 +26,7 @@ class EmployeeStatutory(models.Model):
     esi_ip = models.CharField('ESI IP number', max_length=17, blank=True)
     state = models.CharField('Work state (blank = company state)', max_length=40, blank=True)
     skill_category = models.CharField(max_length=12, choices=CATEGORY_CHOICES, blank=True)
+    zone = models.CharField('Minimum wage zone / area', max_length=20, blank=True)
 
     class Meta:
         app_label = 'payroll_app'
@@ -81,6 +82,7 @@ class MinimumWage(models.Model):
     company = models.ForeignKey('payroll_app.Company', on_delete=models.CASCADE, related_name='minimum_wages')
     state = models.CharField(max_length=40)
     category = models.CharField(max_length=12, choices=EmployeeStatutory.CATEGORY_CHOICES[1:])
+    zone = models.CharField('Zone / area (blank = every zone)', max_length=20, blank=True)
     effective_from = models.DateField()
     monthly_amount = models.DecimalField(max_digits=10, decimal_places=2)
 

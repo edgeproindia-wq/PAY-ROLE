@@ -203,13 +203,16 @@ def exceptions(company, start, end):
             out.append(('Medium', r['kind'], f'{r["kind"]} for {start:%B %Y} (Rs {r["amount"]}) is due on {r["due"]:%d %b %Y}.'))
     for row in minwage_rows(company, end):
         if row['status'] == 'Below minimum wage':
-            out.append(('High', row['name'], f'Gross Rs {row["gross"]} is below the minimum wage Rs {row["minimum"]} for {row["state"]} / {row["category"]}.'))
+            out.append(('High', row['name'], f'Gross Rs {row["gross"]} is below the minimum wage Rs {row["minimum"]} for {row["state"]} / {row["zone"]} / {row["category"]}.'))
     return out
 
 
 # ------------------------------------------------------------------ minimum wages, gratuity, bonus
-def minimum_for(company, state, category, day):
-    return MinimumWage.objects.filter(company=company, state__iexact=state, category=category, effective_from__lte=day).order_by('-effective_from').first()
+def minimum_for(company, state, category, day, zone=''):
+    """The minimum wage for the state, skill category and zone on this day. A row for the exact zone wins over a row for every zone."""
+    rows = MinimumWage.objects.filter(company=company, state__iexact=state, category=category, effective_from__lte=day)
+    exact = rows.filter(zone__iexact=zone).order_by('-effective_from').first() if zone else None
+    return exact or rows.filter(zone='').order_by('-effective_from').first()
 
 
 def minwage_rows(company, day):
@@ -223,13 +226,14 @@ def minwage_rows(company, day):
             continue
         st, p = state_of(e, profiles, cs), profiles.get(e.pk)
         cat = p.skill_category if p else ''
-        mw = minimum_for(company, st, cat, day) if st and cat else None
+        zone = (p.zone if p else '').strip()
+        mw = minimum_for(company, st, cat, day, zone) if st and cat else None
         if mw is None:
             status, minimum = 'Not configured', None
         else:
             minimum = mw.monthly_amount
             status = 'Below minimum wage' if s.gross_salary < minimum else 'OK'
-        rows.append({'name': e.full_name, 'code': e.employee_code, 'state': st or '-', 'category': dict(EmployeeStatutory.CATEGORY_CHOICES).get(cat, '-') or '-',
+        rows.append({'zone': zone or '-', 'name': e.full_name, 'code': e.employee_code, 'state': st or '-', 'category': dict(EmployeeStatutory.CATEGORY_CHOICES).get(cat, '-') or '-',
                      'minimum': minimum, 'gross': s.gross_salary, 'status': status})
     return rows
 
@@ -269,7 +273,7 @@ def bonus_rows(company, fy, pct):
         mw = None
         p = profiles.get(e.pk)
         if p and p.skill_category:
-            mw = minimum_for(company, state_of(e, profiles, cs), p.skill_category, end)
+            mw = minimum_for(company, state_of(e, profiles, cs), p.skill_category, end, (p.zone or '').strip())
         ceiling = max(calc, mw.monthly_amount) if mw else calc
         eligible = s.basic <= elig and months > 0
         wage = min(s.basic, ceiling)
@@ -315,12 +319,55 @@ def esi_rows(company, start, end):
     return rows, missing
 
 
+def attendance_report(company, months):
+    """Attendance register: counts per employee over the months, and one code per day (P, H half day, A, L, WO weekly off, HO holiday)
+    when a single month is chosen."""
+    from .attendance_control import Rules, employee_month, month_bounds
+    from .models import Attendance
+    rules = Rules(company)
+    emps = list(Employee.objects.filter(company=company).order_by('employee_code'))
+    single = len(months) == 1
+    codes = {'PRESENT': 'P', 'HALF_DAY': 'H', 'ABSENT': 'A', 'LEAVE': 'L'}
+    days = calendar.monthrange(months[0].year, months[0].month)[1] if single else 0
+    headers = ['Code', 'Employee', 'Present', 'Absent', 'Leave', 'Weekly off', 'Holiday', 'Late', 'Overtime hours'] + ([str(d) for d in range(1, days + 1)] if single else [])
+    rows = []
+    for e in emps:
+        tot = {'present': D0, 'absent': 0, 'leave': 0, 'weekly_off': 0, 'holiday': 0, 'late': 0, 'ot_min': 0}
+        daily = []
+        for m in months:
+            start, end = month_bounds(m.year, m.month)
+            if e.date_of_joining > end:
+                continue
+            recs = {a.date: a for a in Attendance.objects.filter(employee=e, date__range=(start, end))}
+            s = employee_month(e, start, end, rules, recs)
+            for k in tot:
+                tot[k] += s[k]
+            if single:
+                for n in range(1, days + 1):
+                    d = start.replace(day=n)
+                    rec = recs.get(d)
+                    if d < e.date_of_joining:
+                        daily.append('')
+                    elif rec:
+                        daily.append(codes.get(rec.status, '?'))
+                    else:
+                        daily.append({'WEEKLY_OFF': 'WO', 'HOLIDAY': 'HO'}.get(rules.kind(e, d), '-'))
+        if single and not daily:
+            continue
+        if not single and not any(tot.values()):
+            continue
+        rows.append([e.employee_code, e.full_name, tot['present'], tot['absent'], tot['leave'], tot['weekly_off'], tot['holiday'], tot['late'], round(tot['ot_min'] / 60, 2)] + daily)
+    return headers, rows, months
+
+
 def report_data(company, kind, first, last):
     """(headers, rows) for the registers and reports, totalled across the months first..last (first days)."""
     months, m = [], first
     while m <= last:
         months.append(m)
         m = next_month(m)
+    if kind == 'attendance':
+        return attendance_report(company, months)
     totals = {}
     for m in months:
         end = m.replace(day=calendar.monthrange(m.year, m.month)[1])
@@ -356,7 +403,7 @@ def report_data(company, kind, first, last):
     return h, rows, months
 
 
-REPORTS = [('wages', 'Register of wages'), ('pf', 'PF register / statement'), ('esi', 'ESI register / statement'),
+REPORTS = [('attendance', 'Attendance register'), ('wages', 'Register of wages'), ('pf', 'PF register / statement'), ('esi', 'ESI register / statement'),
            ('pt', 'Professional tax statement'), ('tds', 'TDS statement (Form 24Q data)')]
 
 
@@ -491,7 +538,7 @@ def state_rates(request):
                 cat = request.POST.get('category')
                 if cat not in dict(EmployeeStatutory.CATEGORY_CHOICES) or not cat:
                     raise ValueError
-                row = MinimumWage.objects.create(company=company, state=state, category=cat, effective_from=day, monthly_amount=need(request.POST, 'monthly_amount'))
+                row = MinimumWage.objects.create(company=company, state=state, category=cat, effective_from=day, monthly_amount=need(request.POST, 'monthly_amount'), zone=(request.POST.get('zone') or '').strip()[:20])
                 _log(request, 'CREATE', row, f'Minimum wage {state} {cat}')
                 messages.success(request, 'Minimum wage added.')
             elif act == 'del':
@@ -518,7 +565,7 @@ def state_rates(request):
         {'name': 'state', 'label': 'State'}, {'name': 'effective_from', 'label': 'Starts from', 'type': 'date'}, {'name': 'employee_amount', 'label': 'Employee share (Rs)', 'type': 'number'},
         {'name': 'employer_amount', 'label': 'Employer share (Rs)', 'type': 'number'}, {'name': 'months', 'label': 'Paid in months (e.g. 6,12)', 'value': '12'}]}
     mw_form = {'title': 'Add a minimum wage', 'button': 'Add', 'hidden': {'act': 'mw'}, 'fields': [
-        {'name': 'state', 'label': 'State'}, {'name': 'category', 'label': 'Skill category', 'options': EmployeeStatutory.CATEGORY_CHOICES[1:]},
+        {'name': 'state', 'label': 'State'}, {'name': 'zone', 'label': 'Zone / area (blank = all)'}, {'name': 'category', 'label': 'Skill category', 'options': EmployeeStatutory.CATEGORY_CHOICES[1:]},
         {'name': 'effective_from', 'label': 'Starts from', 'type': 'date'}, {'name': 'monthly_amount', 'label': 'Monthly minimum (Rs)', 'type': 'number'}]}
     tables = [
         {'title': 'Professional tax slabs', 'headers': ['State', 'From', 'Gross from', 'Gross up to', 'Monthly', 'February', ''],
@@ -527,8 +574,8 @@ def state_rates(request):
         {'title': 'Labour Welfare Fund rates', 'headers': ['State', 'From', 'Employee', 'Employer', 'Months', ''],
          'rows': [[r.state, f'{r.effective_from:%d %b %Y}', r.employee_amount, r.employer_amount, r.months, delete('lwf', r.pk)] for r in LWFRate.objects.filter(company=company)],
          'note': 'LWF is added to the statutory payable and the challan list. It is not deducted on the payslip yet.'},
-        {'title': 'Minimum wages', 'headers': ['State', 'Category', 'From', 'Monthly', ''],
-         'rows': [[r.state, r.get_category_display(), f'{r.effective_from:%d %b %Y}', r.monthly_amount, delete('mw', r.pk)] for r in MinimumWage.objects.filter(company=company)]}]
+        {'title': 'Minimum wages', 'headers': ['State', 'Zone', 'Category', 'From', 'Monthly', ''],
+         'rows': [[r.state, r.zone or 'All zones', r.get_category_display(), f'{r.effective_from:%d %b %Y}', r.monthly_amount, delete('mw', r.pk)] for r in MinimumWage.objects.filter(company=company)]}]
     return _page(request, 'State PT, LWF and minimum wages', 'State-wise rates, each with the date it starts. Enter the figures your CA confirms; nothing is built in.', forms=[cs_form, pt_form, lwf_form, mw_form], tables=tables)
 
 
@@ -544,6 +591,7 @@ def profiles(request):
             p.state = (request.POST.get(f'state_{e.pk}') or '').strip()[:40]
             cat = request.POST.get(f'cat_{e.pk}') or ''
             p.skill_category = cat if cat in dict(EmployeeStatutory.CATEGORY_CHOICES) else ''
+            p.zone = (request.POST.get(f'zone_{e.pk}') or '').strip()[:20]
             p.save()
         _log(request, 'UPDATE', company, 'Employee statutory details saved')
         messages.success(request, 'Saved.')
@@ -553,9 +601,9 @@ def profiles(request):
     for e in emps:
         p = pm.get(e.pk)
         rows.append([e.employee_code, e.full_name, {'name': f'uan_{e.pk}', 'value': p.uan if p else ''}, {'name': f'esi_{e.pk}', 'value': p.esi_ip if p else ''},
-                     {'name': f'state_{e.pk}', 'value': p.state if p else ''}, {'name': f'cat_{e.pk}', 'value': p.skill_category if p else '', 'options': EmployeeStatutory.CATEGORY_CHOICES}])
+                     {'name': f'state_{e.pk}', 'value': p.state if p else ''}, {'name': f'cat_{e.pk}', 'value': p.skill_category if p else '', 'options': EmployeeStatutory.CATEGORY_CHOICES}, {'name': f'zone_{e.pk}', 'value': p.zone if p else ''}])
     return _page(request, 'Employee statutory details', 'UAN, ESI IP number, work state and skill category. These feed the ECR file, state PT, LWF and minimum wage checks.',
-                 grid={'headers': ['Code', 'Employee', 'UAN', 'ESI IP number', 'Work state (blank = company)', 'Skill category'], 'rows': rows, 'button': 'Save all'})
+                 grid={'headers': ['Code', 'Employee', 'UAN', 'ESI IP number', 'Work state (blank = company)', 'Skill category', 'Minimum wage zone'], 'rows': rows, 'button': 'Save all'})
 
 
 @company_owner_required
@@ -594,8 +642,8 @@ def minwage(request):
     day = timezone.localdate()
     rows = minwage_rows(company, day)
     return _page(request, 'Minimum wages check', f'Each employee\'s gross is compared with the minimum wage for their state and skill category on {day:%d %b %Y}. Set the rates under State PT, LWF and minimum wages, and the category under Employee statutory details.',
-                 tables=[{'title': 'Check', 'headers': ['Code', 'Employee', 'State', 'Category', 'Minimum', 'Gross', 'Status'],
-                          'rows': [[r['code'], r['name'], r['state'], r['category'], r['minimum'] if r['minimum'] is not None else '-', r['gross'], r['status']] for r in rows]}])
+                 tables=[{'title': 'Check', 'headers': ['Code', 'Employee', 'State', 'Zone', 'Category', 'Minimum', 'Gross', 'Status'],
+                          'rows': [[r['code'], r['name'], r['state'], r['zone'], r['category'], r['minimum'] if r['minimum'] is not None else '-', r['gross'], r['status']] for r in rows]}])
 
 
 @company_owner_required
