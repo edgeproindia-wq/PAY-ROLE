@@ -136,6 +136,25 @@
   </div>
 </div>
 
+{% if kpi10 and kpi10.run %}
+<div class="card dx-section" id="payrollKpis">
+  <div class="card-header"><div><h3>Payroll KPIs</h3><div class="sub">{{ kpi10.run.month }} &middot; <a href="{% url 'reports_analytics' %}">All reports</a></div></div></div>
+  <div class="card-body">
+    <div class="dx-sumrow" style="margin-top:0">
+      <div class="dx-stat"><div class="l">Total Employees</div><div class="v">{{ kpi10.employees }}</div></div>
+      <div class="dx-stat info"><div class="l">Total Gross Salary</div><div class="v">&#8377;{{ kpi10.gross|floatformat:2 }}</div></div>
+      <div class="dx-stat good"><div class="l">Total Net Salary</div><div class="v">&#8377;{{ kpi10.net|floatformat:2 }}</div></div>
+      <div class="dx-stat"><div class="l">Employer Statutory Contribution</div><div class="v">&#8377;{{ kpi10.employer|floatformat:2 }}</div></div>
+      <div class="dx-stat bad"><div class="l">Total Deductions</div><div class="v">&#8377;{{ kpi10.deductions|floatformat:2 }}</div></div>
+      <div class="dx-stat warn"><div class="l">Payroll Pending Approval</div><div class="v">{{ kpi10.pending_approval }}</div></div>
+      <div class="dx-stat good"><div class="l">Salary Paid</div><div class="v">&#8377;{{ kpi10.paid|floatformat:2 }}</div></div>
+      <div class="dx-stat warn"><div class="l">Salary Pending</div><div class="v">&#8377;{{ kpi10.unpaid|floatformat:2 }}</div></div>
+      <div class="dx-stat {% if kpi10.errors %}bad{% else %}good{% endif %}"><div class="l">Employees with Payroll Errors</div><div class="v">{{ kpi10.errors }}</div></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 {% if dx_tracker or dx_setup %}
 <div class="dx-grid dx-2-1">
   {% if dx_tracker %}

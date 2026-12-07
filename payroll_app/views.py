@@ -805,6 +805,11 @@ def dashboard(request):
     if request.user.role in ('COMPANY_OWNER', 'PAYROLL_ADMIN'):
         from .dashboard_extras import owner_extras
         context.update(owner_extras(request, employees, today, runs, context))       # the extra panels; a failing panel is logged and skipped
+        try:
+            from .reports_module10 import payroll_kpis
+            context['kpi10'] = payroll_kpis(get_user_company(request), employees, runs)
+        except Exception:
+            context['kpi10'] = None
     return render(request, 'Dashboard.html', context)
 
 

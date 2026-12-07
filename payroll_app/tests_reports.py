@@ -67,7 +67,7 @@ class RepBase(TestCase):
 
 class RegistryTests(RepBase):
     def test_there_are_twenty_one_reports_plus_the_export_centre_and_every_page_opens(self):
-        self.assertEqual(len(REPORTS), 20)
+        self.assertEqual(len(REPORTS), 21)
         for key, spec in REPORTS.items():
             with self.subTest(report=key):
                 r = self.client.get(reverse(spec['name']), {'run': self.sep.pk, 'employee': self.e1.pk})
