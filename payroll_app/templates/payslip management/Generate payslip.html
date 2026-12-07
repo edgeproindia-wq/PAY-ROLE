@@ -44,4 +44,11 @@
 </div>
 <div class="kpi-row"><div class="kpi-card"><div class="label">Net Pay</div><div class="value">&#8377;{{ line.net_pay }}</div></div></div>
 <p class="text-sm" style="margin-top:8px;"><b>In words:</b> {{ net_in_words }}</p>
+<div class="card" id="payslipExtras" style="margin-top:14px"><div class="card-body"><div class="table-wrap"><table>
+  <tr><td><b>Department</b></td><td>{{ extras.department }}</td><td><b>UAN</b></td><td>{{ extras.uan|default:"-" }}</td></tr>
+  <tr><td><b>Bank account</b></td><td>{{ extras.bank_name }} {{ extras.account_masked }}</td><td><b>PAN</b></td><td>{{ line.employee.pan_number|default:"-" }}</td></tr>
+  <tr><td><b>Paid days</b></td><td>{{ extras.paid_days }}</td><td><b>LOP days</b></td><td>{{ extras.lop_days }}</td></tr>
+  <tr><td colspan="4"><b>Employer contributions</b>: EPF &#8377;{{ extras.employer.epf }} &middot; EPS &#8377;{{ extras.employer.eps }} &middot; EDLI + admin &#8377;{{ extras.employer.edli_admin }} &middot; ESI &#8377;{{ extras.employer.esi }}</td></tr>
+  <tr><td colspan="4"><b>Year to date</b> (April to {{ line.payroll_run.month }}): earnings &#8377;{{ extras.ytd.earnings }} &middot; deductions &#8377;{{ extras.ytd.deductions }} &middot; PF &#8377;{{ extras.ytd.pf }} &middot; TDS &#8377;{{ extras.ytd.tds }} &middot; net &#8377;{{ extras.ytd.net }}</td></tr>
+</table></div></div></div>
 {% endblock %}

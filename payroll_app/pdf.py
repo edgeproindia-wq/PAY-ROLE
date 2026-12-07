@@ -864,6 +864,8 @@ def build_payslip_pdf(line):
     short_month = start.strftime('%b %Y') if start else run.month
     period = f"{start:%d %b} to {end:%d %b %Y}" if start else run.month
     working_days = (line.days_in_month or 0) - float(line.lop_days or 0)
+    from .payslip_extras import payslip_extras
+    x = payslip_extras(line)
 
     base = getSampleStyleSheet()['Normal']
     n = ParagraphStyle('n', parent=base, fontName='Helvetica', fontSize=8, leading=10)
@@ -916,12 +918,13 @@ def build_payslip_pdf(line):
         return t
 
     info = [
-        ['Employee ID', emp.employee_code, 'Account Number', emp.bank_account_no or '-'],
+        ['Employee ID', emp.employee_code, 'Account Number', ((x['bank_name'] + ' ') if x['bank_name'] else '') + x['account_masked']],
         ['Employee Name', emp.full_name, 'IFSC Code', emp.ifsc_code or '-'],
-        ['Designation', emp.designation, 'PF UAN NO', getattr(emp, 'uan_number', '') or '-'],
+        ['Designation', emp.designation, 'PF UAN NO', x['uan'] or '-'],
         ['Joining Date', emp.date_of_joining.strftime('%d-%m-%Y'), 'PAN Number', emp.pan_number or ''],
-        ['Work Location', getattr(emp, 'work_location', '') or (emp.department or '-'), 'Pay Period', period],
+        ['Department', x['department'], 'Pay Period', period],
         [_attendance_summary(emp, start, end), '', 'Working Days', f'{working_days:.2f}'],
+        ['Paid Days', f"{x['paid_days']:.2f}", 'LOP Days', f"{x['lop_days']:.2f}"],
     ]
     info = [[Paragraph(str(c), n) for c in r] for r in info]
     it = Table(info, colWidths=[W * 0.2, W * 0.3, W * 0.2, W * 0.3])
@@ -968,6 +971,17 @@ def build_payslip_pdf(line):
                              ('TOPPADDING', (0, 0), (-1, -1), 6), ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
                              ('VALIGN', (0, 0), (-1, -1), 'MIDDLE')]))
 
+    ytd, er = x['ytd'], x['employer']
+    ytd_head = f"Year to Date (Apr {ytd['from']:%Y} to {short_month})" if ytd['from'] else 'Year to Date'
+    extra_rows = [[Paragraph('Employer Contributions', hdr), '', Paragraph(ytd_head, hdr), ''],
+                  [Paragraph('Provident Fund (EPF)', n), Paragraph(_amt(er['epf']), rs), Paragraph('Total Earnings', n), Paragraph(_amt(ytd['earnings']), rs)],
+                  [Paragraph('Pension (EPS)', n), Paragraph(_amt(er['eps']), rs), Paragraph('Total Deductions', n), Paragraph(_amt(ytd['deductions']), rs)],
+                  [Paragraph('EDLI + admin charge', n), Paragraph(_amt(er['edli_admin']), rs), Paragraph('PF deducted', n), Paragraph(_amt(ytd['pf']), rs)],
+                  [Paragraph('ESI (employer)', n), Paragraph(_amt(er['esi']), rs), Paragraph('TDS deducted', n), Paragraph(_amt(ytd['tds']), rs)],
+                  [Paragraph('', n), '', Paragraph('Net Pay', hdr), Paragraph(_amt(ytd['net']), rs)]]
+    extra_tbl = Table(extra_rows, colWidths=[W * 0.28, W * 0.22, W * 0.28, W * 0.22])
+    extra_tbl.setStyle(TableStyle([('LINEABOVE', (0, 0), (-1, 0), 0.6, grey), ('LINEBELOW', (0, 0), (-1, 0), 0.6, grey), ('LINEBELOW', (0, -1), (-1, -1), 0.6, grey),
+                                   ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 3), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE')]))
     net = ParagraphStyle('net', parent=n, fontName='Helvetica-Bold', textColor=BLUE, alignment=2, fontSize=8.5)
     words = rupees_in_words(line.net_pay).replace('Rupees ', '', 1)
     words = words[:-5] if words.endswith(' Only') else words
@@ -982,7 +996,7 @@ def build_payslip_pdf(line):
     story = [top, Spacer(1, 3 * mm), name_row, Spacer(1, 2 * mm)] + head + [Spacer(1, 3 * mm),
              sec('Employee Information', 'Payment Information'), it,
              Paragraph('<b>Salary Breakdown</b>', ParagraphStyle('sb', parent=center, alignment=1)),
-             Spacer(1, 2 * mm), sal, Spacer(1, 2 * mm),
+             Spacer(1, 2 * mm), sal, Spacer(1, 2 * mm), extra_tbl, Spacer(1, 2 * mm),
              Paragraph(f'NET PAY : {_amt(line.net_pay)}', net), Spacer(1, 2 * mm),
              Paragraph(f'<b>In Words : {words} Rupees</b>', n), Spacer(1, 3 * mm), sign, Spacer(1, 4 * mm),
              Paragraph(f'<b>For {company_name.upper()}.</b>', ParagraphStyle('f', parent=n, alignment=2, fontName='Helvetica-Bold')),

@@ -2,6 +2,11 @@
 {% block title %}Download Payslip{% endblock %}
 {% block content %}
 <div class="page-header"><div><h1 class="page-title">Download Payslip</h1><p class="page-subtitle">Download a PDF payslip for any released payroll month.</p></div></div>
+<form method="get" id="payslipMonthBar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+  <label class="text-sm">Month <select name="month" onchange="this.form.submit()"><option value="">All months</option>{% for m in months %}<option value="{{ m }}"{% if m == month %} selected{% endif %}>{{ m }}</option>{% endfor %}</select></label>
+  {% if can_bulk and month %}<a class="btn btn-primary btn-sm" id="bulkZipBtn" href="{% url 'payslips_bulk_zip' %}?month={{ month|urlencode }}">&#8681; Download all {{ month }} payslips (ZIP)</a>{% endif %}
+  {% if can_bulk and not month %}<span class="text-sm text-muted">Pick a month to download every payslip of that month in one ZIP.</span>{% endif %}
+</form>
 <div class="card"><div class="card-body flush"><div class="table-wrap"><table>
 <thead><tr><th>Payslip No.</th><th>Month</th><th>Employee</th><th>Net Pay</th><th></th></tr></thead>
 <tbody>

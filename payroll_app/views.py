@@ -2002,7 +2002,13 @@ def _scoped_released_lines(request):
 
 @owner_or_employee_required
 def download_pdf(request):
-    return render(request, 'payslip management/Download PDF.html', {'lines': _scoped_released_lines(request)})
+    lines = _scoped_released_lines(request).order_by('-payroll_run__created_at', 'employee__employee_code')
+    months = list(dict.fromkeys(lines.values_list('payroll_run__month', flat=True)))
+    month = (request.GET.get('month') or '').strip()
+    if month:
+        lines = lines.filter(payroll_run__month=month)
+    return render(request, 'payslip management/Download PDF.html', {'lines': lines, 'months': months, 'month': month,
+                                                                     'can_bulk': request.user.role == 'COMPANY_OWNER'})
 
 
 @owner_or_employee_required
@@ -2010,8 +2016,9 @@ def payslip_detail(request, pk):
     line = get_object_or_404(_scoped_released_lines(request), pk=pk)
     # Days before the joining date (mid-month joiner), worked out the same way as the PDF so the columns add up.
     not_joined = line.gross_salary - line.lop_amount + line.arrears + line.reimbursements + (line.other_earnings or 0) - line.total_earnings
+    from .payslip_extras import payslip_extras
     return render(request, 'payslip management/Generate payslip.html', {'line': line, 'net_in_words': rupees_in_words(line.net_pay),
-                                                                         'not_joined': not_joined if not_joined > 0 else 0})
+                                                                         'not_joined': not_joined if not_joined > 0 else 0, 'extras': payslip_extras(line)})
 
 
 @owner_or_employee_required
