@@ -275,6 +275,9 @@ urlpatterns += _psx.urlpatterns
 from . import ess_module as _essm  # noqa: E402
 urlpatterns += _essm.urlpatterns
 
+from . import settlement_module as _fnf  # noqa: E402
+urlpatterns += _fnf.urlpatterns
+
 from . import salary_structure_actions as _ssa  # noqa: E402
 urlpatterns += _ssa.urlpatterns
 

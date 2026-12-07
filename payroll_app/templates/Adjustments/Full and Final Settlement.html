@@ -8,7 +8,8 @@
     <p class="page-subtitle">Settlement calculations for exiting employees</p>
   </div>
   <div class="page-actions">
-    <button class="btn btn-primary" onclick="document.getElementById('addFfsModal').classList.add('open')">+ New Settlement</button>
+    <a class="btn btn-primary" id="fnfFullLink" href="{% url 'fnf_list' %}">Full calculation and statement</a>
+    <button class="btn btn-outline" onclick="document.getElementById('addFfsModal').classList.add('open')">+ Quick record</button>
   </div>
 </div>
 

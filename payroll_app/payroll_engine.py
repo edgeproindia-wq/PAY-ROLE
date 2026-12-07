@@ -182,6 +182,9 @@ def calculate_line(run, employee, period):
     """Return a dict of PayrollRunLine field values, or None when the employee
     has no salary structure (they are skipped, as before)."""
     from .salary_history import salary_for_period
+    from .settlement_calc import employee_settled
+    if period and employee_settled(employee, period[1]):
+        return None                               # left the company: salary is paid in the full and final settlement
     ss = salary_for_period(employee, period)      # the salary in force for this payroll month
     if ss is None:
         return None
@@ -235,7 +238,7 @@ def calculate_line(run, employee, period):
 
     # Claim unpaid arrears / approved reimbursements for THIS run only, so they
     # can never be paid twice across runs.
-    arrears_qs = ArrearsRecord.objects.filter(employee=employee, paid_in_run__isnull=True)
+    arrears_qs = ArrearsRecord.objects.filter(employee=employee, paid_in_run__isnull=True, settled_in__isnull=True)
     arrears_total = q(sum((a.total_arrears for a in arrears_qs), Decimal('0')))
     arrears_qs.update(paid_in_run=run)
 

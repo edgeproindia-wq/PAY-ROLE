@@ -450,6 +450,9 @@ class ArrearsRecord(models.Model):
     paid_in_run = models.ForeignKey(
         'PayrollRun', on_delete=models.SET_NULL, null=True, blank=True, related_name='arrears_paid'
     )
+    settled_in = models.ForeignKey(
+        'payroll_app.FinalSettlement', on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )          # paid through a full and final settlement
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
@@ -799,3 +802,5 @@ from .models_undo import DeletedRecord  # noqa: E402,F401
 from . import models_statutory2  # noqa: E402,F401
 
 from . import models_ess  # noqa: E402,F401
+
+from . import models_settlement  # noqa: E402,F401

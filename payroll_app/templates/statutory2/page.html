@@ -53,7 +53,7 @@
   <div class="table-wrap">
     {% if t.rows %}
     <table><thead><tr>{% for h in t.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
-      {% for row in t.rows %}<tr>{% for c in row %}<td>{% if c.post %}<form method="post" style="display:inline">{% csrf_token %}{% for k, v in c.post.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="btn btn-secondary" type="submit" style="font-size:12px;padding:3px 8px">{{ c.label }}</button></form>{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+      {% for row in t.rows %}<tr>{% for c in row %}<td>{% if c.post %}<form method="post" style="display:inline">{% csrf_token %}{% for k, v in c.post.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="btn btn-secondary" type="submit" style="font-size:12px;padding:3px 8px">{{ c.label }}</button></form>{% elif c.href %}<a href="{{ c.href }}">{{ c.label }}</a>{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
     </tbody></table>
     {% else %}<div class="empty-state"><div class="title">Nothing to show yet</div></div>{% endif %}
   </div>
