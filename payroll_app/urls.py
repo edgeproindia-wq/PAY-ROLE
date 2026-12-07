@@ -272,6 +272,9 @@ urlpatterns += _sp2.urlpatterns
 from . import payslip_extras as _psx  # noqa: E402
 urlpatterns += _psx.urlpatterns
 
+from . import ess_module as _essm  # noqa: E402
+urlpatterns += _essm.urlpatterns
+
 from . import salary_structure_actions as _ssa  # noqa: E402
 urlpatterns += _ssa.urlpatterns
 

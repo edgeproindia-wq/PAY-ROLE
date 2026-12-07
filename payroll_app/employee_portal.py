@@ -71,7 +71,7 @@ def _released_statuses():
 
 
 def _my_payslips(emp):
-    qs = PayrollRunLine.objects.filter(employee=emp).select_related('payroll_run')
+    qs = PayrollRunLine.objects.filter(employee=emp, payroll_run__payslips_published=True).select_related('payroll_run')
     statuses = _released_statuses()
     if statuses:
         qs = qs.filter(payroll_run__status__in=statuses)

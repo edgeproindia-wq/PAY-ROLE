@@ -18,6 +18,12 @@
   <a class="btn" href="{{ u_rb }}">Open Recycle Bin</a>
 </div></div>
 {% endif %}
+{% if user.role == 'COMPANY_OWNER' %}
+<div class="card" id="essInboxCard" style="margin-bottom:16px"><div class="card-body" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+  <div><b>Employee requests</b><div style="color:#6b7280;font-size:13px">Bank change requests and payroll questions your employees send from their login.</div></div>
+  <div style="display:flex;gap:8px"><a class="btn" href="{% url 'hr_bank_requests' %}">Bank change requests</a><a class="btn" href="{% url 'hr_payroll_queries' %}">Payroll queries</a></div>
+</div></div>
+{% endif %}
 <form method="post" action="{% url 'settings' %}" enctype="multipart/form-data">
   {% csrf_token %}
 
