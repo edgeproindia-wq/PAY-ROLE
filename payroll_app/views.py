@@ -1236,14 +1236,18 @@ def statutory_compliance(request):
     today = timezone.localdate()
     month_start = today.replace(day=1)
     month_end = month_start.replace(day=calendar.monthrange(today.year, today.month)[1])
-    for ss in SalaryStructure.objects.filter(employee__in=employees).select_related('employee'):
-        pf = pf_wage_for_month(ss.basic, month_start, month_end) * Decimal('0.12')      # same ceiling rule as the payslip
-        esi = ss.gross_salary * Decimal('0.0075') if ss.gross_salary <= 21000 else Decimal('0')
-        rows.append({'employee': ss.employee, 'basic': ss.basic, 'gross': ss.gross_salary, 'pf': round(pf, 2), 'esi': round(esi, 2)})
+    from .statutory_rules import employee_contributions, rates_in_force
+    for ss in SalaryStructure.objects.filter(employee__in=employees).select_related('employee', 'employee__company'):
+        c = employee_contributions(ss.basic, ss.gross_salary, month_start, month_end, ss.employee.company)      # same rules and rates as the payslip
+        rows.append({'employee': ss.employee, 'basic': ss.basic, 'gross': ss.gross_salary, 'pf': c['pf_employee'], 'esi': c['esi_employee'], 'c': c})
+    keys = ('pf_wages', 'pf_employee', 'pf_employer', 'eps', 'epf', 'edli', 'admin', 'esi_employee', 'esi_employer')
+    totals = {k: sum((r['c'][k] for r in rows), Decimal('0.00')) for k in keys}
     chart_labels = _js([r['employee'].full_name for r in rows])
     chart_pf = _js([float(r['pf']) for r in rows])
     chart_esi = _js([float(r['esi']) for r in rows])
-    return render(request, 'Tax and Compliance/Statutory Compliance.html', {'rows': rows, 'chart_labels': chart_labels, 'chart_pf': chart_pf, 'chart_esi': chart_esi})
+    my_company = request.user.company if getattr(request.user, 'company', None) else None
+    return render(request, 'Tax and Compliance/Statutory Compliance.html', {'rows': rows, 'chart_labels': chart_labels, 'chart_pf': chart_pf, 'chart_esi': chart_esi,
+                                                                            'totals': totals, 'rates': rates_in_force(month_end, my_company), 'month_label': month_start.strftime('%B %Y')})
 
 
 @owner_or_employee_required

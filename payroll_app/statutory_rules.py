@@ -4,7 +4,7 @@ The built-in values stay in payroll_engine.py as the starting table. A row added
 replaces the built-in value for the same day, so nothing changes until someone adds a row.
 """
 import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.shortcuts import redirect, render
@@ -23,8 +23,23 @@ def pf_defaults():
     return list(PF_WAGE_CEILINGS)
 
 
+# Built-in starting values for the percentages. A row added in Settings > Statutory Rates takes over from its start day.
+PCT_DEFAULTS = {'PF_EE_PCT': Decimal('12'), 'PF_ER_PCT': Decimal('12'), 'EPS_PCT': Decimal('8.33'), 'EDLI_PCT': Decimal('0.5'),
+                'EPF_ADM_PCT': Decimal('0.5'), 'ESI_EE_PCT': Decimal('0.75'), 'ESI_ER_PCT': Decimal('3.25')}
+
+
 def defaults_for(kind):
-    return pf_defaults() if kind == 'PF_CEILING' else list(ESI_DEFAULTS)
+    if kind == 'PF_CEILING':
+        return pf_defaults()
+    if kind in PCT_DEFAULTS:
+        return [(datetime.date(1900, 1, 1), PCT_DEFAULTS[kind])]
+    return list(ESI_DEFAULTS)
+
+
+def saved_value_on(kind, day):
+    """The value from a row saved in Statutory Rates that is in force on this day, or None when no row has started yet."""
+    row = StatutoryRule.objects.filter(kind=kind, effective_from__lte=day).order_by('-effective_from').first()
+    return Decimal(row.value) if row else None
 
 
 def table_for(kind, defaults=None):
@@ -48,6 +63,44 @@ def esi_limit_on(day):
     return value_on('ESI_LIMIT', day)
 
 
+def _money(v):
+    return Decimal(v).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
+def employee_contributions(basic, gross, start, end, company=None):
+    """PF and ESI for one person for the period start..end, employee and employer shares, from the rates in force on the last day.
+    PF wages follow the wage ceiling of every day of the period; ESI applies while gross is within the ESI limit."""
+    from .payroll_engine import _company_rates, pf_wage_for_month
+    pf_ee, esi_ee = _company_rates(company, end)
+    pf_wages = pf_wage_for_month(basic, start, end)
+    pct = lambda kind: value_on(kind, end) / 100
+    eligible = Decimal(gross) <= esi_limit_on(end)
+    er_total = pf_wages * pct('PF_ER_PCT')
+    eps = min(pf_wages * pct('EPS_PCT'), er_total)
+    return {
+        'pf_wages': _money(pf_wages), 'pf_employee': _money(pf_wages * pf_ee), 'pf_employer': _money(er_total),
+        'eps': _money(eps), 'epf': _money(er_total - eps), 'edli': _money(pf_wages * pct('EDLI_PCT')), 'admin': _money(pf_wages * pct('EPF_ADM_PCT')),
+        'esi_eligible': eligible, 'esi_employee': _money(Decimal(gross) * esi_ee) if eligible else Decimal('0.00'),
+        'esi_employer': _money(Decimal(gross) * pct('ESI_ER_PCT')) if eligible else Decimal('0.00'),
+    }
+
+
+def rates_in_force(day, company=None):
+    """Every rate and limit that applies on this day, for display."""
+    from .payroll_engine import _company_rates
+    pf_ee, esi_ee = _company_rates(company, day)
+    out = []
+    for kind, label in StatutoryRule.KINDS:
+        if kind == 'PF_EE_PCT':
+            value = pf_ee * 100
+        elif kind == 'ESI_EE_PCT':
+            value = esi_ee * 100
+        else:
+            value = value_on(kind, day)
+        out.append({'kind': kind, 'label': label, 'value': value.normalize() if value == value.to_integral() else value})
+    return out
+
+
 def _clean_value(text):
     try:
         v = Decimal((text or '').replace(',', '').strip())
@@ -68,7 +121,7 @@ def statutory_rules(request):
             except ValueError:
                 day = None
             if kind not in dict(StatutoryRule.KINDS):
-                messages.error(request, 'Choose which limit you are changing.')
+                messages.error(request, 'Choose which rate or limit you are changing.')
             elif day is None:
                 messages.error(request, 'Enter the date the new limit starts from.')
             elif value is None:
@@ -76,7 +129,7 @@ def statutory_rules(request):
             else:
                 row, created = StatutoryRule.objects.update_or_create(kind=kind, effective_from=day, defaults={'value': value, 'note': (request.POST.get('note') or '').strip()[:200]})
                 log_action(request, 'CREATE' if created else 'UPDATE', row, details=f'Statutory rate: {row}')
-                messages.success(request, f'Saved. From {day:%d %b %Y} the limit is Rs {value:,.2f}.')
+                messages.success(request, f'Saved. From {day:%d %b %Y} the value is {value:,.2f}.')
         elif act == 'delete':
             row = StatutoryRule.objects.filter(pk=request.POST.get('pk') or 0).first()
             if row is None:

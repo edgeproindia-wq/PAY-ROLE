@@ -143,10 +143,16 @@ def pf_wage_for_month(basic, start, end):
     return total / days
 
 
-def _company_rates(company):
+def _company_rates(company, day=None):
+    """Employee PF and ESI rates (as fractions). A row in Settings > Statutory Rates that is in force on `day` wins;
+    otherwise the percentage saved in the company Settings is used, as before."""
+    from .statutory_rules import saved_value_on
     cs = CompanySettings.objects.filter(company=company).first() if company else None
     pf_pct = Decimal(cs.pf_percentage) if cs else Decimal('12')
     esi_pct = Decimal(cs.esi_percentage) if cs else Decimal('0.75')
+    day = day or datetime.date.today()
+    pf_pct = saved_value_on('PF_EE_PCT', day) or pf_pct
+    esi_pct = saved_value_on('ESI_EE_PCT', day) or esi_pct
     return pf_pct / 100, esi_pct / 100
 
 
@@ -167,7 +173,7 @@ def calculate_line(run, employee, period):
     if ss is None:
         return None
 
-    pf_rate, esi_rate = _company_rates(employee.company)
+    pf_rate, esi_rate = _company_rates(employee.company, period[1] if period else None)
     gross = q(ss.gross_salary)
 
     days_in_month, lop_days = 0, Decimal('0')

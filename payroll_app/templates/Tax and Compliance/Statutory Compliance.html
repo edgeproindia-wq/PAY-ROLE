@@ -1,11 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Statutory Compliance · Payroll{% endblock %}
+{% block title %}Statutory Compliance &middot; Payroll{% endblock %}
 {% block content %}
 
 <div class="page-header">
   <div>
     <h1 class="page-title">Statutory Compliance</h1>
-    <p class="page-subtitle">PF (12% of Basic, up to the statutory wage ceiling: &#8377;25,000 from 17 Sep 2026) and ESI (0.75% of Gross, if Gross &le; &#8377;21,000) per employee. This is a full-month estimate from salary structures and ignores loss of pay; released payslips show the exact amounts.</p>
+    <p class="page-subtitle">PF and ESI for {{ month_label }}, employee and employer shares, calculated from the rates and limits in force this month (Settings &rarr; Statutory Rates). PF is on Basic up to the statutory wage ceiling and ESI applies while Gross is within the ESI limit. A full-month estimate from salary structures; loss of pay is ignored.</p>
+  </div>
+</div>
+
+<div class="card" id="ratesInForce" style="margin-bottom:16px">
+  <div class="card-header"><h3>Rates in force this month</h3><div class="sub">Change them, or add a new one from a start date, in <a href="{% url 'statutory_rules' %}">Statutory Rates</a>. Past months keep the rate that was in force then.</div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 16px">
+    {% for r in rates %}<div style="border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;font-size:13px"><div class="text-sm text-muted">{{ r.label }}</div><b>{{ r.value }}</b></div>{% endfor %}
   </div>
 </div>
 
@@ -18,18 +25,25 @@
   <div class="table-wrap">
     {% if rows %}
     <table id="scTable">
-      <thead><tr><th>Employee</th><th>Basic</th><th>Gross</th><th>PF (12%)</th><th>ESI</th></tr></thead>
+      <thead><tr><th>Employee</th><th>Basic</th><th>Gross</th><th>PF wages</th><th>PF employee</th><th>PF employer (EPS + EPF)</th><th>EDLI + admin</th><th>ESI employee</th><th>ESI employer</th></tr></thead>
       <tbody>
         {% for r in rows %}
         <tr>
           <td class="cell-title">{{ r.employee.full_name }}</td>
           <td>&#8377;{{ r.basic }}</td>
           <td>&#8377;{{ r.gross }}</td>
-          <td>&#8377;{{ r.pf }}</td>
-          <td>{% if r.esi > 0 %}&#8377;{{ r.esi }}{% else %}<span class="text-muted">Not applicable</span>{% endif %}</td>
+          <td>&#8377;{{ r.c.pf_wages }}</td>
+          <td>&#8377;{{ r.c.pf_employee }}</td>
+          <td>&#8377;{{ r.c.pf_employer }} <span class="text-sm text-muted">({{ r.c.eps }} + {{ r.c.epf }})</span></td>
+          <td>&#8377;{{ r.c.edli }} + &#8377;{{ r.c.admin }}</td>
+          <td>{% if r.c.esi_eligible %}&#8377;{{ r.c.esi_employee }}{% else %}<span class="text-muted">Not applicable</span>{% endif %}</td>
+          <td>{% if r.c.esi_eligible %}&#8377;{{ r.c.esi_employer }}{% else %}<span class="text-muted">Not applicable</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
+      <tfoot>
+        <tr style="font-weight:700"><td>Total</td><td></td><td></td><td>&#8377;{{ totals.pf_wages }}</td><td>&#8377;{{ totals.pf_employee }}</td><td>&#8377;{{ totals.pf_employer }} <span class="text-sm text-muted">({{ totals.eps }} + {{ totals.epf }})</span></td><td>&#8377;{{ totals.edli }} + &#8377;{{ totals.admin }}</td><td>&#8377;{{ totals.esi_employee }}</td><td>&#8377;{{ totals.esi_employer }}</td></tr>
+      </tfoot>
     </table>
     {% else %}
     <div class="empty-state"><div class="icon">&#128220;</div><div class="title">No salary structures to calculate compliance from</div></div>
