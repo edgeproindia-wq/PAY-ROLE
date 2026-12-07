@@ -265,6 +265,10 @@ def calculate_line(run, employee, period):
     _att_amount, _att_taxable = attendance_earnings(employee, run, period, gross, days_in_month)
     other_earn += _att_amount
     other_taxable += _att_taxable
+    from .advanced_module import variable_pay_claim      # approved incentives, commission and bonus not yet paid
+    _vp, _vp_taxable = variable_pay_claim(employee, run, period)
+    other_earn += _vp
+    other_taxable += _vp_taxable
     if other_taxable:
         tds = monthly_tds((gross + other_taxable) * 12)
 
@@ -312,3 +316,5 @@ def release_claims(run, employees):
     claimed so they are recalculated instead of lost."""
     ArrearsRecord.objects.filter(paid_in_run=run, employee__in=employees).update(paid_in_run=None)
     Reimbursement.objects.filter(paid_in_run=run, employee__in=employees).update(paid_in_run=None)
+    from .advanced_module import release_variable_pay
+    release_variable_pay(run, employees)

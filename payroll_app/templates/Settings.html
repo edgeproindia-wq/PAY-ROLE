@@ -19,6 +19,12 @@
 </div></div>
 {% endif %}
 {% if user.role == 'COMPANY_OWNER' %}
+<div class="card" id="advancedCard" style="margin-bottom:16px"><div class="card-body" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+  <div><b>Advanced payroll</b><div style="color:#6b7280;font-size:13px">Variable pay, CTC calculator, branch payroll, anomaly report and API keys.</div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="{% url 'adv_variable_pay' %}">Variable pay</a><a class="btn" href="{% url 'adv_ctc' %}">CTC calculator</a><a class="btn" href="{% url 'adv_branch_payroll' %}">Branch payroll</a><a class="btn" href="{% url 'rep_anomalies' %}">Anomalies</a><a class="btn" href="{% url 'adv_api_keys' %}">API keys</a></div>
+</div></div>
+{% endif %}
+{% if user.role == 'COMPANY_OWNER' %}
 <div class="card" id="essInboxCard" style="margin-bottom:16px"><div class="card-body" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
   <div><b>Employee requests</b><div style="color:#6b7280;font-size:13px">Bank change requests and payroll questions your employees send from their login.</div></div>
   <div style="display:flex;gap:8px"><a class="btn" href="{% url 'hr_bank_requests' %}">Bank change requests</a><a class="btn" href="{% url 'hr_payroll_queries' %}">Payroll queries</a></div>

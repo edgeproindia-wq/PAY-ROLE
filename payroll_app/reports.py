@@ -542,6 +542,9 @@ def rep_export_center(request):
 
 
 from . import reports_module10  # noqa: E402,F401  (Module 10: salary revision, state-wise PT, location cost, F&F, KPIs)
+from . import advanced_module as _advanced  # noqa: E402
+
+_advanced.register_reports()          # the anomaly report and the branch split by the Branch master
 
 urlpatterns = [path('reports/' + s['key'] + '/', make_view(k), name=s['name']) for k, s in REPORTS.items()]
 urlpatterns.append(path('reports/export-center/', rep_export_center, name='rep_export_center'))
