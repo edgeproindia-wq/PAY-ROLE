@@ -1438,7 +1438,8 @@ def payroll_run_detail(request, pk):
     run = _get_run_scoped(request, pk)
     lines = run.lines.select_related('employee')
     totals = lines.aggregate(gross=Sum('gross_salary'), deductions=Sum('total_deductions'), net=Sum('net_pay'))
-    return render(request, 'Payroll/Payroll Run Detail.html', {'run': run, 'lines': lines, 'totals': totals})
+    from .payroll_versions import history as _version_history
+    return render(request, 'Payroll/Payroll Run Detail.html', {'run': run, 'lines': lines, 'totals': totals, 'versions': _version_history(run)})
 
 
 # Allowed status transitions — a run can only move one step at a time.
@@ -1550,10 +1551,31 @@ def payroll_combined(request):
                     else:
                         run.save(update_fields=['status'])
                     log_action(request, 'PROCESS_PAYROLL', run, details=f'Payroll run status -> {target}')
+                    if target == 'APPROVED':
+                        from .payroll_versions import snapshot as _snapshot_version
+                        _snapshot_version(run, 'APPROVED', request.user)
                     if target == 'RELEASED':
                         messages.success(request, f"'{run.month}' is released. Employees will see their payslips after you press Publish payslips.")
                     else:
                         messages.success(request, f"'{run.month}' is now {run.get_status_display()}.")
+            elif action == 'reopen':
+                reason = (request.POST.get('reason') or '').strip()
+                if not (request.user.is_superuser or request.user.role in ('COMPANY_OWNER', 'ADMIN')):
+                    messages.error(request, 'Only the company owner can reopen an approved payroll.')
+                elif run.status != 'APPROVED':
+                    messages.error(request, f"Only an approved payroll that is not yet released can be reopened. '{run.month}' is "
+                                            f"{run.get_status_display()}; after release a mistake is corrected with arrears or a supplementary payment in a later run.")
+                elif run.is_locked:
+                    messages.error(request, f"'{run.month}' is locked. Unlock it first.")
+                elif len(reason) < 5:
+                    messages.error(request, 'Write the reason for reopening (at least 5 characters).')
+                else:
+                    from .payroll_versions import snapshot as _snapshot_version
+                    ver = _snapshot_version(run, 'REOPENED', request.user, reason)
+                    run.status = 'DRAFT'
+                    run.save(update_fields=['status'])
+                    log_action(request, 'PROCESS_PAYROLL', run, details=f'Approved payroll reopened; version {ver.number} keeps net Rs {ver.total_net}. Reason: {reason[:200]}')
+                    messages.success(request, f"'{run.month}' reopened. The approved figures are kept as version {ver.number}; recalculate, validate and approve again.")
             elif action in ('publish', 'unpublish'):
                 if run.status != 'RELEASED':
                     messages.error(request, f"'{run.month}' must be released before payslips are published.")
@@ -1578,7 +1600,9 @@ def payroll_combined(request):
                 run.save(update_fields=['is_locked'])
                 log_action(request, 'PROCESS_PAYROLL', run, details=f'Payroll run {action}ed')
             elif action == 'reject':
-                if run.status == 'RELEASED':
+                if run.status == 'APPROVED':
+                    messages.error(request, f"'{run.month}' is approved. Use Reopen (owner, with a reason) to change it.")
+                elif run.status == 'RELEASED':
                     messages.error(request, 'A released payroll cannot be sent back to draft.')
                 elif run.is_locked:
                     messages.error(request, f"'{run.month}' is locked. Unlock it first.")
@@ -1587,7 +1611,9 @@ def payroll_combined(request):
                     run.save(update_fields=['status'])
                     log_action(request, 'PROCESS_PAYROLL', run, details='Payroll run rejected back to draft')
             elif action == 'reprocess':
-                if run.status == 'RELEASED':
+                if run.status == 'APPROVED':
+                    messages.error(request, f"'{run.month}' is approved and cannot be recalculated silently. Use Reopen (owner, with a reason) first.")
+                elif run.status == 'RELEASED':
                     messages.error(request, f"Cannot reprocess '{run.month}' - it has already been released.")
                 elif run.is_locked:
                     messages.error(request, f"Cannot reprocess '{run.month}' - it is locked. Unlock it first.")

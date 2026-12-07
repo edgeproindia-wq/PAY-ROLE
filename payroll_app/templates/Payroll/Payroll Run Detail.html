@@ -38,6 +38,30 @@
   <div class="kpi-card"><div class="label">Created On</div><div class="value" style="font-size:16px;">{{ run.created_at|date:"d M Y" }}</div></div>
 </div>
 
+{% if versions %}
+<div class="card" id="runVersions" style="margin-bottom:16px">
+  <div class="card-header"><h3>Version history</h3><div class="sub">Approved figures are kept. A correction after approval is a new version, with a reason and an audit entry.</div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Version</th><th>Event</th><th>When</th><th>By</th><th>Employees</th><th>Net pay</th><th>Reason / what changed</th></tr></thead>
+    <tbody>
+    {% for item in versions %}
+      <tr>
+        <td><b>v{{ item.v.number }}</b></td>
+        <td>{{ item.v.get_kind_display }}</td>
+        <td>{{ item.v.created_at|date:"d M Y H:i" }}</td>
+        <td>{{ item.v.created_by.get_username|default:"-" }}</td>
+        <td>{{ item.v.employees }}</td>
+        <td>&#8377;{{ item.v.total_net|floatformat:2 }}</td>
+        <td>{% if item.v.reason %}{{ item.v.reason }}{% endif %}
+          {% for c in item.changes %}<div class="text-sm">{{ c.code }} {{ c.name }}: {{ c.what }}{% if c.old %} &#8377;{{ c.old }}{% endif %}{% if c.new %} &rarr; &#8377;{{ c.new }}{% endif %}</div>{% endfor %}
+          {% if item.more %}<div class="text-sm">and {{ item.more }} more</div>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
 <div class="card">
   <div class="card-header"><h3>Payroll Lines</h3></div>
   <div class="table-wrap">

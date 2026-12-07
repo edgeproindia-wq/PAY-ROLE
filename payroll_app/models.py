@@ -777,7 +777,9 @@ from .pay_cycle_models import WorkingCalendar, CalendarDay, EmployeeCalendar, Pa
 from .profile_photo_models import ProfilePhoto  # noqa: E402,F401
 from .notification_sync import notification_context  # noqa: E402,F401
 from .salary_history_models import SalaryRevision  # noqa: E402,F401
+from .models_payroll_versions import PayrollRunVersion  # noqa: E402,F401
 from . import salary_history  # noqa: E402,F401
+from . import payroll_versions  # noqa: E402,F401
 from .bank_batch_models import BankBatch, BankBatchItem  # noqa: E402,F401
 from .accounting_models import AccountingSettings, JournalEntry, JournalLine, JournalPaymentLink, LedgerMapping  # noqa: E402,F401
 from .biometric_models import BiometricDevice, BiometricIdMap, BiometricPunch  # noqa: E402,F401

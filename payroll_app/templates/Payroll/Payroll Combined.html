@@ -58,6 +58,9 @@
                 <form method="post" style="display:inline;" onsubmit="return confirm('Reject and move back to Draft?');">{% csrf_token %}<input type="hidden" name="action" value="reject"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-danger btn-sm">Reject</button></form>
               {% elif run.status == 'APPROVED' %}
                 <form method="post" style="display:inline;" onsubmit="return confirm('Release payroll for {{ run.month|escapejs }}? This finalizes payslips.');">{% csrf_token %}<input type="hidden" name="action" value="release"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-success btn-sm">Release</button></form>
+                {% if user.role == 'COMPANY_OWNER' or user.role == 'ADMIN' or user.is_superuser %}
+                <form method="post" style="display:inline;" onsubmit="var r=prompt('Why is {{ run.month|escapejs }} being reopened? (kept in the history)'); if(!r||r.trim().length<5){alert('Please write the reason (at least 5 characters).');return false;} this.reason.value=r; return true;">{% csrf_token %}<input type="hidden" name="action" value="reopen"><input type="hidden" name="run_id" value="{{ run.pk }}"><input type="hidden" name="reason" value=""><button class="btn btn-outline btn-sm">Reopen</button></form>
+                {% endif %}
               {% elif run.status == 'RELEASED' %}
                 {% if run.payslips_published %}
                   <span class="badge badge-success">Payslips published</span>
@@ -71,7 +74,7 @@
                   <form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="unlock"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-outline btn-sm">Unlock</button></form>
                 {% else %}
                   <form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="lock"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-outline btn-sm">Lock</button></form>
-                  <form method="post" style="display:inline;" onsubmit="return confirm('Reprocess {{ run.month|escapejs }}? Existing lines will be recalculated.');">{% csrf_token %}<input type="hidden" name="action" value="reprocess"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-outline btn-sm">Reprocess</button></form>
+                  {% if run.status != 'APPROVED' %}<form method="post" style="display:inline;" onsubmit="return confirm('Reprocess {{ run.month|escapejs }}? Existing lines will be recalculated.');">{% csrf_token %}<input type="hidden" name="action" value="reprocess"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-outline btn-sm">Reprocess</button></form>{% endif %}
                 {% endif %}
               {% endif %}
               <a href="{% url 'payroll_run_download_docx' run.pk %}" class="btn btn-outline btn-sm">&#8681; DOCX</a>
