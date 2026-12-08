@@ -312,6 +312,11 @@
         var est=j.estimate||{}; ['pf','esi','pt','tds'].forEach(function(k){ if(on(k)){ var v=Number(est[k]); setDv(k,v>0?est[k]:'',true); } });
         live(); msg.style.color='#15803d'; msg.textContent='Gross '+money(j.gross)+' for a CTC of '+money(j.ctc)+' a month.'+(j.folded.length?' '+j.folded.join(', ')+' added into Special Allowance.':''); });
     };
+    var _ctcT=null;      // autoFillCtc: typing the CTC (or changing the type or template) fills every component by itself, like Fill from Template
+    function autoFillCtc(){ clearTimeout(_ctcT); _ctcT=setTimeout(function(){ if(num($('t_ctc').value)>0&&$('t_tpl').value){ $('t_fill').click(); } },600); }
+    $('t_ctc').addEventListener('input',autoFillCtc);
+    $('t_tpl').addEventListener('change',autoFillCtc);
+    [].forEach.call(form.querySelectorAll('input[name="t_per"]'),function(r){ r.addEventListener('change',autoFillCtc); });
     form.addEventListener('submit',function(){
       var d={extras:{},deductions:{},ctc:{type:(form.querySelector('input[name="t_per"]:checked')||{}).value,amount:$('t_ctc').value.replace(/,/g,''),template:$('t_tpl').value,freq:$('t_freq').value},entry:{dept:$('d_dept').value,desig:$('d_desig').value,branch:$('d_branch').value,doj:$('d_doj').value}};
       form.querySelectorAll('input.xo').forEach(function(i){ if(i.value.trim()!=='') d.extras[i.dataset.k]=i.value.replace(/,/g,''); });
