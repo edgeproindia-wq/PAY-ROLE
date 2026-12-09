@@ -18,7 +18,7 @@ def payload(**over):
     return data
 
 
-@override_settings(REQUIRE_EMAIL_VERIFICATION=False)
+@override_settings(REQUIRE_EMAIL_VERIFICATION=False, REQUIRE_ADMIN_APPROVAL=False)
 class NoApprovalNeededTests(TestCase):
     def test_a_new_company_is_approved_at_once_and_the_owner_can_sign_in(self):
         resp = self.client.post(reverse('company_register'), payload(), follow=True)
@@ -65,7 +65,7 @@ class ApprovalSwitchedBackOnTests(TestCase):
         self.assertEqual(owner.company.status, 'PENDING_APPROVAL')
 
 
-@override_settings(REQUIRE_EMAIL_VERIFICATION=True)
+@override_settings(REQUIRE_EMAIL_VERIFICATION=True, REQUIRE_ADMIN_APPROVAL=False)
 class EmailCodeWithoutApprovalTests(TestCase):
     def test_register_then_verify_the_email_then_sign_in_with_no_admin_step(self):
         resp = self.client.post(reverse('company_register'), payload())
