@@ -64,7 +64,8 @@ def shift_assign(request):
             messages.success(request, f'{len(chosen)} employee(s) assigned to {shift.name} {period}.')
             return redirect('shift_assign')
     rows = [{'e': e, 'shift': shift_for(e, today)} for e in employees]
-    return render(request, 'shift_pages/shift_assign.html', {'rows': rows, 'shifts': shifts, 'today': today.isoformat()})
+    departments = sorted({e.department for e in employees if e.department})
+    return render(request, 'shift_pages/shift_assign.html', {'rows': rows, 'shifts': shifts, 'today': today.isoformat(), 'departments': departments})
 
 
 @company_owner_required

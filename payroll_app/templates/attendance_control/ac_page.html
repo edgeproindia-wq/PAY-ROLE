@@ -13,7 +13,7 @@
 .pad{ padding:18px; }
 .mini{ display:inline }
 </style>
-<div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">Attendance &amp; leave control for {{ company.name }}</p></div></div>
+<div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">Attendance &amp; leave control for {{ company.name }}</p></div><div><a class="btn btn-primary" href="{% url 'shift_assign' %}">Assign Shifts</a></div></div>
 <div class="ac-tabs">{% for url, label in tabs %}<a href="{% url url %}" class="{% if url == tab %}on{% endif %}">{{ label }}</a>{% endfor %}</div>
 {% if messages %}{% for m in messages %}<div class="alert {{ m.tags }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endif %}
 
