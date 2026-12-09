@@ -38,7 +38,7 @@
   <div class="table-wrap">
     {% if rows %}
     <table id="btTable">
-      <thead><tr><th>Employee</th><th>Bank</th><th>A/C No.</th><th>IFSC</th><th>Month</th><th>Net Pay</th><th>Status</th><th>Reference</th></tr></thead>
+      <thead><tr><th>Employee</th><th>Bank</th><th>A/C No.</th><th>IFSC</th><th>Month</th><th>Net Pay</th><th>Status</th><th>Reference</th><th class="no-print">Edit</th></tr></thead>
       <tbody>
         {% for r in rows %}{% with l=r.line e=r.line.employee %}
         <tr>
@@ -50,6 +50,7 @@
           <td style="font-weight:700;color:var(--ink);">&#8377;{{ l.net_pay }}</td>
           <td><span class="badge {% if r.state == 'Paid' %}badge-success{% elif r.state == 'Missing Bank Details' or r.state == 'Failed' %}badge-danger{% elif r.state == 'Not prepared' %}badge-neutral{% else %}badge-warn{% endif %}">{{ r.state }}</span></td>
           <td class="text-sm">{{ r.payment.reference_number|default:"&mdash;" }}</td>
+          <td class="no-print">{% if r.payment.status != 'PAID' %}<button type="button" class="btn btn-outline btn-sm bank-edit-btn" data-url="{% url 'bank_edit' e.pk %}" data-name="{{ e.full_name }}" data-bank="{{ e.bank_name }}" data-holder="{{ e.account_holder_name }}" data-acc="{{ e.bank_account_no }}" data-ifsc="{{ e.ifsc_code }}" data-branch="{{ e.bank_branch }}" data-status="{{ e.bank_status }}">Edit</button>{% else %}<span class="text-sm text-muted">Paid</span>{% endif %}</td>
         </tr>
         {% endwith %}{% endfor %}
       </tbody>
@@ -110,7 +111,38 @@
 </div>
 {% endif %}
 
+{% if tab == 'overview' %}
+<div class="modal-overlay" id="bankEditModal">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="bankEditTitle">Edit bank details</h3><button type="button" class="modal-close" onclick="document.getElementById('bankEditModal').classList.remove('open')">&times;</button></div>
+    <form method="post" id="bankEditForm" action="">
+      {% csrf_token %}
+      <div class="modal-body"><div class="form-grid">
+        <div class="field"><label>Bank name</label><input type="text" name="bank_name" id="be_bank" maxlength="120"></div>
+        <div class="field"><label>Account holder name</label><input type="text" name="account_holder_name" id="be_holder" maxlength="150"></div>
+        <div class="field"><label>Account number (9 to 18 digits)</label><input type="text" name="bank_account_no" id="be_acc" maxlength="30" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label>IFSC (example HDFC0001234)</label><input type="text" name="ifsc_code" id="be_ifsc" maxlength="11" style="text-transform:uppercase" autocomplete="off"></div>
+        <div class="field"><label>Branch (optional)</label><input type="text" name="bank_branch" id="be_branch" maxlength="150"></div>
+        <div class="field"><label>Status</label><select name="bank_status" id="be_status"><option value="UNVERIFIED">Unverified</option><option value="VERIFIED">Verified</option><option value="INACTIVE">Inactive (no payment)</option></select></div>
+      </div></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('bankEditModal').classList.remove('open')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save bank details</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <script>
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('.bank-edit-btn'); if(!b) return;
+    var d = b.dataset, g = function(i){ return document.getElementById(i); };
+    g('bankEditForm').action = d.url; g('bankEditTitle').textContent = 'Edit bank details - ' + d.name;
+    g('be_bank').value = d.bank; g('be_holder').value = d.holder || d.name; g('be_acc').value = d.acc;
+    g('be_ifsc').value = d.ifsc; g('be_branch').value = d.branch; g('be_status').value = d.status || 'UNVERIFIED';
+    g('bankEditModal').classList.add('open'); g('be_acc').focus();
+  });
   function filterBtTable(){
     const q = document.getElementById('btSearch').value.toLowerCase();
     document.querySelectorAll('#btTable tbody tr').forEach(r => { r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; });

@@ -313,3 +313,5 @@ from . import undo as _undo  # noqa: E402
 urlpatterns += _undo.urlpatterns
 from . import mark_absent_module as _abs  # noqa: E402
 urlpatterns += _abs.urlpatterns
+from . import bank_edit_module as _bke  # noqa: E402
+urlpatterns += _bke.urlpatterns
