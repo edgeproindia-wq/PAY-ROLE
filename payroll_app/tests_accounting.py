@@ -83,12 +83,11 @@ class FigureTests(AccBase):
         fig = run_figures(self.co, self.run)
         self.assertEqual((fig['employer_pf'], fig['employer_esi']), (D('3600.00'), D('650.00')))
 
-    def test_a_missing_company_percentage_gives_no_employer_share_and_a_note(self):
+    def test_a_missing_company_percentage_uses_the_statutory_rate(self):
         CompanySettings.objects.filter(company=self.co).update(pf_percentage=0)
         AccountingSettings.objects.create(company=self.co, employer_pf_percent=D('12'), employer_esi_percent=D('0'))
         fig = run_figures(self.co, self.run)
-        self.assertEqual(fig['employer_pf'], D('0'))
-        self.assertTrue(any('missing in Company Settings' in n for n in fig['notes']))
+        self.assertEqual(fig['employer_pf'], D('3600.00'))        # 12% employee rate and 12% employer rate from the statutory table
 
 
 class PostingTests(AccBase):
@@ -97,13 +96,13 @@ class PostingTests(AccBase):
         e = JournalEntry.objects.get()
         self.assertRedirects(r, reverse('acc_journal_detail', args=[e.pk]))
         self.assertRegex(e.voucher_no, r'^SJ-\d{4}-0001$')
-        self.assertEqual((e.kind, e.status, e.total_debit, e.total_credit, e.created_by), ('SALARY', 'POSTED', D('50000'), D('50000'), self.owner))
+        self.assertEqual((e.kind, e.status, e.total_debit, e.total_credit, e.created_by), ('SALARY', 'POSTED', D('54250'), D('54250'), self.owner))       # salary 50,000 + employer PF 3,600 + employer ESI 650
         a = self.amounts(e)
         self.assertEqual(a['SALARY_EXPENSE:Engineering'], (D('30000'), D('0')))
         self.assertEqual(a['SALARY_EXPENSE:Admin'], (D('20000'), D('0')))
         self.assertEqual(a['SALARY_PAYABLE'], (D('0'), D('44250')))
         self.assertEqual((a['PF_PAYABLE'][1], a['ESI_PAYABLE'][1], a['TDS_PAYABLE'][1], a['PT_PAYABLE'][1], a['LOAN_RECOVERY'][1], a['OTHER_DEDUCTIONS'][1]),
-                         (D('3600'), D('150'), D('500'), D('400'), D('1000'), D('100')))
+                         (D('7200'), D('800'), D('500'), D('400'), D('1000'), D('100')))
         self.assertTrue(AuditLog.objects.filter(action='CREATE', model_name='JournalEntry', company=self.co).exists())
 
     def test_employer_contribution_entries_are_added_when_the_percentages_are_set(self):
@@ -302,7 +301,7 @@ class PageTests(AccBase):
         self.journal()
         for name in ('acc_journals', 'acc_payable', 'acc_employer', 'acc_statutory', 'acc_loans', 'acc_allocation', 'acc_mapping', 'acc_export', 'acc_reconcile'):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
-        self.assertContains(self.client.get(reverse('acc_statutory')), '3600.00')
+        self.assertContains(self.client.get(reverse('acc_statutory')), '7200.00')       # employee 3,600 + employer 3,600
         self.assertContains(self.client.get(reverse('acc_loans'), {'run': self.run.pk}), 'E1')
 
     def test_cost_allocation_splits_by_department(self):

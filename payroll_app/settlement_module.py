@@ -86,6 +86,9 @@ def _approve(request, s):
     s.previous_employee_status = emp.employment_status
     Employee.objects.filter(pk=emp.pk).update(employment_status='TERMINATED' if s.exit_type == 'TERMINATED' else 'RESIGNED')
     ArrearsRecord.objects.filter(employee=emp, paid_in_run__isnull=True, settled_in__isnull=True).update(settled_in=s)
+    if s.items.filter(code='E_REIMB', amount__gt=0).exists():           # the claims in the settlement are now paid; payroll must not pay them again
+        from .models import Reimbursement
+        Reimbursement.objects.filter(employee=emp, status='APPROVED', paid_in_run__isnull=True, settled_in__isnull=True).update(settled_in=s)
     closed = []
     for it in s.items.filter(code__startswith='D_LOAN_'):
         pk = int(it.code.split('_')[-1])
@@ -104,6 +107,8 @@ def _approve(request, s):
 def _reopen(request, s, reason):
     Employee.objects.filter(pk=s.employee_id).update(employment_status=s.previous_employee_status or 'ACTIVE')
     ArrearsRecord.objects.filter(settled_in=s).update(settled_in=None)
+    from .models import Reimbursement
+    Reimbursement.objects.filter(settled_in=s).update(settled_in=None)
     for pk in [x for x in s.closed_loans.split(',') if x]:
         Loan.objects.filter(pk=int(pk), status='CLOSED').update(status='ACTIVE', notes='')
     s.status, s.approved_by, s.approved_at, s.closed_loans, s.reopen_reason = 'DRAFT', None, None, '', reason[:255]

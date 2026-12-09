@@ -283,6 +283,8 @@ urlpatterns += _adv.urlpatterns
 
 from . import ledger_module as _leaveled  # noqa: E402
 urlpatterns += _leaveled.urlpatterns
+from . import fixes_module13 as _fx13  # noqa: E402
+urlpatterns += _fx13.urlpatterns
 
 from . import salary_structure_actions as _ssa  # noqa: E402
 urlpatterns += _ssa.urlpatterns

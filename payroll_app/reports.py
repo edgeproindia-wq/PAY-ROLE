@@ -79,9 +79,9 @@ def employer_rates(company):
     from .accounting_models import AccountingSettings
     cs = _model('CompanySettings').objects.filter(company=company).first()
     acc = AccountingSettings.objects.filter(company=company).first()
-    return (_d(getattr(cs, 'pf_percentage', 0)) if cs else ZERO, _d(getattr(cs, 'esi_percentage', 0)) if cs else ZERO,
-            _d(acc.employer_pf_percent) if acc else ZERO, _d(acc.employer_esi_percent) if acc else ZERO,
-            _d(getattr(cs, 'pf_wage_ceiling', 0)) if cs else ZERO)
+    from .fixes_module13 import employer_share_rates
+    b_pf, b_esi, e_pf, e_esi = (_d(x) for x in employer_share_rates(company))
+    return (b_pf, b_esi, e_pf, e_esi, _d(getattr(cs, 'pf_wage_ceiling', 0)) if cs else ZERO)
 
 
 def employer_pf(line, rates):

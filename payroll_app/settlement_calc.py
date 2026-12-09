@@ -129,6 +129,12 @@ def compute(s):
             enc_notes.append(f'{pol.leave_type}: {rem:g} days x Rs {per_day}')
     out.append(('E', 'E_LEAVE', 'Leave encashment', q(enc_total), '; '.join(enc_notes) or 'No encashable leave balance (or no leave policy with encashment).', 30))
 
+    # 3b. approved reimbursement claims not yet paid
+    from .models import Reimbursement
+    claims = list(Reimbursement.objects.filter(employee=emp, status='APPROVED', paid_in_run__isnull=True, settled_in__isnull=True))
+    claim_total = q(sum((c.amount for c in claims), D0))
+    out.append(('E', 'E_REIMB', 'Unpaid reimbursements', claim_total, f'{len(claims)} approved claim(s) not yet paid.' if claims else 'No approved unpaid claims.', 35))
+
     # 4. notice period
     current = salary_for_period(emp, (lwd.replace(day=1), lwd))
     gross_now = Decimal(current.gross_salary) if current else Decimal(0)

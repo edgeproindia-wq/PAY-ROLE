@@ -145,10 +145,8 @@ def run_figures(company, run):
     """Everything the journals need from one payroll run. Nothing is written."""
     cs = CompanySettings.objects.filter(company=company).first()
     acc = AccountingSettings.objects.filter(company=company).first()
-    base_pf = _d(getattr(cs, 'pf_percentage', 0)) if cs else ZERO
-    base_esi = _d(getattr(cs, 'esi_percentage', 0)) if cs else ZERO
-    emp_pf_pct = _d(acc.employer_pf_percent) if acc else ZERO
-    emp_esi_pct = _d(acc.employer_esi_percent) if acc else ZERO
+    from .fixes_module13 import employer_share_rates      # a percentage left at 0 uses the statutory rate, so employer PF / ESI is not missed
+    base_pf, base_esi, emp_pf_pct, emp_esi_pct = (_d(x) for x in employer_share_rates(company, run))
     t = {k: ZERO for k in ('earnings', 'pf', 'esi', 'tds', 'pt', 'loan', 'advance', 'insurance', 'other', 'diff', 'net', 'deductions')}
     dept = defaultdict(lambda: {'count': 0, 'earnings': ZERO})
     employer_pf = employer_esi = ZERO

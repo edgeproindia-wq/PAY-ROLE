@@ -242,13 +242,15 @@ def calculate_line(run, employee, period):
     arrears_total = q(sum((a.total_arrears for a in arrears_qs), Decimal('0')))
     arrears_qs.update(paid_in_run=run)
 
-    reimb_qs = Reimbursement.objects.filter(employee=employee, status='APPROVED', paid_in_run__isnull=True)
+    reimb_qs = Reimbursement.objects.filter(employee=employee, status='APPROVED', paid_in_run__isnull=True, settled_in__isnull=True)
     reimb_total = q(sum((r.amount for r in reimb_qs), Decimal('0')))
     reimb_qs.update(paid_in_run=run)
 
     pf = q(pf_wages * pf_rate)
     from .statutory_rules import esi_limit_on
-    esi = q(earned_gross * esi_rate) if gross <= esi_limit_on(period[1] if period else datetime.date.today()) else Decimal('0.00')
+    from .fixes_module13 import esi_continues         # cover continues to the end of the contribution period once ESI has been taken in it
+    _covered = gross <= esi_limit_on(period[1] if period else datetime.date.today()) or bool(period and esi_continues(employee, run, period))
+    esi = q(earned_gross * esi_rate) if _covered else Decimal('0.00')
     tax_year = tax_year_for_period(period)
     tds = monthly_tds(gross * 12, tax_year)
     # Optional deductions: all 0 unless HR configured PT slabs, loans or insurance.
@@ -274,7 +276,7 @@ def calculate_line(run, employee, period):
 
     total_earnings = q(earned_gross + arrears_total + reimb_total + other_earn)
     total_deductions = q(pf + esi + tds + pt + loan_total + advance_total + insurance + other_ded)
-    net = q(max(total_earnings - total_deductions, Decimal('0')))
+    net = q(total_earnings - total_deductions)           # never hidden: a negative net pay stays negative and stops validation
 
     return {
         'payslip_number': f"PS-{run.pk:05d}-{employee.employee_code}",

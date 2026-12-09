@@ -134,8 +134,7 @@ class FigureTests(RepBase):
 
     def test_ctc_with_and_without_employer_percentages(self):
         r = self.get('ctc', **self.sep_params())
-        self.assertContains(r, 'percentages are not set')
-        self.assertEqual(rows_of(r)[0][6][0], '32,000.00')
+        self.assertEqual(rows_of(r)[0][6][0], '33,800.00')            # the statutory employer rates apply until you set your own
         AccountingSettings.objects.create(company=self.co, employer_pf_percent=D('12'), employer_esi_percent=D('3.25'))
         r = self.get('ctc', **self.sep_params())
         first = rows_of(r)[0]
@@ -189,8 +188,8 @@ class FigureTests(RepBase):
         r2 = self.get('pf', **self.sep_params())
         self.assertContains(r2, 'UAN numbers are not stored')
 
-    def test_pf_report_warns_when_the_employer_percentage_is_not_set(self):
-        self.assertContains(self.get('pf', **self.sep_params()), 'Employer PF percentage is not set')
+    def test_pf_report_uses_the_statutory_employer_rate_when_none_is_set(self):
+        self.assertNotContains(self.get('pf', **self.sep_params()), 'Employer PF percentage is not set')
 
     def test_esi_pt_and_tds_reports_list_only_people_with_an_amount(self):
         self.assertEqual([x[0][0] for x in rows_of(self.get('esi', **self.sep_params()))], ['E2'])

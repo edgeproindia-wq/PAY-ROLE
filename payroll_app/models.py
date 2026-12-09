@@ -338,6 +338,9 @@ class Reimbursement(VersionedModel):
     paid_in_run = models.ForeignKey(
         'PayrollRun', on_delete=models.SET_NULL, null=True, blank=True, related_name='reimbursements_paid'
     )
+    settled_in = models.ForeignKey(
+        'payroll_app.FinalSettlement', on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )          # paid through a full and final settlement (reimbursement)
 
     class Meta:
         ordering = ['-date']
