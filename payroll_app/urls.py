@@ -311,3 +311,5 @@ urlpatterns += _smg.urlpatterns
 
 from . import undo as _undo  # noqa: E402
 urlpatterns += _undo.urlpatterns
+from . import mark_absent_module as _abs  # noqa: E402
+urlpatterns += _abs.urlpatterns

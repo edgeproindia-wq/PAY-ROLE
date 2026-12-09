@@ -9,7 +9,7 @@
     <p class="page-subtitle">Track and review employee leave requests</p>
   </div>
   <div class="page-actions">
-    <button class="btn btn-primary" onclick="document.getElementById('addLeaveModal').classList.add('open')">+ New Leave Request</button>
+    {% if request.user.role == 'EMPLOYEE' %}<button class="btn btn-primary" onclick="document.getElementById('addLeaveModal').classList.add('open')">+ New Leave Request</button>{% else %}<button class="btn btn-primary" id="markAbsentBtn" onclick="document.getElementById('markAbsentModal').classList.add('open')">Mark Absent</button>{% endif %}
   </div>
 </div>
 
@@ -101,6 +101,27 @@
     </form>
   </div>
 </div>
+
+{% if request.user.role != 'EMPLOYEE' %}
+<div class="modal-overlay" id="markAbsentModal">
+  <div class="modal-box">
+    <div class="modal-head"><h3>Mark Absent</h3><button type="button" class="modal-close" onclick="document.getElementById('markAbsentModal').classList.remove('open')">&times;</button></div>
+    <form method="post" action="{% url 'mark_absent' %}">
+      {% csrf_token %}
+      <div class="modal-body"><div class="form-grid">
+        <div class="field"><label>Employee</label><select name="employee" required><option value="">Choose employee</option>{% for e in form.fields.employee.queryset %}<option value="{{ e.pk }}">{{ e.employee_code }} - {{ e.full_name }}</option>{% endfor %}</select></div>
+        <div class="field"><label>From date</label><input type="date" name="from_date" required></div>
+        <div class="field"><label>To date (leave empty for one day)</label><input type="date" name="to_date"></div>
+        <div class="field"><label>Reason (optional)</label><input type="text" name="reason" maxlength="200" placeholder="Example: No information given"></div>
+      </div></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('markAbsentModal').classList.remove('open')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Mark Absent</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 
 <script>
   function filterLvTable(){
