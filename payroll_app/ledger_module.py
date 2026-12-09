@@ -258,6 +258,8 @@ def detail_rows(line, variable=()):
 def write_details(line):
     from .models_advanced import VariablePay
     variable = [(vp.get_kind_display(), vp.amount) for vp in VariablePay.objects.filter(employee_id=line.employee_id, paid_in_run_id=line.payroll_run_id)]
+    from .models_overtime import OvertimeClaim
+    variable += [('Overtime allowance', c.amount) for c in OvertimeClaim.objects.filter(employee_id=line.employee_id, paid_in_run_id=line.payroll_run_id)]
     PayrollDetail.objects.filter(line=line).delete()
     PayrollDetail.objects.bulk_create([PayrollDetail(line=line, kind=k, code=c, label=lab, amount=a, sort=s) for k, c, lab, a, s in detail_rows(line, variable)])
 

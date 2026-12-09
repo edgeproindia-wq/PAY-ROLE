@@ -166,6 +166,7 @@ def attendance_earnings(employee, run, period, gross, days_in_month):
     """Overtime + shift allowance + approved leave encashment for this payroll month. Returns (amount, taxable_amount).
     Everything is 0 unless HR switched overtime on, set a shift allowance, or approved an encashment."""
     total = D(0)
+    taxable = D(0)
     enc = LeaveEncashment.objects.filter(employee=employee, status='APPROVED', paid_in_run__isnull=True)
     enc_total = sum((e.amount for e in enc), D(0))
     if enc_total:
@@ -177,15 +178,20 @@ def attendance_earnings(employee, run, period, gross, days_in_month):
         if rules.policy.ot_enabled or has_allow:
             recs = {a.date: a for a in Attendance.objects.filter(employee=employee, date__range=period)}
             s = employee_month(employee, period[0], period[1], rules, recs)
-            if rules.policy.ot_enabled and s['ot_min'] and days_in_month:
+            ot_paid = D(0)
+            if rules.policy.ot_enabled and rules.policy.ot_approval_required:
+                from .overtime_module import approved_overtime      # only overtime that HR has approved
+                ot_paid = approved_overtime(employee, run, period)
+            elif rules.policy.ot_enabled and s['ot_min'] and days_in_month:
                 hours = D(s['ot_min']) / 60
                 cap = D(rules.policy.ot_cap_hours)
                 if cap:
                     hours = min(hours, cap)
                 rate = D(gross) / days_in_month / D(rules.policy.ot_hours_per_day) * D(rules.policy.ot_multiplier)
-                total += hours * rate
-            total += s['allow_amount']
-    return q2(total), D(0)
+                ot_paid = hours * rate
+            total += ot_paid + s['allow_amount']
+            taxable = ot_paid + s['allow_amount']                  # overtime and shift allowance are taxable pay
+    return q2(total), q2(taxable)
 
 
 # ------------------------------------------------------------------ leave policy balance
@@ -374,6 +380,7 @@ def ac_policy(request):
                 pol.ot_multiplier = D(request.POST.get('ot_multiplier') or '1')
                 pol.ot_hours_per_day = D(request.POST.get('ot_hours_per_day') or '8')
                 pol.ot_cap_hours = int(request.POST.get('ot_cap_hours') or 0)
+                pol.ot_approval_required = request.POST.get('ot_approval_required') == 'on'
                 if pol.ot_hours_per_day <= 0 or pol.ot_multiplier < 0:
                     raise ValueError
                 pol.save()

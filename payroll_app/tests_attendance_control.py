@@ -174,6 +174,7 @@ class EncashAndPayrollTests(Base):
         run.delete()
         p = AttendancePolicy.objects.get(company=self.c1)
         p.ot_enabled = True
+        p.ot_approval_required = False                        # direct payment, no approval step
         p.save()
         run = self.run_payroll()
         gross = D('50000')

@@ -16,6 +16,7 @@ class AttendancePolicy(models.Model):
     ot_multiplier = models.DecimalField(max_digits=4, decimal_places=2, default=1)
     ot_hours_per_day = models.DecimalField(max_digits=4, decimal_places=1, default=8, help_text='Hours that make one day of pay')
     ot_cap_hours = models.PositiveSmallIntegerField(default=0, help_text='Maximum overtime hours paid in a month (0 = no limit)')
+    ot_approval_required = models.BooleanField(default=True, help_text='Overtime is paid only after HR approves it')
 
     def __str__(self):
         return f'Attendance rules - {self.company}'

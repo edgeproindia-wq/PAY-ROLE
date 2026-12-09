@@ -320,3 +320,5 @@ def release_claims(run, employees):
     Reimbursement.objects.filter(paid_in_run=run, employee__in=employees).update(paid_in_run=None)
     from .advanced_module import release_variable_pay
     release_variable_pay(run, employees)
+    from .overtime_module import release_overtime
+    release_overtime(run, employees)

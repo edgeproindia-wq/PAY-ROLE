@@ -12,7 +12,7 @@ from .templatetags.np_nav import SECTIONS, flat_pages, locate, np_nav, np_nav_cs
 from .tests import make_company, make_user
 
 OWNER = 'COMPANY_OWNER'
-ADDED_LATER = {'shift_assign', 'hr_day_hours'}          # pages from later packs: in the order when they exist, skipped when they do not
+ADDED_LATER = {'shift_assign', 'hr_day_hours', 'ot_approval'}          # pages from later packs: in the order when they exist, skipped when they do not
 MAIN_ITEMS = ['Dashboard', 'Organisation & Payroll Configuration', 'Employee Payroll Master', 'Attendance & Payable Days', 'Approval & Workflow Management',
               'HRMS & External System Integration', 'Salary Component Master', 'Salary Structure & CTC Management', 'Monthly Payroll Processing',
               'Statutory Compliance', 'Arrears & Adjustments', 'Loan & Advance Management', 'Payslip Management', 'Bank Payment Management',
