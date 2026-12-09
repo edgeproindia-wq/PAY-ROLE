@@ -281,6 +281,9 @@ urlpatterns += _fnf.urlpatterns
 from . import advanced_module as _adv  # noqa: E402
 urlpatterns += _adv.urlpatterns
 
+from . import ledger_module as _leaveled  # noqa: E402
+urlpatterns += _leaveled.urlpatterns
+
 from . import salary_structure_actions as _ssa  # noqa: E402
 urlpatterns += _ssa.urlpatterns
 

@@ -546,5 +546,9 @@ from . import advanced_module as _advanced  # noqa: E402
 
 _advanced.register_reports()          # the anomaly report and the branch split by the Branch master
 
+from . import ledger_module as _ledger  # noqa: E402
+
+_ledger.register_reports()            # leave ledger report and pay head detail report
+
 urlpatterns = [path('reports/' + s['key'] + '/', make_view(k), name=s['name']) for k, s in REPORTS.items()]
 urlpatterns.append(path('reports/export-center/', rep_export_center, name='rep_export_center'))
