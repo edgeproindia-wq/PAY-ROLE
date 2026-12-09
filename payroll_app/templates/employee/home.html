@@ -13,7 +13,7 @@
   .ep-kpi{background:#fff;border:1px solid #e6e8ef;border-radius:12px;padding:16px 18px}
   .ep-kpi small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#64748b}
   .ep-kpi b{display:block;font-size:22px;margin-top:6px}
-  .ep-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+  .ep-grid{column-count:2;column-gap:16px}  /* MASONRY-COLUMNS: cards fill two columns evenly */
   .ep-card{background:#fff;border:1px solid #e6e8ef;border-radius:12px;padding:18px 20px;margin-bottom:16px}
   .ep-card h2{font-size:16px;font-weight:800;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
   .ep-card h2 a{font-size:13px;font-weight:600;color:#179042;text-decoration:none}
@@ -30,10 +30,11 @@
   .ep-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .ep-links a{display:block;padding:12px 14px;border:1px solid #e6e8ef;border-radius:10px;color:#0f172a;text-decoration:none;font-weight:600;font-size:14px}
   .ep-links a:hover{border-color:#179042;color:#179042}
-  .ep-grid > div{min-width:0}
+  .ep-grid > div{display:contents}
+  .ep-grid .ep-card,.ep-grid > div > *{break-inside:avoid;-webkit-column-break-inside:avoid}
   .ep-card{overflow-x:auto}
   .ep td{overflow-wrap:anywhere}
-  @media (max-width:900px){.ep-kpis{grid-template-columns:1fr 1fr}.ep-grid{grid-template-columns:1fr}}
+  @media (max-width:900px){.ep-kpis{grid-template-columns:1fr 1fr}.ep-grid{column-count:1}}
 </style>
 <div class="ep">
 {% if no_employee %}
@@ -59,6 +60,21 @@
 
   <div class="ep-grid">
     <div>
+      <div class="ep-card">
+        <h2>Quick actions</h2>
+        <div class="ep-links">
+          <a id="essHubLink" href="{% url 'ess_hub' %}" style="grid-column:1/-1;background:#effaf3;border-color:#179042;color:#179042">&#127968; My Self Service: profile, salary, tax, bank, requests</a>
+          <a href="{% url 'leave_management' %}">&#127796; Apply leave</a>
+          <a href="{% url 'attendance' %}">&#128197; My attendance</a>
+          <a href="{% url 'reimbursement' %}">&#129534; Submit a claim</a>
+          <a href="{% url 'investment_declaration' %}">&#128176; Investment declaration</a>
+          <a href="{% url 'payslips' %}">&#128196; All payslips</a>
+          <a href="{% url 'notifications' %}">&#128276; Notifications</a>
+          <a href="{% url 'grievances' %}">&#128172; Raise a grievance</a>
+          <a href="{% url 'password_change' %}">&#128273; Change password</a>
+        </div>
+      </div>
+
       <div class="ep-card">
         <h2>My Payslips <a href="{% url 'payslips' %}">View all</a></h2>
         {% if payslips %}
@@ -119,20 +135,6 @@
     </div>
 
     <div>
-      <div class="ep-card">
-        <h2>Quick actions</h2>
-        <div class="ep-links">
-          <a id="essHubLink" href="{% url 'ess_hub' %}" style="grid-column:1/-1;background:#effaf3;border-color:#179042;color:#179042">&#127968; My Self Service: profile, salary, tax, bank, requests</a>
-          <a href="{% url 'leave_management' %}">&#127796; Apply leave</a>
-          <a href="{% url 'attendance' %}">&#128197; My attendance</a>
-          <a href="{% url 'reimbursement' %}">&#129534; Submit a claim</a>
-          <a href="{% url 'investment_declaration' %}">&#128176; Investment declaration</a>
-          <a href="{% url 'payslips' %}">&#128196; All payslips</a>
-          <a href="{% url 'notifications' %}">&#128276; Notifications</a>
-          <a href="{% url 'grievances' %}">&#128172; Raise a grievance</a>
-          <a href="{% url 'password_change' %}">&#128273; Change password</a>
-        </div>
-      </div>
 
 
       {% include "partials/notifications_card.html" with variant="ep" %}

@@ -23,5 +23,4 @@ class EmployeeDashboardLayoutTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode()
         self.assertIn('BALANCED-COLUMNS', html)
-        self.assertLess(html.index('Recent leave'), html.index('Quick actions'))
-        self.assertLess(html.index('Announcements'), html.index('Quick actions'))
+        self.assertIn('MASONRY-COLUMNS', html)
