@@ -10,6 +10,10 @@
 .sa .fx-table td,.sa .fx-table th{vertical-align:middle;padding:8px 12px}
 .sa .fx-table input[type=checkbox]{width:18px;height:18px;margin:0}
 .sa .fx-table tr.emprow{height:44px}
+.sa .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;padding:8px;border:1px dashed #94a3b8;border-radius:8px;background:#f0fdf4;margin:8px 0;max-height:130px;overflow:auto}
+.sa .chip{display:inline-flex;align-items:center;gap:6px;background:#15803d;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.sa .chip:hover{background:#166534}
+.sa .chips .none{color:#64748b;font-size:13px;align-self:center}
 .sa h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
 </style>
   <div class="fx-card"><h1>Assign shifts</h1>
@@ -30,6 +34,8 @@
       <button class="fx-btn" type="button" id="tickShown">Tick all shown</button>
       <button class="fx-btn" type="button" id="untickAll">Clear ticks</button>
     </div>
+    <div class="muted" style="margin:6px 0 0"><b>Selected employees</b> (click an ID to remove it)</div>
+    <div class="chips" id="selectedBox"><span class="none">Nobody ticked yet. Tick employees below and their IDs appear here.</span></div>
     <div class="muted" style="margin:6px 0"><b id="pickedCount">0</b> ticked &middot; <span id="shownCount">{{ rows|length }}</span> shown of {{ rows|length }}</div>
     <div class="fx-table"><table>
       <tr><th style="width:60px">Tick</th><th>Employee</th><th>Department</th><th>Current shift (today)</th></tr>
@@ -45,7 +51,14 @@
 (function(){
   var rows=[].slice.call(document.querySelectorAll('.emprow')), $=function(i){return document.getElementById(i)};
   function shown(r){return r.style.display!=='none'}
-  function count(){ $('pickedCount').textContent=document.querySelectorAll('.pick:checked').length; $('shownCount').textContent=rows.filter(shown).length; }
+  function chips(){
+    var box=$('selectedBox'), ticked=rows.filter(function(r){return r.querySelector('.pick').checked});
+    box.innerHTML='';
+    if(!ticked.length){ var n=document.createElement('span'); n.className='none'; n.textContent='Nobody ticked yet. Tick employees below and their IDs appear here.'; box.appendChild(n); return; }
+    ticked.forEach(function(r){ var c=document.createElement('span'); c.className='chip'; c.title=r.dataset.text; c.textContent=r.dataset.text.split(' ')[0]+' \u2715';
+      c.onclick=function(){ r.querySelector('.pick').checked=false; count(); }; box.appendChild(c); });
+  }
+  function count(){ $('pickedCount').textContent=document.querySelectorAll('.pick:checked').length; $('shownCount').textContent=rows.filter(shown).length; chips(); }
   function filter(){
     var t=$('empSearch').value.toLowerCase().trim(), d=$('deptFilter').value, s=$('shiftFilter').value;
     rows.forEach(function(r){ var ok=(!t||r.dataset.text.toLowerCase().indexOf(t)>-1)&&(!d||r.dataset.dept===d)&&(s!=='none'||r.dataset.noshift==='1'); r.style.display=ok?'':'none'; });
