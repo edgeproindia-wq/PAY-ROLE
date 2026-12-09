@@ -484,7 +484,14 @@ def admin_company_decide(request, pk):
         from . import credentials as _cr
         company_code = _cr.ensure_company_code(company)
         issued = []
+        kept_pw = set()          # owners who chose their own password when registering keep it
         for owner in owners:
+            if owner.has_usable_password() and not owner.must_change_password:
+                kept_pw.add(owner.pk)
+                issued.append({'name': owner.get_full_name() or owner.username, 'label': 'Company Admin', 'login_id': company_code,
+                               'password': None, 'emailed': False, 'email': owner.email,
+                               'extra': f'Company: {company.name}. User ID: {owner.username} (also works).'})
+                continue
             pw = _cr.set_default_password(owner)
             issued.append(_cr.entry(request, owner, company_code, pw, 'Company Admin',
                                     extra=f'Company: {company.name}. User ID: {owner.username} (also works).'))
@@ -500,13 +507,14 @@ def admin_company_decide(request, pk):
                 'Your Namma Payroll account is approved',
                 f"Hello {owner.get_full_name() or owner.username},\n\n"
                 f"Good news - {company.name} has been approved on Namma Payroll.\n"
-                f"You can now sign in with your username ({owner.username}) or your email:\n{login_link}\n",
+                f"You can now sign in with your username ({owner.username}) or your email:\n{login_link}\n"
+                + ("Use the same password you chose when you registered.\n" if owner.pk in kept_pw else ""),
                 [to_addr],
             ) if to_addr else (False, 'no email address on file')
             if not ok:
                 logger.warning('Approval email to user #%s failed: %s', owner.pk, err)
                 email_failed.append(to_addr or owner.username)
-        messages.success(request, f"{company.name} approved. Company ID {company_code} and a default password were generated.")
+        messages.success(request, f"{company.name} approved. Company ID {company_code}." + (" The owner signs in with the password chosen at registration." if kept_pw else " A default password was generated."))
         if email_failed:
             messages.warning(request, 'The approval email could not be sent to: ' + ', '.join(email_failed)
                              + '. The account IS active - please tell them they can sign in now.')

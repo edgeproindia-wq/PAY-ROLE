@@ -13,7 +13,7 @@ class CredentialFlowTests(TestCase):
         self.admin = User.objects.create_superuser('root', 'root@x.com', 'Admin#12345')
         self.co = Company.objects.create(name='Acme', contact_email='o@acme.com', status='PENDING_APPROVAL')
         self.owner = User.objects.create_user('acmeowner', 'o@acme.com', 'Chosen#1234', role='COMPANY_OWNER',
-                                              company=self.co, is_active=False)
+                                              company=self.co, is_active=False, must_change_password=True)
 
     def _pw(self, resp_content):
         return html.unescape(re.search(r'Default password</td><td><code[^>]*>([^<]+)</code>', resp_content).group(1))
