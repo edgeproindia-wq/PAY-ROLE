@@ -40,6 +40,8 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-seri
 .pw input{padding-right:54px}
 .eye{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;background:transparent;color:#3b6b4e;cursor:pointer;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0}
 .eye:hover{background:rgba(22,163,74,.12)}
+input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none!important}      /* Edge shows its own eye: keep only ours */
+input::-webkit-credentials-auto-fill-button{visibility:hidden;display:none!important;pointer-events:none;position:absolute;right:0}
 .btn{width:100%;height:clamp(52px,3.8vw,62px);border:0;border-radius:14px;background:linear-gradient(135deg,var(--g2),var(--g3));color:#fff;font-size:clamp(16px,1.2vw,19px);font-weight:700;cursor:pointer;margin-top:8px;box-shadow:0 14px 30px rgba(21,128,61,.3);transition:transform .12s,filter .12s}
 .btn:hover{filter:brightness(1.07)}
 .btn:active{transform:translateY(1px)}
