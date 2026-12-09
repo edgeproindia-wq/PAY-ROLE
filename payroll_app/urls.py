@@ -315,3 +315,5 @@ from . import mark_absent_module as _abs  # noqa: E402
 urlpatterns += _abs.urlpatterns
 from . import bank_edit_module as _bke  # noqa: E402
 urlpatterns += _bke.urlpatterns
+from . import login_check_module as _lck  # noqa: E402
+urlpatterns += _lck.urlpatterns

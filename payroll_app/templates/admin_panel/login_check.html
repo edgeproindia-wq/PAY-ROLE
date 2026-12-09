@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Login check{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Login check &middot; {{ company.name }}</h1>
+<p class="page-subtitle">Shows exactly why this company's owner can or cannot sign in. Nothing here changes any data.</p></div>
+<a class="btn btn-outline" href="{% url 'admin_company_list' %}">Back to clients</a></div>
+
+<div class="card"><div class="card-body">
+  <h3>1. Company</h3>
+  <table><tbody>
+    <tr><td>Status</td><td><b>{{ company.get_status_display }}</b></td></tr>
+    <tr><td>Company ID</td><td><code>{{ company.company_code|default:"(not generated yet)" }}</code></td></tr>
+    <tr><td>Owner accounts</td><td>{{ owner_count }}{% if owner_count != 1 %} &mdash; <b style="color:#b91c1c">Company ID login needs exactly one owner</b>{% endif %}</td></tr>
+  </tbody></table>
+</div></div>
+
+{% for r in rows %}
+<div class="card"><div class="card-body">
+  <h3>2. Owner account: {{ r.user.get_full_name|default:r.user.username }}</h3>
+  <table><tbody>
+    <tr><td>Username</td><td><code>{{ r.user.username }}</code></td></tr>
+    <tr><td>Email</td><td>{{ r.user.email|default:"(none)" }}</td></tr>
+    <tr><td>Active</td><td>{{ r.user.is_active|yesno:"Yes,NO" }}</td></tr>
+    <tr><td>Email verified</td><td>{{ r.user.email_verified|yesno:"Yes,NO" }}</td></tr>
+    <tr><td>Must change password at first login</td><td>{{ r.user.must_change_password|yesno:"Yes,No" }}</td></tr>
+    <tr><td>Result</td><td>{% if r.problems %}<b style="color:#b91c1c">Cannot sign in: {{ r.problems|join:", " }}</b>{% else %}<b style="color:#166534">Account is ready to sign in</b>{% endif %}</td></tr>
+  </tbody></table>
+</div></div>
+{% endfor %}
+
+<div class="card"><div class="card-body">
+  <h3>3. What each login ID resolves to</h3>
+  <table><thead><tr><th>Typed on login page</th><th>Accounts found</th><th>Result</th></tr></thead><tbody>
+  {% for l in lookups %}<tr><td><code>{{ l.ident }}</code></td><td>{{ l.count }}</td><td>{% if l.ok %}<b style="color:#166534">OK</b>{% elif l.count == 0 %}<b style="color:#b91c1c">No account</b>{% elif l.count > 1 %}<b style="color:#b91c1c">More than one account: login refused</b>{% else %}<b style="color:#b91c1c">Resolves to a different account</b>{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h3>4. Test a password</h3>
+  <p class="text-sm text-muted">Type the password exactly as you do on the login page. It is only compared, never stored.</p>
+  <form method="post" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">{% csrf_token %}
+    <input type="text" name="password" autocomplete="off" placeholder="Password to test" style="min-width:260px">
+    <button class="btn btn-primary" type="submit">Test</button>
+  </form>
+  {% if typed %}
+    <p style="margin-top:12px">{% if typed.ok %}<b style="color:#166534">Password MATCHES the owner account.</b>{% elif typed.trimmed_ok %}<b style="color:#b45309">Matches only after removing spaces at the start or end. Type it without extra spaces.</b>{% else %}<b style="color:#b91c1c">Password does NOT match.</b> You typed {{ typed.length }} characters. If this is the default password, use Reset password and try the new one.{% endif %}</p>
+  {% endif %}
+</div></div>
+{% endblock %}
