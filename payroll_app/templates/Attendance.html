@@ -8,7 +8,7 @@
     <p class="page-subtitle">Daily attendance records per employee</p>
   </div>
   <div class="page-actions">
-<a class="btn btn-primary btn-sm no-print" id="assignShiftsTop" href="{% url 'shift_assign' %}" style="margin-right:8px">Assign Shifts</a>
+{% if request.user.role == 'COMPANY_OWNER' %}<a class="btn btn-primary btn-sm no-print" id="assignShiftsTop" href="{% url 'shift_assign' %}" style="margin-right:8px">Assign Shifts</a>{% endif %}
 <span class="no-print" id="attRefreshWrap" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin-right:8px;">
   <button type="button" class="btn btn-outline btn-sm" id="attRefreshBtn" title="Reload the attendance records">&#8635; Refresh</button>
   <label class="text-sm" style="display:inline-flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" id="attAutoBox"> Auto-refresh every minute</label>
