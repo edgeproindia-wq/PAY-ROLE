@@ -1,17 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Assign shifts{% endblock %}
 {% block content %}{% include "features/_ui.html" %}
-<div class="fx sa">
-<style>
-.sa .fx-filters{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
-.sa .fx-filters label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:0}
-.sa .fx-filters select,.sa .fx-filters input[type=date],.sa .fx-filters input[type=search]{box-sizing:border-box;height:42px;width:230px;padding:0 12px;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0}
-.sa .fx-filters .fx-btn{height:42px;padding:0 18px;margin:0}
-.sa .fx-table td,.sa .fx-table th{vertical-align:middle;padding:8px 12px}
-.sa .fx-table input[type=checkbox]{width:18px;height:18px;margin:0}
-.sa .fx-table tr.emprow{height:44px}
-.sa h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
-</style>
+<div class="fx">
   <div class="fx-card"><h1>Assign shifts</h1>
     <div class="muted">Step 1: choose the shift and the date it starts. Step 2: tick the employees (search, or filter by department). Step 3: press Assign. A new assignment ends the earlier one the day before it starts. Create or change shifts on the <a href="{% url 'hr_shifts' %}">Shifts</a> page.</div></div>
   {% if not shifts %}<div class="fx-card"><b>There is no active shift yet.</b> Create one on the <a href="{% url 'hr_shifts' %}">Shifts</a> page first.</div>{% endif %}
