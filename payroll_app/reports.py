@@ -432,6 +432,53 @@ def r_cost_trend(c):
     return cols, rows, None, ['Up to the last 24 months that are not drafts.']
 
 
+# --------------------------------------------------------------------------- branch / department / status filter
+def _people_filter(request, company, cols, rows, totals):
+    """Optional Branch / Department / Status filter for reports whose rows are employees (they have a 'code' column).
+    Only changes what the page and its exports show; payroll itself is never touched."""
+    if not any(k == 'code' for k, _l, _t in cols):
+        return rows, totals, None
+    info = {}
+    qs = Employee.objects.filter(company=company)
+    try:
+        qs = qs.select_related('org_allocation__branch', 'org_allocation__department')
+    except Exception:
+        pass
+    for e in qs:
+        al = getattr(e, 'org_allocation', None)
+        dept = ((al.department.name if al is not None and al.department_id else '') or e.department or '').strip()
+        info[e.employee_code] = (al.branch_id if al is not None else None, dept, e.employment_status)
+    try:
+        from .org_models import Branch
+        branches = list(Branch.objects.filter(company=company).order_by('name'))
+    except Exception:
+        branches = []
+    depts = sorted({v[1] for v in info.values() if v[1]})
+    bid = _int(request.GET.get('branch')) or None
+    dept = (request.GET.get('dept') or '').strip()
+    status = (request.GET.get('status') or '').strip()
+    pf = {'branches': branches, 'depts': depts, 'statuses': list(Employee.EMPLOYMENT_STATUS_CHOICES),
+          'branch': bid, 'dept': dept, 'status': status, 'active': bool(bid or dept or status)}
+    if not pf['active']:
+        return rows, totals, pf
+    def ok(r):
+        v = info.get(r.get('code'))
+        return v is not None and (not bid or v[0] == bid) and (not dept or v[1] == dept) and (not status or v[2] == status)
+    rows = [r for r in rows if ok(r)]
+    if totals:
+        kinds = {k: t for k, _l, t in cols}
+        new = {}
+        for k, v in totals.items():
+            if kinds.get(k) in (M, I):
+                new[k] = sum((r.get(k) or ZERO for r in rows), ZERO) if kinds.get(k) == M else sum((r.get(k) or 0 for r in rows), 0)
+            elif kinds.get(k) is None:
+                new[k] = v
+            else:
+                new[k] = ''
+        totals = new
+    return rows, totals, pf
+
+
 # --------------------------------------------------------------------------- views
 def _selectors(request, company, spec):
     runs = list(PayrollRun.objects.filter(company=company).exclude(status='DRAFT').order_by('-created_at', '-id')[:60])
@@ -509,6 +556,7 @@ def make_view(key):
             hide_zero = custom and request.GET.get('hide_zero') == '1'
             rows = [r for r in rows if r['kind'] == 'Total' or (r['head'] in shown and not (hide_zero and not r['total']))]
             head_filter = {'heads': [(n, n in shown) for n in names], 'hide_zero': hide_zero, 'custom': custom}
+        rows, totals, people_filter = _people_filter(request, company, cols, rows, totals)
         fmt = request.GET.get('export')
         if fmt in ('csv', 'xlsx'):
             log_action(request, 'EXPORT', company=company, details=f'Report exported: {spec["title"]} ({fmt}, {len(rows)} rows)')
@@ -523,7 +571,7 @@ def make_view(key):
             'spec': spec, 'cols': [(l, kind in (M, I, P)) for _k, l, kind in cols], 'table': table, 'totals': total_cells,
             'page': page, 'qs': q.urlencode(), 'notes': notes, 'runs': runs, 'run': run, 'employee': employee, 'row_count': len(rows),
             'employees': Employee.objects.filter(company=company).order_by('employee_code')[:1000] if 'employee' in spec['needs'] else [],
-            'show_run': 'run' in spec['needs'] or key == 'arrears', 'head_filter': head_filter})
+            'show_run': 'run' in spec['needs'] or key == 'arrears', 'head_filter': head_filter, 'people_filter': people_filter})
 
     view.__name__ = 'report_' + key.replace('-', '_')
     return view

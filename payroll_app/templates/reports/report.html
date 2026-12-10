@@ -11,10 +11,16 @@
   <button class="btn btn-outline" type="button" onclick="window.print()">Print / Save as PDF</button>
   <a class="btn btn-outline" href="{% url 'rep_export_center' %}">All reports</a>
 </div></div>
-{% if show_run or employees %}
+{% if show_run or employees or people_filter %}
 <div class="card no-print" style="margin-bottom:16px;"><form class="toolbar" method="get">
   {% if show_run %}<select class="filter-select" name="run" onchange="this.form.submit()">{% for r in runs %}<option value="{{ r.pk }}" {% if run.pk == r.pk %}selected{% endif %}>{{ r.month }} ({{ r.get_status_display }})</option>{% endfor %}</select>{% endif %}
   {% if employees %}<select class="filter-select" name="employee" onchange="this.form.submit()"><option value="">Choose employee...</option>{% for e in employees %}<option value="{{ e.pk }}" {% if employee.pk == e.pk %}selected{% endif %}>{{ e.employee_code }} {{ e.first_name }} {{ e.last_name }}</option>{% endfor %}</select>{% endif %}
+  {% if people_filter %}
+  <select class="filter-select" name="branch" onchange="this.form.submit()" title="Branch"><option value="">All branches</option>{% for b in people_filter.branches %}<option value="{{ b.pk }}" {% if people_filter.branch == b.pk %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
+  <select class="filter-select" name="dept" onchange="this.form.submit()" title="Department"><option value="">All departments</option>{% for d in people_filter.depts %}<option value="{{ d }}" {% if people_filter.dept == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+  <select class="filter-select" name="status" onchange="this.form.submit()" title="Status"><option value="">All status</option>{% for v, l in people_filter.statuses %}<option value="{{ v }}" {% if people_filter.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  {% if people_filter.active %}<a class="btn btn-outline btn-sm" href="?{% if run %}run={{ run.pk }}{% endif %}">Reset</a>{% endif %}
+  {% endif %}
   <noscript><button class="btn btn-outline btn-sm" type="submit">Show</button></noscript>
 </form></div>
 {% endif %}
