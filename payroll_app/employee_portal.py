@@ -175,10 +175,13 @@ def _esc(text):
     return str(text).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
-def _file_response(doc):
+def _file_response(doc, inline=False):
     resp = HttpResponse(bytes(doc.data), content_type=doc.content_type or 'application/octet-stream')
     name = re.sub(r'[^A-Za-z0-9._-]+', '_', doc.file_name or 'document')
-    resp['Content-Disposition'] = f'attachment; filename="{name}"'
+    # View opens PDF / JPG / PNG in the browser tab; anything else is still downloaded
+    show = inline and (doc.content_type or '') in ('application/pdf', 'image/jpeg', 'image/png')
+    resp['Content-Disposition'] = f'{"inline" if show else "attachment"}; filename="{name}"'
+    resp['X-Content-Type-Options'] = 'nosniff'
     return resp
 
 
@@ -187,7 +190,8 @@ def document_download(request, pk):
     emp = _my_employee(request)
     if emp is None:
         raise Http404
-    return _file_response(get_object_or_404(EmployeeDocument.objects.exclude(status='DRAFT'), pk=pk, employee=emp))   # own documents only
+    return _file_response(get_object_or_404(EmployeeDocument.objects.exclude(status='DRAFT'), pk=pk, employee=emp),   # own documents only
+                          inline=request.GET.get('view') == '1')
 
 
 # ------------------------------------------------------------------ HR (company owner) pages
