@@ -844,7 +844,7 @@ def _frame(canvas, doc):
     canvas.restoreState()
 
 
-def build_payslip_pdf(line):
+def build_payslip_pdf_legacy(line):
     emp = line.employee
     run = line.payroll_run
     company = emp.company
@@ -1005,3 +1005,14 @@ def build_payslip_pdf(line):
              Paragraph(f'Any Discrepancy in This statement to be notified only on HR manager {hr_email} for timely action.', red)]
     doc.build(story, onFirstPage=_frame, onLaterPages=_frame)
     return buf.getvalue()
+
+
+# ---- payslip in the classic layout; the older layout stays as a fallback
+def build_payslip_pdf(line):
+    try:
+        from .payslip_classic import build_classic_payslip
+        return build_classic_payslip(line)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('Classic payslip failed, using the older layout')
+        return build_payslip_pdf_legacy(line)
