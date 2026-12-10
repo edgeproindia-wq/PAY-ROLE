@@ -16,7 +16,7 @@ class WeekOffDefaultTests(TestCase):
 
     def offs(self, emp):
         cal = build_calendar(emp, 2026, 12)
-        return [c['day'] for c in cal['cells'] if c['in_month'] and c['status'] == 'Week off']
+        return [c['day'] for c in cal['cells'] if c['in_month'] and c['auto_off']]
 
     def test_new_employee_defaults_to_four_sundays(self):
         emp = make_employee(self.co, 'DW1', 'dw1@example.com')

@@ -60,14 +60,14 @@ class WeekOffTests(TestCase):
         self.emp.week_off_count, self.emp.week_off_weekday = '4', '6'
         self.emp.save()
         cal = build_calendar(self.emp, 2026, 12)
-        offs = [c['day'] for c in cal['cells'] if c['in_month'] and c['status'] == 'Week off']
+        offs = [c['day'] for c in cal['cells'] if c['in_month'] and c['auto_off']]
         self.assertEqual(offs, [6, 13, 20, 27])
 
     def test_employee_without_pattern_still_follows_company_calendar(self):
         self.emp.week_off_count = ''
         self.emp.save()
         cal = build_calendar(self.emp, 2026, 12)
-        offs = [c['day'] for c in cal['cells'] if c['in_month'] and c['status'] == 'Week off']
+        offs = [c['day'] for c in cal['cells'] if c['in_month'] and c['auto_off']]
         self.assertEqual(offs[:3], [1, 2, 3])                           # unchanged behaviour: Monday-Friday off
 
     def test_payroll_rules_use_the_pattern_and_cache_separately(self):

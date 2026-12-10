@@ -502,7 +502,7 @@ def build_calendar(emp, year, month):
     for i in range(((offset + ndays + 6) // 7) * 7):
         d = first + datetime.timedelta(days=i)
         c = {'date': d, 'day': d.day, 'in_month': d.month == month and d.year == year, 'status': '', 'css': '', 'in': '', 'out': '',
-             'hours': '', 'ot': '', 'late': False, 'early': False, 'missing': False, 'wfh': False, 'remarks': '', 'shift': ''}
+             'hours': '', 'ot': '', 'late': False, 'early': False, 'missing': False, 'wfh': False, 'remarks': '', 'shift': '', 'auto_off': False}
         if c['in_month'] and d >= emp.date_of_joining:
             rec = recs.get(d)
             f = day_facts(emp, rec, d, rules, today)
@@ -523,6 +523,8 @@ def build_calendar(emp, year, month):
                 elif st == 'ABSENT':
                     c['status'], c['css'] = 'Absent', 'absent'
                     n_absent += 1
+                elif (rec.remarks or '').upper().startswith('WEEK OFF'):
+                    c['status'], c['css'] = 'Week off', 'weekoff'          # marked by HR from the calendar
                 else:
                     c['status'], c['css'] = ('Leave (%s)' % lv_tag) if lv_tag else 'Leave', 'leave'
                     n_leave += 1
@@ -532,9 +534,10 @@ def build_calendar(emp, year, month):
             elif f['kind'] == 'HOLIDAY':
                 c['status'], c['css'] = names.get(d) or 'Holiday', 'holiday'
             elif f['kind'] == 'WEEKLY_OFF':
-                c['status'], c['css'] = 'Week off', 'weekoff'
+                c['auto_off'] = True        # the pattern still drives payroll, but the calendar names a Week off only when HR marks it
             elif d < today:
-                c['status'], c['css'] = 'Not marked', 'notmarked'
+                c['status'], c['css'] = 'Leave', 'leave'              # no attendance on a working day: the employee did not come
+                n_leave += 1
             c['late'], c['early'], c['missing'], c['wfh'] = f['late'], f['early'], f['missing'], f['wfh']
             if f['ot'] >= rules.policy.ot_min_minutes and f['ot']:
                 c['ot'] = '%s Hrs. OT' % round(f['ot'] / 60, 1)

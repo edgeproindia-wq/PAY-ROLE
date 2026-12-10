@@ -200,10 +200,14 @@ class CalendarTests(Base):
         self.assertTrue(by[MON]['late'])
         self.assertEqual(by[datetime.date(2026, 9, 8)]['status'], 'Absent')
         self.assertEqual(by[datetime.date(2026, 9, 10)]['status'], 'Leave (CL)')
-        self.assertEqual(by[SUN]['status'], 'Week off')
+        self.assertEqual(by[SUN]['status'], '')
+        self.assertTrue(by[SUN]['auto_off'])
         self.assertEqual(data['summary']['present'], D('1.5'))
         self.assertEqual(data['summary']['absent'], D('1.5'))
-        self.assertEqual(data['summary']['leave'], D('1'))
+        # 1 approved CL + every past working day with no record (shown as Leave)
+        unmarked = len([c for c in data['cells'] if c['in_month'] and c['status'] == 'Leave'])
+        self.assertEqual(data['summary']['leave'], D('1') + D(unmarked))
+        self.assertTrue(unmarked > 0)
         self.assertTrue(all(len(w) == 7 for w in data['weeks']))
 
     def test_pages(self):

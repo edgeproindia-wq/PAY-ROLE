@@ -69,6 +69,15 @@
       <div class="kv"><div><span style="color:#64748b">First in</span><b id="dIn">—</b></div><div><span style="color:#64748b">Last out</span><b id="dOut">—</b></div><div><span style="color:#64748b">Hours</span><b id="dHrs">—</b></div><div><span style="color:#64748b">Overtime</span><b id="dOt">—</b></div></div>
       <div id="dFlags" style="margin-top:10px;font-size:12px"></div><div id="dRem" class="text-sm text-muted" style="margin-top:6px"></div>
       {% if not owner %}<a class="btn btn-outline btn-sm" style="margin-top:10px" href="{% url 'my_requests' %}">Fix a missing punch / WFH</a>{% endif %}
+      {% if owner and not locked %}
+      <form method="post" action="{% url 'attendance_mark_day' %}" id="markDayForm" style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">{% csrf_token %}
+        <input type="hidden" name="employee" value="{{ emp.pk }}"><input type="hidden" name="date" id="mdDate"><input type="hidden" name="back" value="{{ request.get_full_path }}">
+        <button class="btn btn-outline btn-sm" name="kind" value="WEEKOFF" type="submit">Mark Week off</button>
+        <button class="btn btn-outline btn-sm" name="kind" value="ABSENT" type="submit">Mark Absent</button>
+        <button class="btn btn-outline btn-sm" name="kind" value="CLEAR" type="submit">Clear</button>
+      </form>
+      <div class="text-sm text-muted" style="margin-top:6px">Applies to the selected day. Week off shows only on days you mark.</div>
+      {% endif %}
     </div>
     <div class="box"><b>Average attendance</b>
       <div class="donut" style="background:conic-gradient(#b08fd4 0 {{ summary.stop1 }}%, #6366d1 {{ summary.stop1 }}% {{ summary.stop2 }}%, #4bbfb8 {{ summary.stop2 }}% 100%)"></div>
@@ -88,6 +97,6 @@ function pick(td){document.querySelectorAll('.cal td.sel').forEach(function(x){x
   document.getElementById('dShift').textContent=c.shift||'—';document.getElementById('dStatus').textContent=c.status||'';
   document.getElementById('dIn').textContent=c.in||'—';document.getElementById('dOut').textContent=c.out||'—';document.getElementById('dHrs').textContent=c.hours||'—';document.getElementById('dOt').textContent=c.ot||'—';
   var f=[];if(c.late)f.push('Late arrival');if(c.early)f.push('Early checkout');if(c.missing)f.push('Missing punch');if(c.wfh)f.push('Work from home');
-  document.getElementById('dFlags').textContent=f.join(' · ');document.getElementById('dRem').textContent=c.remarks||'';}
+  var md=document.getElementById('mdDate');if(md)md.value=td.dataset.d;document.getElementById('dFlags').textContent=f.join(' · ');document.getElementById('dRem').textContent=c.remarks||'';}
 (function(){var t=document.querySelector('.cal td[data-d="'+new Date().toISOString().slice(0,10)+'"]')||document.querySelector('.cal td[data-d]');if(t)pick(t);})();
 </script>

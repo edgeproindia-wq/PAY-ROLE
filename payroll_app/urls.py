@@ -317,3 +317,5 @@ from . import bank_edit_module as _bke  # noqa: E402
 urlpatterns += _bke.urlpatterns
 from . import login_check_module as _lck  # noqa: E402
 urlpatterns += _lck.urlpatterns
+from . import calendar_mark_module as _calmark  # noqa: E402
+urlpatterns += _calmark.urlpatterns
