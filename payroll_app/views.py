@@ -1630,22 +1630,38 @@ def payroll_combined(request):
                     run.save(update_fields=['status'])
                     log_action(request, 'PROCESS_PAYROLL', run, details='Payroll run rejected back to draft')
             elif action == 'delete':
-                # run-delete: only runs that were never released and are not locked
-                if run.status == 'RELEASED' and run.payslips_published:
-                    messages.error(request, f"Payslips of '{run.month}' are published. Press Hide on that run first, then delete.")
-                elif run.is_locked:
-                    messages.error(request, f"'{run.month}' is locked. Unlock it first.")
+                # run-delete-v3: any run can be deleted. Published payslips are hidden and the lock is lifted automatically;
+                # money that has really moved (bank file sent / posted journal) blocks it.
+                from .bank_batch_models import BankBatch
+                from django.db.models import ProtectedError
+                month_label = run.month
+                blockers = []
+                try:
+                    if BankBatch.objects.filter(payroll_run=run, status__in=(BankBatch.FILE_GENERATED, BankBatch.SENT, BankBatch.COMPLETED)).exists():
+                        blockers.append('a bank payment file was already generated/sent for it (Bank Payments)')
+                except Exception:
+                    pass
+                try:
+                    from .accounting_models import JournalEntry
+                    if JournalEntry.objects.filter(payroll_run=run, status='POSTED').exists():
+                        blockers.append('an accounting journal is posted for it (reverse it in Accounting first)')
+                except Exception:
+                    pass
+                if blockers:
+                    messages.error(request, f"'{month_label}' cannot be deleted because " + ' and '.join(blockers) + '.')
                 else:
-                    from django.db.models import ProtectedError
-                    month_label = run.month
                     try:
                         with transaction.atomic():
+                            try:
+                                BankBatch.objects.filter(payroll_run=run).delete()   # unsent batches only (sent ones were blocked above)
+                            except Exception:
+                                pass
                             release_claims(run, Employee.objects.filter(pk__in=run.lines.values('employee')))
-                            log_action(request, 'PROCESS_PAYROLL', run, details=f'Payroll run {month_label} deleted')
+                            log_action(request, 'PROCESS_PAYROLL', run, details=f'Payroll run {month_label} deleted (status {run.status}, locked={run.is_locked}, published={run.payslips_published})')
                             run.delete()
                         messages.success(request, f"Payroll run '{month_label}' deleted.")
                     except ProtectedError:
-                        messages.error(request, f"'{month_label}' is linked to a bank batch or accounting entry and cannot be deleted.")
+                        messages.error(request, f"'{month_label}' is still linked to other records and cannot be deleted.")
             elif action == 'reprocess':
                 if run.status == 'APPROVED':
                     messages.error(request, f"'{run.month}' is approved and cannot be recalculated silently. Use Reopen (owner, with a reason) first.")

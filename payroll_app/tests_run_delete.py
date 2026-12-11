@@ -19,29 +19,28 @@ class RunDeleteTests(RepBase):
         self.assertFalse(PayrollRun.objects.filter(pk=r.pk).exists())
         self.assertFalse(PayrollRunLine.objects.filter(payroll_run_id=r.pk).exists())
 
-    def test_locked_and_published_are_kept(self):
-        a = self._run('June 2026', status='RELEASED')
+    def test_locked_and_published_released_run_is_deleted(self):
+        a = self._run('June 2026', status='RELEASED', locked=True)
         PayrollRun.objects.filter(pk=a.pk).update(payslips_published=True)
-        b = self._run('July 2026', locked=True)
-        self._post(a); self._post(b)
-        self.assertTrue(PayrollRun.objects.filter(pk=a.pk).exists())
-        self.assertTrue(PayrollRun.objects.filter(pk=b.pk).exists())
-
-    def test_released_unpublished_run_can_be_deleted(self):
-        a = self._run('June 2026', status='RELEASED')
-        PayrollRun.objects.filter(pk=a.pk).update(payslips_published=False)
         self._post(a)
         self.assertFalse(PayrollRun.objects.filter(pk=a.pk).exists())
         self.assertFalse(PayrollRunLine.objects.filter(payroll_run_id=a.pk).exists())
 
-    def test_released_run_with_bank_batch_is_kept(self):
+    def test_sent_bank_batch_blocks_delete_but_pending_batch_does_not(self):
         from .bank_batch_models import BankBatch
         a = self._run('June 2026', status='RELEASED')
-        PayrollRun.objects.filter(pk=a.pk).update(payslips_published=False)
-        try:
-            BankBatch.objects.create(company=self.co, payroll_run=a)
-        except Exception:
-            self.skipTest('BankBatch needs more fields')
+        b = self._run('July 2026', status='RELEASED')
+        BankBatch.objects.create(company=self.co, payroll_run=a, reference='B1', status=BankBatch.SENT)
+        BankBatch.objects.create(company=self.co, payroll_run=b, reference='B2', status=BankBatch.PENDING_APPROVAL)
+        self._post(a); self._post(b)
+        self.assertTrue(PayrollRun.objects.filter(pk=a.pk).exists())
+        self.assertFalse(PayrollRun.objects.filter(pk=b.pk).exists())
+
+    def test_posted_journal_blocks_delete(self):
+        import datetime
+        from .accounting_models import JournalEntry
+        a = self._run('June 2026', status='RELEASED')
+        JournalEntry.objects.create(company=self.co, payroll_run=a, kind='SALARY', voucher_no='V1', entry_date=datetime.date(2026, 6, 30))
         self._post(a)
         self.assertTrue(PayrollRun.objects.filter(pk=a.pk).exists())
 
