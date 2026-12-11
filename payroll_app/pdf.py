@@ -1010,6 +1010,14 @@ def build_payslip_pdf_legacy(line):
 # ---- payslip in the classic layout; the older layout stays as a fallback
 def build_payslip_pdf(line):
     try:
+        from django.conf import settings as _st
+        if getattr(_st, 'PAYSLIP_LAYOUT', 'edgepro') == 'edgepro':
+            from .payslip_edgepro import build_edgepro_payslip
+            return build_edgepro_payslip(line)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('EdgePro payslip failed, using the classic layout')
+    try:
         from .payslip_classic import build_classic_payslip
         return build_classic_payslip(line)
     except Exception:
