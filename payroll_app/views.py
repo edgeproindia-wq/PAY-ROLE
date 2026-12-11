@@ -1629,6 +1629,23 @@ def payroll_combined(request):
                     run.status = 'DRAFT'
                     run.save(update_fields=['status'])
                     log_action(request, 'PROCESS_PAYROLL', run, details='Payroll run rejected back to draft')
+            elif action == 'delete':
+                # run-delete: only runs that were never released and are not locked
+                if run.status == 'RELEASED':
+                    messages.error(request, f"'{run.month}' is released and cannot be deleted.")
+                elif run.is_locked:
+                    messages.error(request, f"'{run.month}' is locked. Unlock it first.")
+                else:
+                    from django.db.models import ProtectedError
+                    month_label = run.month
+                    try:
+                        with transaction.atomic():
+                            release_claims(run, Employee.objects.filter(pk__in=run.lines.values('employee')))
+                            log_action(request, 'PROCESS_PAYROLL', run, details=f'Payroll run {month_label} deleted')
+                            run.delete()
+                        messages.success(request, f"Payroll run '{month_label}' deleted.")
+                    except ProtectedError:
+                        messages.error(request, f"'{month_label}' is linked to a bank batch or accounting entry and cannot be deleted.")
             elif action == 'reprocess':
                 if run.status == 'APPROVED':
                     messages.error(request, f"'{run.month}' is approved and cannot be recalculated silently. Use Reopen (owner, with a reason) first.")
@@ -1670,10 +1687,14 @@ def payroll_combined(request):
         'total_net_payout': released_lines.aggregate(t=Sum('net_pay'))['t'] or 0,
         'locked_count': all_runs.filter(is_locked=True).count(),
     }
-    paginator = Paginator(all_runs, PAGE_SIZE)
-    payroll_runs = paginator.get_page(request.GET.get('page'))
+    show_all = request.GET.get('all') == '1'
+    if show_all:
+        payroll_runs = list(all_runs)
+    else:
+        paginator = Paginator(all_runs, PAGE_SIZE)
+        payroll_runs = paginator.get_page(request.GET.get('page'))
     return render(request, 'Payroll/Payroll Combined.html', {
-        'form': form, 'payroll_runs': payroll_runs, 'summary': summary, 'company_choices': company_qs,
+        'form': form, 'show_all': show_all, 'total_run_count': summary['total_runs'], 'payroll_runs': payroll_runs, 'summary': summary, 'company_choices': company_qs,
         'tracker': _run_tracker(all_runs.first()),
     })
 

@@ -77,6 +77,9 @@
                   {% if run.status != 'APPROVED' %}<form method="post" style="display:inline;" onsubmit="return confirm('Reprocess {{ run.month|escapejs }}? Existing lines will be recalculated.');">{% csrf_token %}<input type="hidden" name="action" value="reprocess"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-outline btn-sm">Reprocess</button></form>{% endif %}
                 {% endif %}
               {% endif %}
+              {% if run.status != 'RELEASED' and not run.is_locked %}
+              <form method="post" style="display:inline;" onsubmit="return confirm('Delete the payroll run for {{ run.month|escapejs }}? All its payslip lines will be removed. This cannot be undone.');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-danger btn-sm">Delete</button></form>
+              {% endif %}
               <a href="{% url 'payroll_run_download_docx' run.pk %}" class="btn btn-outline btn-sm">&#8681; DOCX</a>
             </div>
           </td>
@@ -92,13 +95,16 @@
     </div>
     {% endif %}
   </div>
-  {% if payroll_runs.paginator.num_pages > 1 %}
+  {% if show_all %}
+  <div class="pagination"><span>Showing all {{ total_run_count }} run{{ total_run_count|pluralize }}</span><div class="pages"><a href="?">Show pages</a></div></div>
+  {% elif payroll_runs.paginator.num_pages > 1 %}
   <div class="pagination">
     <span>Page {{ payroll_runs.number }} of {{ payroll_runs.paginator.num_pages }}</span>
     <div class="pages">
       {% if payroll_runs.has_previous %}<a href="?page={{ payroll_runs.previous_page_number }}">&lsaquo; Prev</a>{% endif %}
       {% for p in payroll_runs.paginator.page_range %}{% if p == payroll_runs.number %}<span class="current">{{ p }}</span>{% else %}<a href="?page={{ p }}">{{ p }}</a>{% endif %}{% endfor %}
       {% if payroll_runs.has_next %}<a href="?page={{ payroll_runs.next_page_number }}">Next &rsaquo;</a>{% endif %}
+      <a href="?all=1">Show all runs</a>
     </div>
   </div>
   {% endif %}
