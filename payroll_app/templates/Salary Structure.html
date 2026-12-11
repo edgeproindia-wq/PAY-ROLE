@@ -168,6 +168,11 @@
           <div class="sx-sum wide ntl">
             <div class="sl"><span>Annual Gross Salary</span><b id="r_agross">&#8377; 0</b></div>
             <div class="sl"><span>Annual Deductions</span><b id="r_aded">&#8377; 0</b></div>
+            <div class="sl sx-of" style="color:#6b7280;font-size:12.5px"><span>&nbsp;&nbsp;of which Provident Fund (PF)</span><b id="r_apf">&#8377; 0</b></div>
+            <div class="sl sx-of" style="color:#6b7280;font-size:12.5px"><span>&nbsp;&nbsp;of which ESI</span><b id="r_aesi">&#8377; 0</b></div>
+            <div class="sl sx-of" style="color:#6b7280;font-size:12.5px"><span>&nbsp;&nbsp;of which Professional Tax (PT)</span><b id="r_apt">&#8377; 0</b></div>
+            <div class="sl sx-of" style="color:#6b7280;font-size:12.5px"><span>&nbsp;&nbsp;of which Income Tax (TDS)</span><b id="r_atds">&#8377; 0</b></div>
+            <div class="sl sx-of" style="color:#6b7280;font-size:12.5px"><span>&nbsp;&nbsp;of which Advance, Loan and Other</span><b id="r_aoth">&#8377; 0</b></div>
             <div class="sl"><span>Annual Net Salary</span><b id="r_anet">&#8377; 0</b></div>
             <div class="sl"><span>Employer PF Contribution</span><b id="r_erpf">&#8377; 0</b></div>
             <div class="sl"><span>Employer ESI Contribution</span><b id="r_eresi">&#8377; 0</b></div>
@@ -176,6 +181,7 @@
         </div>
 
         <div class="sx-title e" style="margin-top:16px">Employee &amp; entry details</div>
+        <style id="sxLayout">@media (min-width:901px){ .sx-det{ grid-template-columns:1fr 1fr 1.25fr; align-items:start; } .sx-det .rem textarea{ min-height:150px; } }</style>
         <div class="sx-det">
           <div class="col">
             <div class="field"><label>Employee ID</label><input type="text" id="d_code" readonly placeholder="shows after you pick an employee"></div>
@@ -184,15 +190,12 @@
           </div>
           <div class="col">
             <div class="field"><label>Designation</label><select id="d_desig"><option value="">- Select -</option>{% for n in opt_desigs %}<option>{{ n }}</option>{% endfor %}</select></div>
-            <div class="field"><label>Branch</label><select id="d_branch"><option value="">- Select -</option>{% for n in opt_branches %}<option>{{ n }}</option>{% endfor %}</select></div>
+            <div class="field" hidden style="display:none"><label>Branch</label><select id="d_branch"><option value="">- Select -</option>{% for n in opt_branches %}<option>{{ n }}</option>{% endfor %}</select></div>
             <div class="field"><label>Joining Date</label><input type="date" id="d_doj"></div>
-          </div>
-          <div class="col">
             <div class="field"><label>Salary Effective Date</label>{{ form.effective_from }}{{ form.effective_from.errors }}</div>
-            <div class="field"><label>Transaction Date</label>{{ form.transaction_date }}{{ form.transaction_date.errors }}</div>
-            <div class="field"><label>Reference Number</label>{{ form.reference_no }}{{ form.reference_no.errors }}</div>
           </div>
           <div class="col rem">
+            {{ form.transaction_date.as_hidden }}{{ form.reference_no.as_hidden }}
             <div class="field"><label>Remarks</label>{{ form.remarks }}{{ form.remarks.errors }}</div>
           </div>
         </div>
@@ -280,7 +283,7 @@
       var set=function(id,v){ $(id).textContent=money(v); };
       set('s_gross',g); set('s_agross',g*12); set('s_actc',actc); set('s_other',other());
       set('r_basic',core('basic')); set('r_gross',g); set('r_ded',d); set('r_net',g-d);
-      set('r_agross',g*12); set('r_aded',d*12); set('r_anet',(g-d)*12); set('r_erpf',erpf); set('r_eresi',eresi); set('r_actc',actc);
+      set('r_agross',g*12); set('r_aded',d*12); ['pf','esi','pt','tds'].forEach(function(k){ set('r_a'+k, on(k)?num((dv(k)||{}).value)*12:0); }); set('r_aoth', Math.max(d-['pf','esi','pt','tds'].reduce(function(t,k){ return t+(on(k)?num((dv(k)||{}).value):0); },0),0)*12); set('r_anet',(g-d)*12); set('r_erpf',erpf); set('r_eresi',eresi); set('r_actc',actc);
     }
     form.addEventListener('change',function(e){ var t=e.target;
       if(t.classList.contains('ap')){ var i=dv(t.dataset['for']); if(!i) return; i.disabled=!t.checked;
