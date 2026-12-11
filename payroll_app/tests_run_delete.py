@@ -19,12 +19,31 @@ class RunDeleteTests(RepBase):
         self.assertFalse(PayrollRun.objects.filter(pk=r.pk).exists())
         self.assertFalse(PayrollRunLine.objects.filter(payroll_run_id=r.pk).exists())
 
-    def test_released_and_locked_are_kept(self):
+    def test_locked_and_published_are_kept(self):
         a = self._run('June 2026', status='RELEASED')
+        PayrollRun.objects.filter(pk=a.pk).update(payslips_published=True)
         b = self._run('July 2026', locked=True)
         self._post(a); self._post(b)
         self.assertTrue(PayrollRun.objects.filter(pk=a.pk).exists())
         self.assertTrue(PayrollRun.objects.filter(pk=b.pk).exists())
+
+    def test_released_unpublished_run_can_be_deleted(self):
+        a = self._run('June 2026', status='RELEASED')
+        PayrollRun.objects.filter(pk=a.pk).update(payslips_published=False)
+        self._post(a)
+        self.assertFalse(PayrollRun.objects.filter(pk=a.pk).exists())
+        self.assertFalse(PayrollRunLine.objects.filter(payroll_run_id=a.pk).exists())
+
+    def test_released_run_with_bank_batch_is_kept(self):
+        from .bank_batch_models import BankBatch
+        a = self._run('June 2026', status='RELEASED')
+        PayrollRun.objects.filter(pk=a.pk).update(payslips_published=False)
+        try:
+            BankBatch.objects.create(company=self.co, payroll_run=a)
+        except Exception:
+            self.skipTest('BankBatch needs more fields')
+        self._post(a)
+        self.assertTrue(PayrollRun.objects.filter(pk=a.pk).exists())
 
     def test_show_all_lists_every_run(self):
         for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']):

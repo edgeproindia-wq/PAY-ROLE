@@ -1631,8 +1631,8 @@ def payroll_combined(request):
                     log_action(request, 'PROCESS_PAYROLL', run, details='Payroll run rejected back to draft')
             elif action == 'delete':
                 # run-delete: only runs that were never released and are not locked
-                if run.status == 'RELEASED':
-                    messages.error(request, f"'{run.month}' is released and cannot be deleted.")
+                if run.status == 'RELEASED' and run.payslips_published:
+                    messages.error(request, f"Payslips of '{run.month}' are published. Press Hide on that run first, then delete.")
                 elif run.is_locked:
                     messages.error(request, f"'{run.month}' is locked. Unlock it first.")
                 else:

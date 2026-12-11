@@ -77,8 +77,8 @@
                   {% if run.status != 'APPROVED' %}<form method="post" style="display:inline;" onsubmit="return confirm('Reprocess {{ run.month|escapejs }}? Existing lines will be recalculated.');">{% csrf_token %}<input type="hidden" name="action" value="reprocess"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-outline btn-sm">Reprocess</button></form>{% endif %}
                 {% endif %}
               {% endif %}
-              {% if run.status != 'RELEASED' and not run.is_locked %}
-              <form method="post" style="display:inline;" onsubmit="return confirm('Delete the payroll run for {{ run.month|escapejs }}? All its payslip lines will be removed. This cannot be undone.');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-danger btn-sm">Delete</button></form>
+              {% if not run.is_locked and not run.payslips_published %}
+              <form method="post" style="display:inline;" onsubmit="return confirm('{% if run.status == 'RELEASED' %}This run is RELEASED. {% endif %}Delete the payroll run for {{ run.month|escapejs }}? All its payslip lines will be removed. This cannot be undone.');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="run_id" value="{{ run.pk }}"><button class="btn btn-danger btn-sm">Delete</button></form>
               {% endif %}
               <a href="{% url 'payroll_run_download_docx' run.pk %}" class="btn btn-outline btn-sm">&#8681; DOCX</a>
             </div>
