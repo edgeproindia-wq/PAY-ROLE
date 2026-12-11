@@ -124,10 +124,40 @@ def _month_arg(request):
     return y, m
 
 
+def assignment_on(emp, day):
+    from django.db.models import Q
+    from .models_phase4 import ShiftAssignment
+    return (ShiftAssignment.objects.filter(employee=emp, effective_from__lte=day)
+            .filter(Q(effective_to__isnull=True) | Q(effective_to__gte=day)).select_related('shift').first())
+
+
+def _allowance_terms(a):
+    """(amount, method) for one shift assignment: its own amount, else the shift's default per-day allowance."""
+    if a is None:
+        return D(0), 'PER_DAY'
+    if a.allowance_amount is not None:
+        return D(a.allowance_amount), a.allowance_method or 'PER_DAY'
+    al = getattr(a.shift, 'allowance', None)
+    return (D(al.amount_per_day), 'PER_DAY') if al else (D(0), 'PER_DAY')
+
+
+def shift_allowance_for(employee, period):
+    """Shift allowance for the payroll month (the part of 'other earnings' that comes from shifts)."""
+    if not period:
+        return D(0)
+    from .models_phase4 import ShiftAssignment
+    if not (ShiftAllowance.objects.filter(company=employee.company, amount_per_day__gt=0).exists()
+            or ShiftAssignment.objects.filter(employee=employee, allowance_amount__gt=0).exists()):
+        return D(0)
+    recs = {a.date: a for a in Attendance.objects.filter(employee=employee, date__range=period)}
+    return employee_month(employee, period[0], period[1], Rules(employee.company), recs)['allow_amount']
+
+
 def employee_month(emp, start, end, rules, recs):
     """Counts for one employee for the month. recs: {date: Attendance}."""
     s = {'present': D(0), 'absent': 0, 'leave': 0, 'weekly_off': 0, 'holiday': 0, 'late': 0, 'early': 0,
          'missing': 0, 'wfh': 0, 'ot_min': 0, 'allow_days': D(0), 'allow_amount': D(0)}
+    monthly = {}
     d = max(start, emp.date_of_joining)
     while d <= end:
         rec = recs.get(d)
@@ -151,13 +181,17 @@ def employee_month(emp, start, end, rules, recs):
         s['wfh'] += f['wfh']
         s['ot_min'] += f['ot'] if f['ot'] >= rules.policy.ot_min_minutes else 0
         if rec and rec.status in ('PRESENT', 'HALF_DAY'):
-            sh = shift_for(emp, d)
-            al = getattr(sh, 'allowance', None) if sh else None
-            if al:
+            a = assignment_on(emp, d)
+            amt, method = _allowance_terms(a)
+            if amt:
                 u = D(1) if rec.status == 'PRESENT' else D('0.5')
                 s['allow_days'] += u
-                s['allow_amount'] += al.amount_per_day * u
+                if method == 'MONTHLY':
+                    monthly[a.pk] = amt
+                else:
+                    s['allow_amount'] += amt * u
         d += datetime.timedelta(days=1)
+    s['allow_amount'] += sum(monthly.values(), D(0))
     return s
 
 
@@ -174,7 +208,9 @@ def attendance_earnings(employee, run, period, gross, days_in_month):
         total += enc_total
     if period:
         rules = Rules(employee.company)
-        has_allow = ShiftAllowance.objects.filter(company=employee.company, amount_per_day__gt=0).exists()
+        from .models_phase4 import ShiftAssignment as _SA
+        has_allow = (ShiftAllowance.objects.filter(company=employee.company, amount_per_day__gt=0).exists()
+                     or _SA.objects.filter(employee=employee, allowance_amount__gt=0).exists())
         if rules.policy.ot_enabled or has_allow:
             recs = {a.date: a for a in Attendance.objects.filter(employee=employee, date__range=period)}
             s = employee_month(employee, period[0], period[1], rules, recs)

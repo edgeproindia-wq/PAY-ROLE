@@ -412,6 +412,7 @@ class PayrollRunLine(models.Model):
     advance_deduction = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     insurance_deduction = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     other_earnings = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    shift_allowance = models.DecimalField(max_digits=10, decimal_places=2, default=0)   # part of other_earnings, shown as its own payslip line
     other_deductions = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total_deductions = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     net_pay = models.DecimalField(max_digits=10, decimal_places=2)

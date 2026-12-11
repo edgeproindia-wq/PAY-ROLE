@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Shift allowance review{% endblock %}
+{% block content %}{% include "features/_ui.html" %}
+<div class="fx">
+  <div class="fx-card"><a class="fx-btn" href="{% url 'shift_assign' %}" style="float:right">Assign Shifts</a><h1>Shift allowance review</h1>
+    <div class="muted">Check the eligible shift days and allowance before you run payroll. Present = 1 day, half day = 0.5. Payroll adds exactly these amounts as "Shift Allowance".</div></div>
+  <form method="get" class="fx-card"><div class="fx-filters"><label>Month <input type="month" name="month" value="{{ month }}"></label><button class="fx-btn" type="submit">Show</button></div></form>
+  <div class="fx-card fx-table"><table>
+    <tr><th>Employee</th><th>Shift</th><th>Allowance type</th><th>Amount</th><th>Eligible days</th><th>Shift allowance</th></tr>
+    {% for r in rows %}<tr><td>{{ r.e.employee_code }} - {{ r.e.first_name }} {{ r.e.last_name }}</td><td>{{ r.shift|default:"-" }}</td><td>{{ r.method }}</td><td>{% if r.rate is not None %}{{ r.rate }}{% else %}-{% endif %}</td><td>{{ r.days }}</td><td><b>{{ r.amount }}</b></td></tr>
+    {% empty %}<tr><td colspan="6" class="muted">No shift assignments for {{ label }}.</td></tr>{% endfor %}
+    {% if rows %}<tr><td colspan="5"><b>Total for {{ label }}</b></td><td><b>{{ total }}</b></td></tr>{% endif %}
+  </table></div>
+</div>{% endblock %}

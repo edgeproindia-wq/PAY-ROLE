@@ -44,6 +44,19 @@ def shift_assign(request):
         start = _date(request.POST.get('effective_from'), None)
         end = _date(request.POST.get('effective_to'), None) if request.POST.get('effective_to') else None
         picked = set(request.POST.getlist('employee'))
+        import decimal as _dec
+        _meth = request.POST.get('allowance_method') or 'PER_DAY'
+        _amt_raw = (request.POST.get('allowance_amount') or '').strip()
+        _amt, _aerr = None, None
+        if _meth not in ('PER_DAY', 'MONTHLY'):
+            _aerr = 'Choose a valid allowance type.'
+        elif _amt_raw:
+            try:
+                _amt = _dec.Decimal(_amt_raw)
+                if not (0 <= _amt <= _dec.Decimal('99999.99')) or _amt != _amt.quantize(_dec.Decimal('0.01')):
+                    raise ValueError
+            except (ArithmeticError, ValueError):
+                _amt, _aerr = None, 'Allowance amount must be a number from 0 to 99999.99 (2 decimals at most).'
         chosen = [e for e in employees if str(e.pk) in picked]          # only this company's people
         problem = None
         if shift is None:
@@ -54,11 +67,13 @@ def shift_assign(request):
             problem = 'Effective to cannot be before Effective from.'
         elif not chosen:
             problem = 'Tick at least one employee.'
+        if problem is None and _aerr:
+            problem = _aerr
         if problem:
             messages.error(request, problem)
         else:
             for e in chosen:
-                _assign_shift(company, e, shift, start, end)
+                _assign_shift(company, e, shift, start, end, allowance_amount=_amt, allowance_method=_meth)
             period = f'from {start:%d %b %Y}' + (f' to {end:%d %b %Y}' if end else ' onwards')
             log_action(request, 'UPDATE', chosen[0], details=f'Shift {shift.name} set for {len(chosen)} employee(s) {period}')
             messages.success(request, f'{len(chosen)} employee(s) assigned to {shift.name} {period}.')

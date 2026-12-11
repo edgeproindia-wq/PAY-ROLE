@@ -203,8 +203,11 @@ def build_classic_payslip(line):
         earn.append(('Arrears', arrears, arrears))
     if reimb:
         earn.append(('Reimbursement', reimb, reimb))
-    if other_earn:
-        earn.append(('Incentives / Other Earnings', other_earn, other_earn))
+    _sa = min(_d(getattr(line, 'shift_allowance', 0)), other_earn)
+    if _sa:
+        earn.append(('Shift Allowance', _sa, _sa))
+    if other_earn - _sa:
+        earn.append(('Incentives / Other Earnings', other_earn - _sa, other_earn - _sa))
     ded = [('Employee Contribution EPF', _d(line.pf)), ('Employee Contribution ESI', _d(line.esi)),
            ('PT', _d(getattr(line, 'professional_tax', 0))), ('TDS', _d(line.tds)), ('Loan EMI', _d(getattr(line, 'loan_deduction', 0))),
            ('Salary Advance Recovery', _d(getattr(line, 'advance_deduction', 0))), ('Insurance', _d(getattr(line, 'insurance_deduction', 0))),

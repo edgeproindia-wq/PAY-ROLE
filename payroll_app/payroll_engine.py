@@ -266,6 +266,8 @@ def calculate_line(run, employee, period):
     from .attendance_control import attendance_earnings      # overtime, shift allowance, approved leave encashment (0 unless HR set them up)
     _att_amount, _att_taxable = attendance_earnings(employee, run, period, gross, days_in_month)
     other_earn += _att_amount
+    from .attendance_control import shift_allowance_for
+    _shift_al = min(q(shift_allowance_for(employee, period)), q(_att_amount))
     other_taxable += _att_taxable
     from .advanced_module import variable_pay_claim      # approved incentives, commission and bonus not yet paid
     _vp, _vp_taxable = variable_pay_claim(employee, run, period)
@@ -286,7 +288,7 @@ def calculate_line(run, employee, period):
         'arrears': arrears_total, 'reimbursements': reimb_total,
         'total_earnings': total_earnings, 'pf': pf, 'esi': esi, 'tds': tds,
         'professional_tax': pt, 'loan_deduction': loan_total, 'advance_deduction': advance_total, 'insurance_deduction': insurance,
-        'other_earnings': other_earn, 'other_deductions': other_ded,
+        'other_earnings': other_earn, 'shift_allowance': _shift_al, 'other_deductions': other_ded,
         'total_deductions': total_deductions, 'net_pay': net,
         '_loans': loans,
     }

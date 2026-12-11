@@ -129,7 +129,7 @@ class AssignForm(forms.Form):
         return data
 
 
-def _assign_shift(company, employee, shift, start, end=None):
+def _assign_shift(company, employee, shift, start, end=None, allowance_amount=None, allowance_method='PER_DAY'):
     """Give `employee` `shift` from `start` to `end` (open-ended when `end` is None).
 
     Earlier assignments that run into the new period are ended the day before it
@@ -148,7 +148,8 @@ def _assign_shift(company, employee, shift, start, end=None):
             a.save(update_fields=['effective_to'])
             if end is not None and (old_to is None or old_to > end):
                 ShiftAssignment.objects.create(company=a.company, employee=employee, shift=a.shift,
-                                               effective_from=end + one, effective_to=old_to)
+                                               effective_from=end + one, effective_to=old_to,
+                                               allowance_amount=a.allowance_amount, allowance_method=a.allowance_method)
         inside = mine.filter(effective_from__gte=start)
         if end is None:
             inside.delete()
@@ -160,7 +161,8 @@ def _assign_shift(company, employee, shift, start, end=None):
                     b.effective_from = end + one
                     b.save(update_fields=['effective_from'])
         return ShiftAssignment.objects.create(company=company, employee=employee, shift=shift,
-                                              effective_from=start, effective_to=end)
+                                              effective_from=start, effective_to=end,
+                                              allowance_amount=allowance_amount, allowance_method=allowance_method)
 
 
 @company_owner_required

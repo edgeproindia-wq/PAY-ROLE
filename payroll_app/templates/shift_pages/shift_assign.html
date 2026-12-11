@@ -45,7 +45,21 @@
     </table></div>
     <h2 style="margin:16px 0 8px">Step 3. Save</h2>
     <button class="fx-btn" type="submit">Assign to ticked employees</button>
-  </form>
+  <div id="saBox" class="fx-filters" style="margin:10px 0">
+  <label>Allowance type <select name="allowance_method"><option value="PER_DAY">Per working day</option><option value="MONTHLY">Fixed monthly</option></select></label>
+  <label>Allowance amount (Rs) <input type="number" name="allowance_amount" min="0" max="99999.99" step="0.01" placeholder="Empty = shift default"></label>
+  <a class="fx-btn" href="{% url 'shift_allowance_review' %}">Review shift allowance</a>
+</div>
+<div id="saTop" style="position:sticky;top:0;z-index:20;background:#fff;border:1px solid #d9dee5;border-radius:10px;padding:10px 14px;margin:0 0 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>STEP 3. SAVE</b><button type="button" class="fx-btn" id="saTopBtn">Assign to ticked employees</button><span class="muted">Same as the button at the bottom</span></div>
+<script>(function(){var t=document.querySelector('[name=effective_to]'),top=document.getElementById('saTop');if(!t||!top)return;var f=t.form;function go(){if(f.requestSubmit){f.requestSubmit();}else{f.submit();}}var clr=Array.prototype.slice.call(document.querySelectorAll('button,a,input[type=button]')).filter(function(x){return /clear ticks/i.test(x.textContent||x.value||'');})[0];if(clr){var nb=document.createElement('button');nb.type='button';nb.id='saTopBtn';nb.className=clr.className;nb.style.cssText=clr.style.cssText;nb.textContent='Assign to ticked employees';nb.addEventListener('click',go);clr.parentNode.insertBefore(nb,clr.nextSibling);top.style.display='none';}else{var root=document.querySelector('.fx')||document.body;root.insertBefore(top,root.firstChild);document.getElementById('saTopBtn').addEventListener('click',go);}})();</script>
+<script>(function(){var b=document.getElementById('saBox'),t=document.querySelector('[name=effective_to]');if(t){var w=t.closest('label')||t.parentNode,c=w.parentNode;if(c.tagName==='FORM'){c.insertBefore(b,w.nextSibling);}else{c.parentNode.insertBefore(b,c.nextSibling);}}})();</script>
+<script>window.SA_DEFAULTS={ {% for s in shifts %}"{{ s.pk }}":"{{ s.allowance.amount_per_day }}"{% if not forloop.last %},{% endif %}{% endfor %} };
+(function(){var sel=document.querySelector('select[name=shift]'),amt=document.querySelector('[name=allowance_amount]');if(!sel||!amt)return;var dirty=false;
+var hint=document.createElement('div');hint.className='muted';hint.style.cssText='font-size:12px;margin-top:4px';amt.parentNode.appendChild(hint);
+amt.addEventListener('input',function(){dirty=true;});
+function fill(){var v=(window.SA_DEFAULTS||{})[sel.value]||'';var n=parseFloat(v);if(!isNaN(n)&&n>0){hint.textContent='Default for this shift: Rs '+n.toFixed(2)+' per day';if(!dirty){amt.value=n.toFixed(2);}}else{hint.textContent='No default set for this shift';if(!dirty){amt.value='';}}}
+sel.addEventListener('change',function(){dirty=false;fill();});fill();})();</script>
+</form>
 </div>
 <script>
 (function(){

@@ -33,6 +33,10 @@ class ShiftAssignment(models.Model):
     company = models.ForeignKey('payroll_app.Company', on_delete=models.CASCADE, related_name='shift_assignments')
     employee = models.ForeignKey('payroll_app.Employee', on_delete=models.CASCADE, related_name='shift_assignments')
     shift = models.ForeignKey(Shift, on_delete=models.PROTECT, related_name='assignments')
+    ALLOWANCE_METHODS = [('PER_DAY', 'Per working day'), ('MONTHLY', 'Fixed monthly')]
+    allowance_amount = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True,
+                                           help_text='Shift allowance for this assignment. Empty = use the shift default')
+    allowance_method = models.CharField(max_length=10, choices=ALLOWANCE_METHODS, default='PER_DAY')
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
 
