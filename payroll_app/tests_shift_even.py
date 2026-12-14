@@ -1,13 +1,11 @@
-from django.test import TestCase
 from django.urls import reverse
 
-from .tests_audit import company, user
+from .tests_attendance_control import Base
 
 
-class AssignPageLayoutTests(TestCase):
-    def test_controls_have_one_size(self):
-        c = company('Evenco')
-        self.client.force_login(user('evenown', 'COMPANY_OWNER', c))
+class ShiftEvenTests(Base):
+    def test_assign_page_has_even_buttons_script_and_keeps_controls(self):
         r = self.client.get(reverse('shift_assign'))
-        self.assertContains(r, 'class="fx sa"')
-        self.assertContains(r, 'height:42px')
+        self.assertContains(r, 'id="saEven"')
+        self.assertContains(r, 'Review shift allowance')
+        self.assertContains(r, 'saTopBtn')
