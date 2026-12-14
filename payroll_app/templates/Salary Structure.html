@@ -2,8 +2,12 @@
 {% block title %}Salary Structure · Payroll{% endblock %}
 {% block content %}
 <style>
-  .modal-box.sal{ max-width:1080px; width:96vw; }
-  .modal-box.sal .modal-body{ max-height:calc(100vh - 190px); overflow:auto; background:#f7faf8; }
+  /* sal-fullscreen */
+  #addSalModal{ padding:0; }
+  #addSalModal .modal-box.sal{ max-width:none; width:100vw; height:100vh; max-height:100vh; border-radius:0; display:flex; flex-direction:column; overflow:hidden; }
+  #addSalModal .modal-box.sal form{ display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
+  #addSalModal .modal-box.sal .modal-body{ flex:1 1 auto; max-height:none; overflow:auto; background:#f7faf8; padding:22px clamp(16px,4vw,56px); }
+  #addSalModal .modal-box.sal .modal-head,#addSalModal .modal-box.sal .modal-foot{ flex:0 0 auto; }
   .sx-card,.sx-box,.sx-sum{ background:#fff; border:1px solid #d5e8dc; border-radius:12px; padding:14px 16px; }
   .sx-card{ background:#f1f9f4; margin-bottom:14px; }
   .sx-row{ display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px; }
