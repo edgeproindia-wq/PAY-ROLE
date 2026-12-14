@@ -29,7 +29,7 @@
       <td>{% if r.f.kind == 'WEEKLY_OFF' and not r.rec %}<span class="flag grey">Weekly off</span>{% elif r.f.kind == 'HOLIDAY' and not r.rec %}<span class="flag grey">Holiday</span>{% else %}{{ r.f.label|default:"—" }}{% endif %}</td>
       <td>{{ r.shift.name|default:"Standard" }}</td><td>{{ r.rec.check_in|time:"H:i"|default:"—" }}</td><td>{{ r.rec.check_out|time:"H:i"|default:"—" }}</td>
       <td>{% if r.rec %}{{ r.rec.hours_label }}{% else %}—{% endif %}</td><td class="num">{{ r.ot_h|default:"—" }}</td>
-      <td>{% if r.f.late %}<span class="flag">Late</span>{% endif %}{% if r.f.early %}<span class="flag">Early exit</span>{% endif %}{% if r.f.missing %}<span class="flag red">Missing punch</span>{% endif %}{% if r.f.wfh %}<span class="flag blue">WFH</span>{% endif %}</td>
+      <td>{% if r.f.late %}<span class="flag">Late {{ r.f.late_min }} min</span>{% endif %}{% if r.f.early %}<span class="flag">Early exit {{ r.f.early_min }} min</span>{% endif %}{% if r.f.missing %}<span class="flag red">Missing punch</span>{% endif %}{% if r.f.wfh %}<span class="flag blue">WFH</span>{% endif %}</td>
     </tr>{% empty %}<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No employees.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
@@ -40,10 +40,10 @@
     <span style="margin-left:auto">{% if locked %}<span class="flag red">Locked</span>{% else %}<span class="flag">Open</span>{% endif %}
     {% if not ot_on %}<span class="flag grey">Overtime is not paid (switch on in Rules)</span>{% endif %}</span></form>
   <div class="table-wrap"><table>
-    <thead><tr><th>Employee</th><th class="num">Present</th><th class="num">Absent</th><th class="num">Leave</th><th class="num">Weekly off</th><th class="num">Holiday</th><th class="num">Late</th><th class="num">Early</th><th class="num">Missing punch</th><th class="num">WFH</th><th class="num">Overtime (h)</th><th class="num">Shift allowance</th></tr></thead>
+    <thead><tr><th>Employee</th><th class="num">Present</th><th class="num">Absent</th><th class="num">Leave</th><th class="num">Weekly off</th><th class="num">Holiday</th><th class="num">Late (days / min)</th><th class="num">Early (days / min)</th><th class="num">Missing punch</th><th class="num">WFH</th><th class="num">Overtime (h)</th><th class="num">Shift allowance</th></tr></thead>
     <tbody>{% for r in rows %}<tr><td><b>{{ r.e.full_name }}</b><div class="text-sm text-muted">{{ r.e.employee_code }}</div></td>
       <td class="num">{{ r.s.present }}</td><td class="num">{{ r.s.absent }}</td><td class="num">{{ r.s.leave }}</td><td class="num">{{ r.s.weekly_off }}</td><td class="num">{{ r.s.holiday }}</td>
-      <td class="num">{{ r.s.late }}</td><td class="num">{{ r.s.early }}</td><td class="num">{{ r.s.missing }}</td><td class="num">{{ r.s.wfh }}</td><td class="num">{{ r.s.ot_h }}</td>
+      <td class="num">{{ r.s.late }} / {{ r.s.late_min }}</td><td class="num">{{ r.s.early }} / {{ r.s.early_min }}</td><td class="num">{{ r.s.missing }}</td><td class="num">{{ r.s.wfh }}</td><td class="num">{{ r.s.ot_h }}</td>
       <td class="num">{% if r.s.allow_amount %}&#8377;{{ r.s.allow_amount }} ({{ r.s.allow_days }} d){% else %}—{% endif %}</td></tr>
     {% empty %}<tr><td colspan="12" style="text-align:center;padding:30px;color:var(--muted)">No employees.</td></tr>{% endfor %}</tbody>
   </table></div>

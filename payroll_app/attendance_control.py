@@ -83,7 +83,7 @@ class Rules:
 def day_facts(emp, rec, day, rules, today=None):
     today = today or timezone.localdate()
     kind = rules.kind(emp, day)
-    f = {'kind': kind, 'late': False, 'early': False, 'missing': False, 'ot': 0, 'wfh': False, 'worked': None}
+    f = {'kind': kind, 'late': False, 'early': False, 'late_min': 0, 'early_min': 0, 'missing': False, 'ot': 0, 'wfh': False, 'worked': None}
     if rec is None:
         f['label'] = {'HOLIDAY': 'Holiday', 'WEEKLY_OFF': 'Weekly off'}.get(kind, 'Not marked' if day < today else '')
         return f
@@ -100,8 +100,10 @@ def day_facts(emp, rec, day, rules, today=None):
         f['ot'] = max(f['worked'] - t['sched'], 0)
     if rec.check_in and _mins(rec.check_in) > t['start'] + t['late']:
         f['late'] = True
+        f['late_min'] = _mins(rec.check_in) - t['start']
     if rec.check_out and not t['overnight'] and _mins(rec.check_out) < t['end'] - t['early']:
         f['early'] = True
+        f['early_min'] = t['end'] - _mins(rec.check_out)
     if day < today and bool(rec.check_in) != bool(rec.check_out):
         f['missing'] = True
     return f
@@ -155,7 +157,7 @@ def shift_allowance_for(employee, period):
 
 def employee_month(emp, start, end, rules, recs):
     """Counts for one employee for the month. recs: {date: Attendance}."""
-    s = {'present': D(0), 'absent': 0, 'leave': 0, 'weekly_off': 0, 'holiday': 0, 'late': 0, 'early': 0,
+    s = {'present': D(0), 'absent': 0, 'leave': 0, 'weekly_off': 0, 'holiday': 0, 'late': 0, 'early': 0, 'late_min': 0, 'early_min': 0,
          'missing': 0, 'wfh': 0, 'ot_min': 0, 'allow_days': D(0), 'allow_amount': D(0)}
     monthly = {}
     d = max(start, emp.date_of_joining)
@@ -177,6 +179,8 @@ def employee_month(emp, start, end, rules, recs):
             s['holiday'] += 1
         s['late'] += f['late']
         s['early'] += f['early']
+        s['late_min'] += f['late_min']
+        s['early_min'] += f['early_min']
         s['missing'] += f['missing']
         s['wfh'] += f['wfh']
         s['ot_min'] += f['ot'] if f['ot'] >= rules.policy.ot_min_minutes else 0
