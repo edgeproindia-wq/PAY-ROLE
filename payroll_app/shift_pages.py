@@ -76,6 +76,14 @@ def shift_assign(request):
                 _assign_shift(company, e, shift, start, end, allowance_amount=_amt, allowance_method=_meth)
             period = f'from {start:%d %b %Y}' + (f' to {end:%d %b %Y}' if end else ' onwards')
             log_action(request, 'UPDATE', chosen[0], details=f'Shift {shift.name} set for {len(chosen)} employee(s) {period}')
+            # shift-notify: tell each assigned employee (only those who have a login)
+            try:
+                from .models import Notification
+                _when = f'{shift.start_time:%H:%M}-{shift.end_time:%H:%M}'
+                _note = f'You are assigned to the {shift.name} shift ({_when}) {period}.'[:255]
+                Notification.objects.bulk_create([Notification(recipient_id=e.user_id, message=_note, link='/') for e in chosen if e.user_id])
+            except Exception:
+                pass
             messages.success(request, f'{len(chosen)} employee(s) assigned to {shift.name} {period}.')
             return redirect('shift_assign')
     rows = [{'e': e, 'shift': shift_for(e, today)} for e in employees]
