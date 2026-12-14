@@ -209,7 +209,7 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'no-reply@edgepro-payr
 REQUIRE_EMAIL_VERIFICATION = env_bool('REQUIRE_EMAIL_VERIFICATION', default=False)
 # Company self-registration. True (default): a platform admin must approve each new company before its owner can sign in.
 # False: a new company is approved at once. Set the REQUIRE_ADMIN_APPROVAL environment variable to false to switch approval off.
-REQUIRE_ADMIN_APPROVAL = env_bool('REQUIRE_ADMIN_APPROVAL', default=True)
+REQUIRE_ADMIN_APPROVAL = True  # always on: a new company cannot sign in until a platform admin approves it
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))  # never hang a request on a dead SMTP server
 
 # Demo-request alert recipients (not secrets; override per environment).
