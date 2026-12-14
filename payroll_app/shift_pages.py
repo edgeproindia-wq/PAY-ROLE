@@ -82,6 +82,10 @@ def shift_assign(request):
                 _when = f'{shift.start_time:%H:%M}-{shift.end_time:%H:%M}'
                 _note = f'You are assigned to the {shift.name} shift ({_when}) {period}.'[:255]
                 Notification.objects.bulk_create([Notification(recipient_id=e.user_id, message=_note, link='/') for e in chosen if e.user_id])
+                # shift-email: also email every assigned employee who has an email address
+                _mails = [(f'Shift assigned: {shift.name}', _note + ' - Namma Payroll', None, [e.email]) for e in chosen if e.email][:300]
+                if _mails:
+                    _send_async(_mails)
             except Exception:
                 pass
             messages.success(request, f'{len(chosen)} employee(s) assigned to {shift.name} {period}.')
@@ -125,3 +129,12 @@ urlpatterns = [
     path('hr/shifts/assign/', shift_assign, name='shift_assign'),
     path('hr/day-hours/', hr_day_hours, name='hr_day_hours'),
 ]
+
+
+def _send_async(mails):
+    """Send the shift e-mails in the background so the page does not wait for the mail server."""
+    import threading
+    from django.core.mail import send_mass_mail
+    from django.conf import settings as _st
+    data = tuple((s, b, f or _st.DEFAULT_FROM_EMAIL, r) for s, b, f, r in mails)
+    threading.Thread(target=lambda: send_mass_mail(data, fail_silently=True), daemon=True).start()
