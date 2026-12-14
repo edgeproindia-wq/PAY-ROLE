@@ -1630,8 +1630,8 @@ def payroll_combined(request):
                     run.save(update_fields=['status'])
                     log_action(request, 'PROCESS_PAYROLL', run, details='Payroll run rejected back to draft')
             elif action == 'delete':
-                # run-delete-v3: any run can be deleted. Published payslips are hidden and the lock is lifted automatically;
-                # money that has really moved (bank file sent / posted journal) blocks it.
+                # run-delete-v4: any run can be deleted. Published payslips are hidden, the lock is lifted and posted accounting
+                # journals are reversed automatically (kept as Reversed entries for the audit trail). A bank file already sent blocks it.
                 from .bank_batch_models import BankBatch
                 from django.db.models import ProtectedError
                 month_label = run.month
@@ -1641,17 +1641,26 @@ def payroll_combined(request):
                         blockers.append('a bank payment file was already generated/sent for it (Bank Payments)')
                 except Exception:
                     pass
-                try:
-                    from .accounting_models import JournalEntry
-                    if JournalEntry.objects.filter(payroll_run=run, status='POSTED').exists():
-                        blockers.append('an accounting journal is posted for it (reverse it in Accounting first)')
-                except Exception:
-                    pass
                 if blockers:
                     messages.error(request, f"'{month_label}' cannot be deleted because " + ' and '.join(blockers) + '.')
                 else:
                     try:
                         with transaction.atomic():
+                            try:
+                                from .accounting_models import JournalEntry
+                                from .accounting import reverse_journal
+                                _why = f'Payroll run {month_label} deleted'
+                                for _kind in ('PAYMENT', 'SALARY', 'LOAN'):
+                                    for _je in JournalEntry.objects.filter(payroll_run=run, kind=_kind, status='POSTED'):
+                                        _err = reverse_journal(request, run.company, _je.pk, _why)
+                                        if _err:
+                                            raise ValueError(_err)
+                                for _je in JournalEntry.objects.filter(payroll_run=run):
+                                    _je.narration = ((_je.narration or '') + f' [run {month_label} deleted]')[:255]
+                                    _je.payroll_run = None
+                                    _je.save()
+                            except ImportError:
+                                pass
                             try:
                                 BankBatch.objects.filter(payroll_run=run).delete()   # unsent batches only (sent ones were blocked above)
                             except Exception:
@@ -1660,6 +1669,8 @@ def payroll_combined(request):
                             log_action(request, 'PROCESS_PAYROLL', run, details=f'Payroll run {month_label} deleted (status {run.status}, locked={run.is_locked}, published={run.payslips_published})')
                             run.delete()
                         messages.success(request, f"Payroll run '{month_label}' deleted.")
+                    except ValueError as _e:
+                        messages.error(request, f"'{month_label}' cannot be deleted: {_e}")
                     except ProtectedError:
                         messages.error(request, f"'{month_label}' is still linked to other records and cannot be deleted.")
             elif action == 'reprocess':

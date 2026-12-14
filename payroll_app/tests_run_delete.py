@@ -36,13 +36,17 @@ class RunDeleteTests(RepBase):
         self.assertTrue(PayrollRun.objects.filter(pk=a.pk).exists())
         self.assertFalse(PayrollRun.objects.filter(pk=b.pk).exists())
 
-    def test_posted_journal_blocks_delete(self):
+    def test_posted_journal_is_reversed_and_kept_when_run_deleted(self):
         import datetime
         from .accounting_models import JournalEntry
         a = self._run('June 2026', status='RELEASED')
-        JournalEntry.objects.create(company=self.co, payroll_run=a, kind='SALARY', voucher_no='V1', entry_date=datetime.date(2026, 6, 30))
+        je = JournalEntry.objects.create(company=self.co, payroll_run=a, kind='SALARY', voucher_no='V1', entry_date=datetime.date(2026, 6, 30))
         self._post(a)
-        self.assertTrue(PayrollRun.objects.filter(pk=a.pk).exists())
+        self.assertFalse(PayrollRun.objects.filter(pk=a.pk).exists())
+        je.refresh_from_db()
+        self.assertEqual(je.status, 'REVERSED')
+        self.assertIsNone(je.payroll_run_id)
+        self.assertIn('deleted', je.narration)
 
     def test_show_all_lists_every_run(self):
         for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']):
