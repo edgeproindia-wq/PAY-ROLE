@@ -138,6 +138,31 @@
   @media(max-width:1100px){.su-row{grid-template-columns:1fr 1fr}}
   @media(max-width:760px){.su-row,.su-eco{grid-template-columns:1fr}}
 </style>
+<style id="heroFx">
+  .hero.hx{position:relative;background:#06121f;color:#e2e8f0;isolation:isolate}
+  .hx-bg{position:absolute;inset:0;overflow:hidden;z-index:-1;background:radial-gradient(120% 90% at 20% 0%,#0b2b3d 0%,#06121f 60%)}
+  .hx-blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;will-change:transform}
+  .hx-b1{width:520px;height:520px;left:-120px;top:-160px;background:#0e9fb0;animation:hxA 26s ease-in-out infinite alternate}
+  .hx-b2{width:480px;height:480px;right:-100px;top:10%;background:#2563eb;opacity:.4;animation:hxB 32s ease-in-out infinite alternate}
+  .hx-b3{width:420px;height:420px;left:35%;bottom:-200px;background:#10b981;opacity:.35;animation:hxA 38s ease-in-out infinite alternate-reverse}
+  .hx-grid{position:absolute;inset:-60px;background-image:linear-gradient(rgba(148,163,184,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.08) 1px,transparent 1px);background-size:56px 56px;animation:hxG 40s linear infinite;-webkit-mask-image:radial-gradient(80% 80% at 50% 40%,#000,transparent);mask-image:radial-gradient(80% 80% at 50% 40%,#000,transparent)}
+  .hx-wave{position:absolute;left:0;bottom:0;width:200%;height:150px;opacity:.5}
+  .hx-w1{animation:hxW 34s linear infinite}.hx-w2{bottom:-14px;opacity:.3;animation:hxW 52s linear infinite reverse}
+  .hx-chip{position:absolute;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#e2e8f0;font-size:12.5px;font-weight:700;backdrop-filter:blur(6px);animation:hxF 24s ease-in-out infinite alternate;white-space:nowrap}
+  .hx-chip b{color:#5eead4}
+  .hx-c1{left:38%;top:20px}.hx-c2{right:6%;top:24px;animation-duration:30s}.hx-c3{right:8%;bottom:22px;animation-duration:27s}.hx-c4{left:7%;bottom:20px;animation-duration:33s}.hx-c5{left:40%;bottom:26px;animation-duration:29s}
+  .hero.hx h1{color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.35)}.hero.hx .accent{color:#5eead4}
+  .hero.hx p.lead{color:#cbd5e1}.hero.hx .ticks{color:#e2e8f0}.hero.hx .eyebrow{background:rgba(255,255,255,.1);color:#a7f3d0;border:1px solid rgba(255,255,255,.18)}
+  .hero.hx .btn-outline{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.35)}.hero.hx .btn-outline:hover{background:rgba(255,255,255,.16);color:#fff;border-color:#5eead4}
+  .hero.hx .sample{color:#94a3b8}
+  @keyframes hxA{from{transform:translate(0,0) scale(1)}to{transform:translate(90px,60px) scale(1.15)}}
+  @keyframes hxB{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-110px,40px) scale(.95)}}
+  @keyframes hxG{from{background-position:0 0}to{background-position:56px 56px}}
+  @keyframes hxW{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes hxF{from{transform:translate(0,0)}to{transform:translate(18px,-26px)}}
+  @media(max-width:760px){.hx-chip{display:none}.hx-blob{opacity:.4}}
+  @media(prefers-reduced-motion:reduce){.hx-blob,.hx-grid,.hx-wave,.hx-chip{animation:none}}
+</style>
 {% include "partials/styles_link.html" %}
 {% include "partials/pwa_head.html" %}
 </head>
@@ -148,7 +173,14 @@
   <div class="nav-actions"><a href="{% url 'login' %}" class="btn btn-outline">Login</a><a href="{% url 'company_register' %}" class="btn btn-primary">Register</a></div>
 </div></header>
 
-<section class="hero"><div class="container hero-inner">
+<section class="hero hx">
+<div class="hx-bg" aria-hidden="true">
+  <i class="hx-blob hx-b1"></i><i class="hx-blob hx-b2"></i><i class="hx-blob hx-b3"></i><i class="hx-grid"></i>
+  <span class="hx-chip hx-c1"><b>&#8377;</b> Payslips ready</span><span class="hx-chip hx-c2"><b>PF</b> ESI &middot; PT &middot; TDS</span><span class="hx-chip hx-c3"><b>&#10003;</b> Attendance synced</span><span class="hx-chip hx-c4"><b>&#10003;</b> Bank file approved</span><span class="hx-chip hx-c5"><b>118</b> employees paid</span>
+  <svg class="hx-wave hx-w2" viewBox="0 0 1200 150" preserveAspectRatio="none"><path d="M0 70 C150 20 300 120 450 70 S750 20 900 70 S1050 120 1200 70 V150 H0Z" fill="#0e9fb0"/></svg>
+  <svg class="hx-wave hx-w1" viewBox="0 0 1200 150" preserveAspectRatio="none"><path d="M0 90 C150 50 300 130 450 90 S750 50 900 90 S1050 130 1200 90 V150 H0Z" fill="#0b6b8a"/></svg>
+</div>
+<div class="container hero-inner">
   <div>
     <span class="eyebrow">Payroll &amp; HR for growing teams</span>
     <h1>Modern Payroll Management, <span class="accent">Made Simple</span></h1>
