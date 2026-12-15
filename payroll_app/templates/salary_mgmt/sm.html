@@ -14,6 +14,12 @@
 .sm-big{ font-size:22px; font-weight:700; }
 .sm-note{ font-size:12px; color:#64748b; }
 .muted-row td{ opacity:.55; }
+/* sm-data: even number columns, header text right-aligned over the figures */
+.table-wrap table.sm-data{ table-layout:fixed; width:100%; min-width:760px; }
+.table-wrap table.sm-data th:first-child,.table-wrap table.sm-data td:first-child{ width:210px; text-align:left; }
+.table-wrap table.sm-data th.num,.table-wrap table.sm-data td.num{ text-align:right; padding-left:10px; padding-right:18px; white-space:nowrap; }
+.table-wrap table.sm-data th.num{ white-space:normal; line-height:1.25; }
+.table-wrap table.sm-data tr.sm-total td{ border-top:2px solid #e2e8f0; }
 </style>
 <div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">{{ company.name }}</p></div><div class="page-actions"><a class="btn btn-primary" href="{% url 'salary_structure' %}?add=1">+ Add Employee Salary Structure</a></div></div>
 <div class="sm-tabs">{% for url, label in tabs %}<a href="{% url url %}" class="{% if url == tab %}on{% endif %}">{{ label }}</a>{% endfor %}</div>
@@ -195,7 +201,7 @@ aFill();
 {% elif structure %}
 <div class="card">
   <form method="get" class="sm-grid" style="grid-template-columns:minmax(200px,320px) auto;align-items:end"><div><label>Search</label><input type="text" name="q" value="{{ q }}" placeholder="Name or employee code"></div><div><button class="btn btn-dark btn-sm" type="submit">Search</button></div></form>
-  <div class="table-wrap"><table>
+  <div class="table-wrap"><table class="sm-data">
     <thead><tr><th>Employee</th>{% for h in headers %}<th class="num">{{ h }}{% if annual %} / yr{% endif %}</th>{% endfor %}</tr></thead>
     <tbody>{% for r in rows %}<tr><td><b>{{ r.e.full_name }}</b><div class="sm-note">{{ r.e.employee_code }}</div></td>{% for v in r.vals %}<td class="num">{{ v }}</td>{% endfor %}</tr>
     {% empty %}<tr><td colspan="{{ headers|length|add:1 }}" style="text-align:center;padding:30px">No employees with a salary yet.</td></tr>{% endfor %}
