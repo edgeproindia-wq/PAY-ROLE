@@ -428,6 +428,12 @@ class DemoRequestForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['phone'].required = True
+        # demo-v2: name is optional, a hidden spam-trap box, placeholders for the new layout
+        self.fields['full_name'].required = False
+        self.fields['website'] = forms.CharField(required=False, widget=forms.TextInput(attrs={'tabindex': '-1', 'autocomplete': 'off'}))
+        for _n, _p in (('full_name', 'e.g. John Doe'), ('email', 'name@company.com'), ('company_name', 'e.g. Acme Industries Ltd'),
+                       ('phone', 'Mobile number'), ('message', 'Tell us about your team size, key modules needed, or current challenges...')):
+            self.fields[_n].widget.attrs['placeholder'] = _p
         self.fields['preferred_datetime'].input_formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M', '%Y-%m-%d %H:%M:%S']
         _style(self.fields)
 
@@ -453,6 +459,10 @@ class DemoRequestForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get('website'):
+            raise forms.ValidationError('Could not submit the request. Please try again.')
+        if not (cleaned.get('full_name') or '').strip() and cleaned.get('email'):
+            cleaned['full_name'] = cleaned['email'].split('@')[0][:150]
         email, company = cleaned.get('email'), cleaned.get('company_name')
         if email and company:
             recent = timezone.now() - timezone.timedelta(minutes=30)

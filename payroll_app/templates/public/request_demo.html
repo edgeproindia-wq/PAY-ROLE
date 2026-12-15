@@ -1,23 +1,37 @@
 {% extends "public/split_base.html" %}
-{% block title %}Request a Demo{% endblock %}
+{# demo-v2 #}
+{% block title %}Book a Demo{% endblock %}
 {% block content %}
-<h2>Request Your Demo</h2>
-<p class="sub">Fill in your details and our team will reach out to schedule your personalized walkthrough.</p>
+<style>
+  .dm-badge{display:inline-block;padding:7px 14px;border-radius:999px;background:#e7f6ec;color:#15803d;font-size:12.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-bottom:14px}
+  .dm-fields .field{margin-bottom:20px}
+  .dm-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .dm-row .opt{font-size:13px;color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0}
+  .dm-row .req{color:#dc2626;margin-left:3px}
+  .dm-phone{display:flex}
+  .dm-phone .cc{display:flex;align-items:center;padding:0 16px;height:46px;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;background:#f1f5f9;font-weight:700;font-size:15px;white-space:nowrap}
+  .dm-phone input{border-radius:0 8px 8px 0!important}
+  .dm-fields textarea{height:110px;min-height:110px}
+  .dm-btn{gap:10px}
+</style>
+<span class="dm-badge">Namma Payroll &bull; Live demo</span>
+<h2>Book an Interactive Demo</h2>
+<p class="sub">Fill in your details below and our solution specialist will reach out shortly.</p>
 {% for message in messages %}<div class="alert {% if message.tags == 'success' %}ok{% elif message.tags == 'error' %}{% else %}info{% endif %}">{{ message }}</div>{% endfor %}
 {% for e in form.non_field_errors %}<div class="alert">{{ e }}</div>{% endfor %}
 <form method="post" novalidate>
   {% csrf_token %}
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
-  <div class="grid2">
-    {% for field in form.visible_fields %}
-      <div class="field{% if field.widget_type == 'textarea' %} full{% endif %}">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
+  <div style="position:absolute;left:-9999px;height:0;overflow:hidden" aria-hidden="true">{{ form.website }}</div>
+  <div class="dm-fields">
+    <div class="field"><div class="dm-row"><label for="{{ form.full_name.id_for_label }}">Full name</label><span class="opt">Optional</span></div>{{ form.full_name }}{{ form.full_name.errors }}</div>
+    <div class="field"><div class="dm-row"><label for="{{ form.email.id_for_label }}">Work email<span class="req">*</span></label></div>{{ form.email }}{{ form.email.errors }}</div>
+    <div class="field"><div class="dm-row"><label for="{{ form.company_name.id_for_label }}">Company name<span class="req">*</span></label></div>{{ form.company_name }}{{ form.company_name.errors }}</div>
+    <div class="field"><div class="dm-row"><label for="{{ form.phone.id_for_label }}">Phone number<span class="req">*</span></label></div>
+      <div class="dm-phone"><span class="cc">IN (+91)</span>{{ form.phone }}</div>{{ form.phone.errors }}</div>
+    <div class="field"><div class="dm-row"><label for="{{ form.message.id_for_label }}">Requirement / enquiry</label><span class="opt">Optional</span></div>{{ form.message }}{{ form.message.errors }}</div>
   </div>
-  <button class="btn" type="submit">Request My Demo</button>
+  <button class="btn dm-btn" type="submit">Book a Demo <span aria-hidden="true">&rarr;</span></button>
 </form>
 <div class="trust"><span>No cost, no obligation</span><span>Personalized walkthrough</span><span>Quick response</span></div>
 {% endblock %}
