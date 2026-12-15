@@ -116,6 +116,11 @@ def payroll_preview(request):
             label = period[0].strftime('%B %Y')
             ctx['month'] = label
             ctx['existing'] = PayrollRun.objects.filter(company=company, month__iexact=label).first()
+            # saved-run-list: a month that already has a run shows that run's employees below (read only)
+            if ctx['existing'] is not None:
+                _sl = list(ctx['existing'].lines.select_related('employee').order_by('employee__employee_code'))
+                ctx['saved_lines'] = _sl
+                ctx['saved_totals'] = {'gross': sum((l.gross_salary for l in _sl), Decimal('0')), 'deductions': sum((l.total_deductions for l in _sl), Decimal('0')), 'net': sum((l.net_pay for l in _sl), Decimal('0'))}
             if ctx['existing'] is None:
                 emps = (Employee.objects.filter(company=company, employment_status='ACTIVE')
                         .filter(Q(date_of_joining__isnull=True) | Q(date_of_joining__lte=period[1])).order_by('employee_code'))

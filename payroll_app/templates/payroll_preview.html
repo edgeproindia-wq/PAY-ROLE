@@ -33,4 +33,19 @@
     <button class="btn btn-primary" type="submit"{% if not lines %} disabled{% endif %}>Create this payroll</button> <span class="muted">Creating it gives exactly these amounts.</span></form></div>
 </div>
 {% endif %}
+{# saved-run-list #}
+{% if saved_lines is not None and existing %}
+<div class="kpi-row" style="margin-top:16px">
+  <div class="kpi-card"><div class="label">Employees</div><div class="value">{{ saved_lines|length }}</div></div>
+  <div class="kpi-card"><div class="label">Total gross</div><div class="value">&#8377;{{ saved_totals.gross }}</div></div>
+  <div class="kpi-card"><div class="label">Total deductions</div><div class="value">&#8377;{{ saved_totals.deductions }}</div></div>
+  <div class="kpi-card"><div class="label">Total net pay</div><div class="value">&#8377;{{ saved_totals.net }}</div></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="card-header"><h3>{{ month }} - saved payroll ({{ existing.get_status_display }})</h3></div><div class="table-wrap">
+  <table><thead><tr><th>Employee</th><th>Gross</th><th>LOP days</th><th>Earnings</th><th>Deductions</th><th>Net pay</th></tr></thead><tbody>
+  {% for l in saved_lines %}<tr><td>{{ l.employee }}</td><td>&#8377;{{ l.gross_salary }}</td><td>{{ l.lop_days }}</td><td>&#8377;{{ l.total_earnings }}</td>
+    <td>&#8377;{{ l.total_deductions }}</td><td><b>&#8377;{{ l.net_pay }}</b></td></tr>
+  {% empty %}<tr><td colspan="6">This payroll run has no employee lines.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endif %}
 {% endblock %}
