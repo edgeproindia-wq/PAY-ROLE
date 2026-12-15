@@ -15,6 +15,12 @@ class ProductTourTests(TestCase):
         self.assertNotIn('{%', b)
         self.assertNotIn('{{', b)
 
+    def test_overview_cards(self):
+        b = self.client.get(reverse('product_tour')).content.decode()
+        self.assertEqual(b.count('class="ovc"'), 9)
+        self.assertIn('Tour overview', b)
+        self.assertIn('Pay Processing - Overview', b)
+
     def test_no_banned_wording(self):
         b = self.client.get(reverse('product_tour')).content.decode().lower()
         for w in ('trusted by', 'testimonial', 'customers love', 'goodbooks', 'preserve-3d', 'perspective', 'rotatex', 'translatez', 'translate3d'):

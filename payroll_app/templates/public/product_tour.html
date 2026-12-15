@@ -80,6 +80,18 @@
   .phn .big{font-size:26px;font-weight:800;color:var(--ink);margin:4px 0 10px}
   .phn .ln{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #eef2f6}
   .ill{text-align:center;font-size:11.5px;color:var(--muted);padding:0 0 12px}
+  .ovh{max-width:1180px;margin:40px auto 10px;font-size:26px;color:var(--ink);padding:0 24px}
+  .ovg{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:10px 0 30px}
+  .ovc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;text-align:left;cursor:pointer;font-family:inherit;color:inherit;transition:.15s;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%}
+  .ovc:hover,.ovc:focus-visible{border-color:var(--teal);box-shadow:0 10px 26px rgba(14,159,176,.14);outline:none}
+  .ovt{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .ovt span{background:var(--teal-soft);color:var(--teal-dark);font-weight:700;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;border-radius:8px;padding:5px 12px}
+  .ovt em{font-style:normal;color:var(--muted);font-weight:600;font-size:14px}
+  .ovc h3{font-size:20px;color:var(--ink);margin:16px 0 8px;line-height:1.3}
+  .ovc h3 i{font-style:normal;color:var(--teal);margin-left:6px}
+  .ovc p{font-size:15px}
+  @media(max-width:900px){.ovg{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.ovg{grid-template-columns:1fr}}
   @media(max-width:900px){.panel{grid-template-columns:1fr;padding:22px 16px}.panel .desc{min-height:0}}
   @media(max-width:560px){.nav .btn-outline{display:none}.win .body{padding:12px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -119,6 +131,10 @@
     <div class="win"><div class="bar2"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wn"></span></div><div class="body" id="sc"></div></div>
   </section>
   <p class="note">Screens in this tour show sample data for illustration.</p>
+  <h2 class="ovh" style="padding:0">Tour overview</h2>
+  <div class="ovg">
+{% for t in tabs %}    <button type="button" class="ovc" data-id="{{ t.id }}"><div class="ovt"><span>{{ t.name }} - Overview</span><em>Overview</em></div><h3>{{ t.headline }}<i aria-hidden="true">&#8599;</i></h3><p>{{ t.summary }}</p></button>
+{% endfor %}  </div>
 </main>
 
 <section class="cta"><div class="container">
@@ -175,6 +191,7 @@
   function prev(){ if (ii > 0) ii--; else if (ti > 0){ ti--; ii = DATA[ti].items.length - 1; } show(); }
   $('bn').addEventListener('click', next); $('bp').addEventListener('click', prev);
   document.addEventListener('keydown', function(e){ if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); });
+  [].forEach.call(document.querySelectorAll('.ovc'), function(c){ c.addEventListener('click', function(){ DATA.forEach(function(t, i){ if (t.id === c.dataset.id){ ti = i; ii = 0; } }); show(); document.getElementById('tabs').scrollIntoView({behavior:'smooth'}); }); });
   var h = location.hash.slice(1);
   DATA.forEach(function(t, i){ if (t.id === h) ti = i; });
   show();

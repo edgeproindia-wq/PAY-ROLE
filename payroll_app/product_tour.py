@@ -123,6 +123,20 @@ TABS = [
     ]},
 ]
 
+OVERVIEW = {
+    'setup': ('Set up once. Reuse every month.', 'Employee master, salary structures, pay components, revisions with effective dates, loans and advances, all in one place.'),
+    'attendance': ('Shifts and attendance that feed pay.', 'Create and assign shifts, import punches, correct the month calendar and review shift allowance before payroll.'),
+    'leave': ('Leave without the paperwork.', 'Leave types, requests from employees, approvals and a clear view of who is away.'),
+    'processing': ('Preview, validate, approve, release.', 'Check every employee first, then create the run, approve it, release it and publish payslips in order.'),
+    'benefits': ('Claims and recoveries, handled.', 'Reimbursement claims with receipts, loan and advance recovery, and employee insurance details.'),
+    'tax': ('PF, ESI, PT and TDS, worked out.', 'Statutory rules, deductions on every line, investment declarations and tax documents.'),
+    'settlement': ('From last pay to bank file.', 'Full and final settlement, approved payment batches, bank files and reconciliation.'),
+    'reports': ('Reports you can trust to tie out.', 'Payroll summaries, cost reports, payslip history, exports and a full audit trail.'),
+    'dashboards': ('One view for owners and employees.', 'Owner dashboard, employee self-service on phone or desktop, notifications and role-based access.'),
+}
+for _t in TABS:
+    _t['headline'], _t['summary'] = OVERVIEW[_t['id']]
+
 
 def product_tour(request):
     return render(request, 'public/product_tour.html', {'tabs': TABS})
