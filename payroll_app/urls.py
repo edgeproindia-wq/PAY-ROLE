@@ -321,3 +321,6 @@ from . import calendar_mark_module as _calmark  # noqa: E402
 urlpatterns += _calmark.urlpatterns
 from . import shift_allowance_pages as _sap  # noqa: E402
 urlpatterns += _sap.urlpatterns
+
+from . import product_tour as _pt  # noqa: E402
+urlpatterns += _pt.urlpatterns
