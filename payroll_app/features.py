@@ -241,6 +241,10 @@ class LoanForm(forms.ModelForm):
         super().__init__(*a, **kw)
         from .models import Employee
         self.company = company
+        # loan-auto-ref: reference no and EMI may be left empty; they are filled in when the loan is saved
+        self.fields['reference_no'].required = False
+        self.fields['reference_no'].widget.attrs['placeholder'] = 'Auto (LN-year-001)'
+        self.fields['emi_amount'].required = False
         self.fields['employee'].queryset = Employee.objects.filter(company=company)
 
     def clean(self):
@@ -255,6 +259,18 @@ class LoanForm(forms.ModelForm):
             self.add_error('emi_amount', 'EMI cannot be more than the loan amount.')
         if c.get('reference_no') and Loan.objects.filter(company=self.company, reference_no=c['reference_no']).exists():
             self.add_error('reference_no', 'This loan reference already exists.')
+        # loan-auto-ref: fill an empty EMI from amount, rate and months; fill an empty reference with the next LN-year-number
+        if c.get('loan_amount') and c.get('tenure_months') and not c.get('emi_amount'):
+            from decimal import Decimal as _D
+            _n = int(c['tenure_months'])
+            _r = _D(c.get('interest_rate') or 0) / _D(1200)
+            _e = (c['loan_amount'] / _n) if _r == 0 else (c['loan_amount'] * _r * (1 + _r) ** _n / ((1 + _r) ** _n - 1))
+            c['emi_amount'] = _e.quantize(_D('0.01'))
+        if not c.get('reference_no') and 'reference_no' not in self.errors:
+            _yr, _k = timezone.localdate().year, Loan.objects.filter(company=self.company).count() + 1
+            while Loan.objects.filter(company=self.company, reference_no=f'LN-{_yr}-{_k:03d}').exists():
+                _k += 1
+            c['reference_no'] = f'LN-{_yr}-{_k:03d}'
         return c
 
 
