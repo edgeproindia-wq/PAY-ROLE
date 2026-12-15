@@ -51,6 +51,39 @@ input::-webkit-credentials-auto-fill-button{visibility:hidden;display:none!impor
 @media (max-width:900px){.wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}.left{padding:28px 24px 24px;text-align:center;align-items:center}.left>*{max-width:560px}.logo-badge{align-self:center}.left h1{font-size:28px;margin:20px 0 10px}.lead{font-size:15px}.points{display:none}.card{box-shadow:none;padding:28px 22px 32px;justify-content:flex-start}.card>*{max-width:460px}.card h2{font-size:26px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<style id="authSplit">
+  /* authSplit: dark left panel + white card on grey, same as the demo page */
+  body{background:#f3f4f7!important;display:block!important;padding:0!important}
+  .wrap{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0!important;max-width:none!important;width:100%;min-height:100vh;align-items:stretch!important;padding:0!important}
+  .page{display:block!important;padding:0!important;min-height:0!important}
+  .page .wrap{min-height:calc(100vh - 71px)}
+  .left{background:#0d1220!important;color:#fff!important;padding:clamp(32px,5vw,72px) clamp(24px,4vw,56px)!important;display:flex;flex-direction:column;justify-content:flex-start!important;text-align:left!important;align-items:flex-start!important}
+  .left>*{max-width:580px;width:100%}
+  .left .logo-badge{width:auto;background:#fff;border-radius:14px;padding:10px 18px;box-shadow:none}
+  .left .logo-badge img{height:44px!important}
+  .left h1{color:#fff!important;font-size:clamp(30px,3vw,40px)!important;line-height:1.22!important;margin:28px 0 0!important;letter-spacing:-.5px}
+  .left h1 .hl{background:linear-gradient(90deg,#1ba84d,#37de72);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+  .left .lead{color:#a3acc2!important;margin-top:20px!important;max-width:none!important;font-size:16.5px!important}
+  .checks{margin-top:30px;display:grid;gap:12px}
+  .check{display:flex;align-items:center;gap:14px;padding:13px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);font-size:15.5px;font-weight:500;color:#e2e8f0}
+  .check i{width:24px;height:24px;border-radius:50%;background:#179042;display:grid;place-items:center;flex:none;font-style:normal;font-size:12px;font-weight:800}
+  .tiles{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tile{padding:12px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);font-size:14px;font-weight:700;color:#e2e8f0}
+  .card{background:#f3f4f7!important;box-shadow:none!important;border-radius:0!important;border:0!important;display:flex!important;justify-content:center;align-items:flex-start!important;padding:clamp(24px,4vw,64px) 24px!important;position:static}
+  .cardin{background:#fff;width:100%;max-width:560px;border-radius:14px;padding:clamp(26px,3vw,44px) clamp(22px,3vw,44px) 30px;box-shadow:0 10px 40px rgba(15,23,42,.06)}
+  .card .cardin>*{max-width:none}
+  .card h2,.card .sub,.card .foot,.card .copy{text-align:left!important}
+  .card h2{font-size:29px!important;font-weight:800;letter-spacing:-.4px}
+  .field input,.field select,.field textarea{border:1px solid #dfe3ea!important;border-radius:8px!important;background:#fff!important;height:46px!important;font-size:15px!important}
+  .field textarea{height:auto!important;min-height:96px}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:#179042!important;box-shadow:0 0 0 3px rgba(23,144,66,.14)!important}
+  .field label{text-transform:uppercase;letter-spacing:.3px;font-size:13px!important;font-weight:700!important}
+  .btn{background:#179042!important;border-radius:8px!important;height:50px!important;box-shadow:none!important;font-size:16.5px!important}
+  .btn:hover{background:#197539!important;filter:none!important}
+  .topbar .tb-links .tb-btn{background:#179042}
+  .field-head a,.foot a,.topbar .tb-links a{color:#179042}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr!important}.checks,.tiles{display:none}.left{padding:28px 20px!important}.left h1{font-size:28px!important;margin-top:18px!important}.card{padding:20px 14px!important}.cardin{padding:24px 18px}}
+</style>
 {% include "partials/pwa_head.html" %}
 {% include "partials/styles_link.html" %}
 </head>
@@ -60,9 +93,10 @@ input::-webkit-credentials-auto-fill-button{visibility:hidden;display:none!impor
     <span class="logo-badge"><img src="{% static 'img/namma-payroll-logo.png' %}" alt="Namma Payroll"></span>
     <h1>Welcome back to <span class="hl">Smarter Payroll</span></h1>
     <p class="lead">Sign in to run payroll, approve leave and claims, download payslips and track compliance &mdash; all from one secure workspace.</p>
-    <ul class="points"><li>Payroll, attendance and leave in one place</li><li>Payslips and statutory reports ready every month</li><li>Secure sign-in for your whole team</li></ul>
+    <div class="checks"><div class="check"><i>&#10003;</i>Complete Payroll Management, end to end</div><div class="check"><i>&#10003;</i>Built-in Employee Self-Service portal</div><div class="check"><i>&#10003;</i>Attendance, Leave &amp; Payroll fully integrated</div><div class="check"><i>&#10003;</i>Automated payroll processing &amp; validation</div></div>
+    <div class="tiles"><div class="tile">&#128101; Employee Management</div><div class="tile">&#128176; Salary Management</div><div class="tile">&#9881;&#65039; Payroll Processing</div><div class="tile">&#127796; Attendance &amp; Leave</div><div class="tile">&#128203; Compliance</div><div class="tile">&#128202; Reports &amp; Analytics</div></div>
   </section>
-  <section class="card">
+  <section class="card"><div class="cardin">
     <h2>Welcome Back</h2>
     <p class="sub">Sign in to access your Namma Payroll workspace.</p>
     {% for message in messages %}<div class="alert {% if message.tags == 'success' %}ok{% elif message.tags == 'error' %}{% else %}info{% endif %}">{{ message }}</div>{% endfor %}
@@ -90,7 +124,7 @@ input::-webkit-credentials-auto-fill-button{visibility:hidden;display:none!impor
     </form>
     {% url 'company_register' as reg_url %}{% if reg_url %}<p class="foot">New company? <a href="{{ reg_url }}">Register here</a></p>{% endif %}
     <p class="copy">Namma Payroll &copy; {% now "Y" %} &middot; <a href="{% url 'public_privacy' %}" style="color:inherit">Privacy policy</a> &middot; <a href="{% url 'public_terms' %}" style="color:inherit">Terms</a></p>
-  </section>
+  </div></section>
 </main>
 <script>
 (function () {
