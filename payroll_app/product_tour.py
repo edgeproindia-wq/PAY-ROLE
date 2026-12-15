@@ -1,92 +1,131 @@
-"""Public 'Take a tour' page: searchable interactive walkthroughs of Namma Payroll (no login, no external site)."""
+"""Public 'Take a tour' page: payroll-only guided tour with tabs and step pills (own content, no login)."""
 from django.shortcuts import render
 from django.urls import path
 
-PRODUCTS = ['Payroll', 'Attendance', 'Self-service', 'Compliance', 'Payments', 'Security']
+
+def T(head, rows, chip=''):
+    return {'type': 'table', 'head': head, 'rows': rows, 'chip': chip}
 
 
-def _s(title, text, screen):
-    return {'title': title, 'text': text, 'screen': screen}
+def S(items):
+    return {'type': 'steps', 'items': items}
 
 
-TOURS = [
-    {'id': 'payroll-run', 'product': 'Payroll', 'tag': 'Payroll - overview', 'title': 'Run the month with clear steps.',
-     'summary': 'Preview every employee, create the run, validate, approve, release and publish payslips in order.',
-     'steps': [
-         _s('Preview before you create', 'Pick the month and see every employee gross, deductions and net first. Nothing is saved until you create the run.',
-            {'type': 'table', 'head': ['Employee', 'Gross', 'Net'], 'rows': [['EMP-001', '30,000', '29,200'], ['EMP-002', '30,000', '29,280'], ['EMP-003', '30,000', '27,600']], 'chip': 'Ready'}),
-         _s('Validate and approve', 'Checks run before approval. Approved figures are kept, and a correction becomes a new version with a reason.',
-            {'type': 'steps', 'items': [['Create payroll run', 'Done'], ['Validate', 'Done'], ['Approve', 'Pending'], ['Release payments', ''], ['Lock the month', '']]}),
-         _s('Release and publish payslips', 'Release the run, then publish payslips so employees can see them. Publishing is a separate, deliberate step.',
-            {'type': 'kpi', 'kpis': [['Employees', '118'], ['Total gross', '31.9L'], ['Net pay', '29.3L']], 'bars': [48, 62, 55, 74, 68, 88]})]},
-    {'id': 'salary-setup', 'product': 'Payroll', 'tag': 'Salary - setup', 'title': 'Set salaries once, reuse every month.',
-     'summary': 'One salary structure per employee, revisions with effective dates, and loans and advances recovered automatically.',
-     'steps': [
-         _s('Salary structure', 'Basic, HRA, conveyance and special allowance are saved once and used for every payroll month.',
-            {'type': 'form', 'fields': [['Employee', 'EMP-001'], ['Basic', '20,000'], ['HRA', '8,000'], ['Special allowance', '5,000']], 'button': 'Save structure'}),
-         _s('Revisions with effective dates', 'A hike applies from its effective month. Earlier months keep the old salary.',
-            {'type': 'table', 'head': ['Effective from', 'Gross', 'Note'], 'rows': [['01 Apr 2026', '30,000', 'Opening'], ['01 Oct 2026', '34,600', 'Revision']], 'chip': 'Active'}),
-         _s('Loans and advances', 'The EMI is deducted each month once the loan is active, and stops when the balance is recovered.',
-            {'type': 'table', 'head': ['Loan', 'EMI', 'Balance'], 'rows': [['LN-2026-001', '25,187', '25,000'], ['ADV-EMP-002', '5,000', '10,000']], 'chip': 'Active'})]},
-    {'id': 'attendance-import', 'product': 'Attendance', 'tag': 'Attendance - import', 'title': 'Attendance that feeds pay.',
-     'summary': 'Bring in punches from a file or a biometric sync, correct them, and let loss of pay flow into the payroll.',
-     'steps': [
-         _s('Import from a file', 'Upload a CSV or Excel file. You see what will be added or changed before anything is saved.',
-            {'type': 'table', 'head': ['Employee', 'Date', 'Status'], 'rows': [['EMP-001', '01 Dec', 'P'], ['EMP-002', '01 Dec', 'A'], ['EMP-003', '01 Dec', 'HD']], 'chip': 'Preview'}),
-         _s('Month at a glance', 'Present, absent, half day and weekly offs on one calendar, with corrections in a click.',
-            {'type': 'cal'}),
-         _s('Straight into payroll', 'Absent days become loss of pay in the payroll month, with no re-typing.',
-            {'type': 'kpi', 'kpis': [['Present', '21'], ['Absent', '1'], ['LOP days', '1']], 'bars': [80, 85, 90, 70, 88, 92]})]},
-    {'id': 'shifts-allowance', 'product': 'Attendance', 'tag': 'Shifts - allowance', 'title': 'Shifts and shift allowance.',
-     'summary': 'Assign shifts in bulk, set an allowance per day or per month, and review it before payroll.',
-     'steps': [
-         _s('Assign shifts', 'Choose the shift, the effective date and the employees. Assigned employees are notified.',
-            {'type': 'form', 'fields': [['Shift', 'Night (22:00 - 06:00)'], ['Effective from', '15 Dec 2026'], ['Allowance', '250 per day']], 'button': 'Assign to ticked employees'}),
-         _s('Review the allowance', 'See each employee expected allowance for the month before you process payroll.',
-            {'type': 'table', 'head': ['Employee', 'Days', 'Allowance'], 'rows': [['EMP-004', '22', '5,500'], ['EMP-005', '20', '5,000']], 'chip': 'Reviewed'}),
-         _s('Paid as a separate line', 'The shift allowance appears as its own line in payroll and on the payslip.',
-            {'type': 'phone', 'title': 'Payslip - sample', 'amount': '29,200', 'lines': ['Basic', 'Shift allowance', 'PF']})]},
-    {'id': 'employee-portal', 'product': 'Self-service', 'tag': 'Employee self-service', 'title': 'A home page employees actually use.',
-     'summary': 'Payslips, leave, attendance and profile in one place, on phone or desktop.',
-     'steps': [
-         _s('Payslips', 'Employees open and download their own payslip PDFs once they are published.',
-            {'type': 'phone', 'title': 'Payslip - Nov 2026', 'amount': '29,200', 'lines': ['Earnings', 'Deductions', 'Net pay in words']}),
-         _s('Apply for leave', 'Leave requests go to the approver, and the balance updates after the decision.',
-            {'type': 'steps', 'items': [['Apply', 'Done'], ['Manager review', 'Pending'], ['Balance updated', '']]}),
-         _s('Notifications', 'Employees hear about new payslips, shift changes and approvals without calling HR.',
-            {'type': 'table', 'head': ['Notice', 'When'], 'rows': [['Payslip published', 'Today'], ['Shift assigned', 'Yesterday']], 'chip': 'New'})]},
-    {'id': 'statutory-compliance', 'product': 'Compliance', 'tag': 'Compliance - statutory', 'title': 'PF, ESI, PT and TDS, worked out.',
-     'summary': 'Statutory deductions are calculated in the payroll, and the reports tie back to every payslip.',
-     'steps': [
-         _s('Set the rules once', 'PF, ESI and professional tax settings live in the company configuration.',
-            {'type': 'form', 'fields': [['PF rate', '12%'], ['ESI', 'Enabled'], ['Professional tax', 'Slabs set']], 'button': 'Save settings'}),
-         _s('Deductions in every line', 'Each payroll line shows PF, ESI, PT and TDS next to gross and net.',
-            {'type': 'table', 'head': ['Employee', 'PF', 'PT'], 'rows': [['EMP-001', '800', '200'], ['EMP-002', '720', '200']], 'chip': 'Checked'}),
-         _s('Reports and Form 16', 'Statutory reports and employee tax documents are generated from the same figures.',
-            {'type': 'kpi', 'kpis': [['PF payable', '1.2L'], ['ESI payable', '24K'], ['TDS', '58K']], 'bars': [60, 64, 62, 70, 72, 75]})]},
-    {'id': 'bank-accounting', 'product': 'Payments', 'tag': 'Payments - bank and accounts', 'title': 'Bank files and accounting.',
-     'summary': 'Approved payment batches, a bank file, reconciliation and salary journals.',
-     'steps': [
-         _s('Batch and approval', 'Create a payment batch from released payroll and get it approved before a file is made.',
-            {'type': 'steps', 'items': [['Validated', 'Done'], ['Approved', 'Done'], ['File ready', 'Pending'], ['Reconciled', '']]}),
-         _s('Bank file and reconciliation', 'Download the bank file, upload it to your bank portal, then bring the statement back to reconcile.',
-            {'type': 'table', 'head': ['Batch', 'Amount', 'Status'], 'rows': [['BATCH-001', '29,27,187', 'File ready']], 'chip': 'Open'}),
-         _s('Salary journals', 'Salary, payment and loan journals are posted with ledger names you control.',
-            {'type': 'journal'})]},
-    {'id': 'security-audit', 'product': 'Security', 'tag': 'Security - control', 'title': 'Control, approval and audit.',
-     'summary': 'Roles, company data separation, admin approval for new companies and a full audit trail.',
-     'steps': [
-         _s('Roles', 'Platform admin, company owner, payroll admin and employee each see only what they should.',
-            {'type': 'table', 'head': ['Role', 'Can'], 'rows': [['Owner', 'Run payroll'], ['Payroll admin', 'Prepare'], ['Employee', 'View own']], 'chip': 'Role-based'}),
-         _s('New companies need approval', 'A company that registers cannot sign in until a platform admin approves it.',
-            {'type': 'steps', 'items': [['Company registers', 'Done'], ['Admin approves', 'Pending'], ['Owner signs in', '']]}),
-         _s('Audit trail', 'Every important change records who did it and when.',
-            {'type': 'table', 'head': ['Action', 'By', 'When'], 'rows': [['Payroll approved', 'Owner', '14 Dec'], ['Loan approved', 'Owner', '13 Dec']], 'chip': 'Logged'})]},
+def F(fields, button):
+    return {'type': 'form', 'fields': fields, 'button': button}
+
+
+def K(kpis, bars):
+    return {'type': 'kpi', 'kpis': kpis, 'bars': bars}
+
+
+def P(title, amount, lines):
+    return {'type': 'phone', 'title': title, 'amount': amount, 'lines': lines}
+
+
+def I(title, text, screen, name=''):
+    return {'title': title, 'text': text, 'screen': screen, 'name': name or title}
+
+
+TABS = [
+    {'id': 'setup', 'name': 'Payroll Setup', 'heading': 'Employee & Payroll Setup', 'items': [
+        I('Employee Master', 'Keep every employee in one place: personal, job, bank and statutory details, with a bulk import from Excel.',
+          T(['Code', 'Name', 'Department', 'Status'], [['EMP-001', 'Sample Employee A', 'Detailing', 'Active'], ['EMP-002', 'Sample Employee B', 'Accounts', 'Active'], ['EMP-003', 'Sample Employee C', 'HR', 'Active']], 'Import from Excel')),
+        I('Salary Structure', 'Set basic, HRA, conveyance and special allowance once per employee. The same structure is used for every payroll month.',
+          F([['Employee', 'EMP-001'], ['Basic', '20,000'], ['HRA', '8,000'], ['Special allowance', '5,000']], 'Save structure')),
+        I('Pay Components', 'Define the earnings and deductions your company uses, so salary structures stay consistent.',
+          T(['Component', 'Type', 'Status'], [['Basic', 'Earning', 'Active'], ['House rent allowance', 'Earning', 'Active'], ['Provident fund', 'Deduction', 'Active'], ['Professional tax', 'Deduction', 'Active']], 'Company-wide')),
+        I('Salary Revisions', 'Record a hike with its effective date. Earlier months keep the old salary and new months use the revised one.',
+          T(['Effective from', 'Gross', 'Note'], [['01 Apr 2026', '30,000', 'Opening'], ['01 Oct 2026', '34,600', 'Revision']], 'History kept')),
+        I('Loans & Advances', 'Create a loan or advance with the amount, the months and the EMI. The EMI is recovered from salary automatically.',
+          T(['Loan', 'EMI', 'Balance'], [['LN-2026-001', '5,000', '25,000'], ['ADV-002', '2,500', '10,000']], 'Active')),
+    ]},
+    {'id': 'attendance', 'name': 'Attendance', 'heading': 'Attendance & Shifts', 'items': [
+        I('Shift Setup', 'Create day and night shifts with timings and an optional shift allowance per day or per month.',
+          F([['Shift', 'Night'], ['Timing', '22:00 - 06:00'], ['Allowance', '250 per day']], 'Save shift')),
+        I('Shift Assignment', 'Assign a shift to many employees at once from an effective date. Assigned employees get a notification.',
+          F([['Shift', 'Night'], ['Effective from', '15 Dec 2026'], ['Employees', '12 ticked']], 'Assign to ticked employees')),
+        I('Daily Attendance', 'Mark or correct present, absent, half day and weekly off on a month calendar.', {'type': 'cal'}),
+        I('Attendance Import', 'Upload punches from a CSV or Excel file and review what will change before anything is saved.',
+          T(['Employee', 'Date', 'Status'], [['EMP-001', '01 Dec', 'P'], ['EMP-002', '01 Dec', 'A'], ['EMP-003', '01 Dec', 'HD']], 'Preview')),
+        I('Monthly Attendance', 'See present days, absent days, weekly offs and paid days for each employee before salary is processed.',
+          T(['Employee', 'Present', 'Absent', 'Paid days'], [['EMP-001', '21', '0', '30'], ['EMP-002', '20', '1', '29'], ['EMP-003', '19', '2', '28']], 'Ready for payroll')),
+        I('Shift Allowance Review', 'Review the expected allowance for each employee for the month. It flows into payroll as its own line.',
+          T(['Employee', 'Days', 'Allowance'], [['EMP-004', '22', '5,500'], ['EMP-005', '20', '5,000']], 'Reviewed')),
+    ]},
+    {'id': 'leave', 'name': 'Leave', 'heading': 'Leave Management', 'items': [
+        I('Leave Types', 'Set up the leave types your policy uses, such as casual, sick and earned leave.',
+          T(['Leave type', 'Per year', 'Carry forward'], [['Casual leave', '12', 'No'], ['Sick leave', '6', 'No'], ['Earned leave', '15', 'Yes']], 'Policy')),
+        I('Leave Request', 'Employees apply for leave from their own login, with dates and a reason.',
+          S([['Apply for leave', 'Done'], ['Manager review', 'Pending'], ['Balance updated', '']])),
+        I('Approve or Reject', 'Approvers decide each request. The employee is notified and the balance updates after the decision.',
+          T(['Employee', 'Dates', 'Decision'], [['EMP-002', '18-19 Dec', 'Approved'], ['EMP-006', '22 Dec', 'Pending']], 'Notifies employee')),
+        I('Employees on Leave', 'See who is on leave today and this month, so attendance and payroll stay in step.',
+          T(['Employee', 'Leave', 'Days'], [['EMP-002', 'Casual', '2'], ['EMP-007', 'Sick', '1']], 'This month')),
+    ]},
+    {'id': 'processing', 'name': 'Pay Processing', 'heading': 'Pay Processing', 'items': [
+        I('Payroll Preview', 'Pick the month and see every employee gross, deductions and net first. Nothing is saved until you create the run.',
+          T(['Employee', 'Gross', 'Net'], [['EMP-001', '30,000', '29,200'], ['EMP-002', '30,000', '29,280'], ['EMP-003', '30,000', '27,600']], 'Preview only')),
+        I('Create and Validate', 'Create the payroll run and run the checks. Problems are listed so you can fix them before approval.',
+          S([['Create payroll run', 'Done'], ['Validate', 'Done'], ['Approve', 'Pending'], ['Release', '']])),
+        I('Approval', 'The owner approves the run. Approved figures are kept, and a correction becomes a new version with a reason.',
+          K([['Employees', '118'], ['Total gross', '31.9L'], ['Net pay', '29.3L']], [48, 62, 55, 74, 68, 88])),
+        I('Release and Payslips', 'Release the run and publish payslips so employees can see them. Publishing is a separate, deliberate step.',
+          P('Payslip - Nov 2026', '29,200', ['Earnings', 'Deductions', 'Net pay in words'])),
+        I('Arrears', 'Pay the difference for earlier months after a salary revision, as a separate line in the run.',
+          T(['Employee', 'Months', 'Arrears'], [['EMP-001', 'Oct - Nov', '9,200']], 'Added to run')),
+    ]},
+    {'id': 'benefits', 'name': 'Benefits', 'heading': 'Benefits & Recoveries', 'items': [
+        I('Reimbursements', 'Employees submit claims with a receipt. Approvers decide, and approved claims are added to the month salary.',
+          S([['Claim submitted', 'Done'], ['Receipt checked', 'Done'], ['Approved', 'Pending'], ['Paid with salary', '']])),
+        I('Loan Recovery', 'Active loans are recovered month by month, and the last EMI is capped at the balance.',
+          T(['Month', 'EMI', 'Balance'], [['Oct 2026', '5,000', '30,000'], ['Nov 2026', '5,000', '25,000'], ['Dec 2026', '5,000', '20,000']], 'Auto deduction')),
+        I('Employee Insurance', 'Keep insurance details for each employee so they are ready with the payroll records.',
+          F([['Employee', 'EMP-001'], ['Policy', 'Group health'], ['Cover', '3,00,000']], 'Save insurance')),
+    ]},
+    {'id': 'tax', 'name': 'Tax & Compliance', 'heading': 'Tax & Compliance', 'items': [
+        I('Statutory Rules', 'Set PF, ESI and professional tax rules once in the company settings.',
+          F([['PF rate', '12%'], ['ESI', 'Enabled'], ['Professional tax', 'State slabs']], 'Save rules')),
+        I('Deductions in Every Line', 'Each payroll line shows PF, ESI, professional tax and TDS next to gross and net.',
+          T(['Employee', 'PF', 'ESI', 'PT'], [['EMP-001', '1,800', '0', '200'], ['EMP-002', '1,800', '0', '200']], 'Checked')),
+        I('Investment Declarations', 'Employees declare investments and upload proof. HR reviews them for the income tax calculation.',
+          T(['Employee', 'Section', 'Status'], [['EMP-001', '80C', 'Proof uploaded'], ['EMP-002', '80D', 'Pending']], 'HR review')),
+        I('Form 16 and Tax Documents', 'Prepare employee tax documents from the same payroll figures and let employees download them.',
+          K([['Documents', '118'], ['Ready', '110'], ['Pending', '8']], [60, 64, 62, 70, 72, 75])),
+    ]},
+    {'id': 'settlement', 'name': 'Settlement & Payments', 'heading': 'Settlement & Bank Payments', 'items': [
+        I('Full and Final Settlement', 'Work out the last pay, leave encashment and recoveries when an employee leaves.',
+          T(['Item', 'Amount'], [['Last month salary', '18,400'], ['Leave encashment', '6,000'], ['Loan recovery', '-5,000'], ['Net settlement', '19,400']], 'Draft')),
+        I('Bank Payment Batch', 'Create a payment batch from the released run and get it approved before any file is made.',
+          S([['Validated', 'Done'], ['Approved', 'Done'], ['File ready', 'Pending'], ['Reconciled', '']])),
+        I('Bank File and Reconciliation', 'Download the bank file, upload it to your bank portal, then bring the result back to reconcile.',
+          T(['Batch', 'Amount', 'Status'], [['BATCH-001', '29,27,187', 'File ready']], 'Open')),
+    ]},
+    {'id': 'reports', 'name': 'Reports', 'heading': 'Reports & Exports', 'items': [
+        I('Payroll Reports', 'Month-wise payroll summaries and analytics, with exports to Excel and CSV.',
+          T(['Month', 'Employees', 'Net pay'], [['Oct 2026', '116', '28.9L'], ['Nov 2026', '118', '29.3L']], 'Export')),
+        I('Payroll Cost', 'See the total cost of payroll including employer contributions, by month.',
+          K([['Gross', '31.9L'], ['Employer PF', '2.1L'], ['Total cost', '34.0L']], [52, 58, 61, 66, 70, 74])),
+        I('Payslip History', 'Find and download any payslip as a PDF, for one employee or in bulk.',
+          T(['Employee', 'Month', 'File'], [['EMP-001', 'Nov 2026', 'PDF'], ['EMP-001', 'Oct 2026', 'PDF']], 'Download')),
+        I('Audit Trail', 'Every important change records who did it and when.',
+          T(['Action', 'By', 'When'], [['Payroll approved', 'Owner', '14 Dec'], ['Loan approved', 'Owner', '13 Dec']], 'Logged')),
+    ]},
+    {'id': 'dashboards', 'name': 'Dashboards', 'heading': 'Dashboards & Self-Service', 'items': [
+        I('Owner Dashboard', 'Headcount, pending approvals and this month payroll at a glance.',
+          K([['Employees', '118'], ['Pending', '3'], ['New joiners', '4']], [40, 55, 50, 68, 72, 80])),
+        I('Employee Self-Service', 'Employees see payslips, leave, attendance and their profile on phone or desktop.',
+          P('My payslip', '29,200', ['Payslips', 'Apply for leave', 'My attendance'])),
+        I('Notifications', 'Employees and approvers are told about payslips, shift changes and decisions without calling HR.',
+          T(['Notice', 'When'], [['Payslip published', 'Today'], ['Shift assigned', 'Yesterday']], 'New')),
+        I('Roles and Access', 'Platform admin, company owner, payroll admin and employee each see only what they should.',
+          T(['Role', 'Can'], [['Owner', 'Approve payroll'], ['Payroll admin', 'Prepare payroll'], ['Employee', 'View own data']], 'Role-based')),
+    ]},
 ]
 
 
 def product_tour(request):
-    return render(request, 'public/product_tour.html', {'tours': TOURS, 'products': PRODUCTS})
+    return render(request, 'public/product_tour.html', {'tabs': TABS})
 
 
 urlpatterns = [path('tour/', product_tour, name='product_tour')]

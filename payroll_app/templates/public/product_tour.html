@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Interactive Product Tours &middot; Namma Payroll</title>
+<title>Take a Tour &middot; Namma Payroll</title>
 <meta name="description" content="Take a short, guided tour of Namma Payroll: payroll runs, attendance and shifts, employee self-service, compliance and bank files.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -26,52 +26,39 @@
   .hero .tag{display:inline-block;border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:4px 14px;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#bfeaf1}
   .hero h1{font-size:clamp(30px,4.6vw,48px);line-height:1.12;margin:16px auto 12px;max-width:760px;font-weight:800}
   .hero p{max-width:620px;margin:0 auto;color:#cfe7ee;font-size:17px}
-  .tools{margin-top:-30px;position:relative}
-  .tools-box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;box-shadow:0 10px 30px rgba(11,23,48,.08)}
-  .tools input{flex:1 1 260px;min-width:0;padding:12px 16px;border:1.5px solid var(--line);border-radius:10px;font:inherit;color:var(--ink)}
-  .tools input:focus{outline:none;border-color:var(--teal)}
-  .chips{display:flex;gap:8px;flex-wrap:wrap}
-  .chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 15px;font:600 13.5px inherit;font-family:inherit;color:var(--ink);cursor:pointer}
-  .chip:hover{border-color:var(--teal)}
-  .chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:34px 0 20px}
-  .tour{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:.18s;text-align:left;font-family:inherit;padding:0;color:inherit}
-  .tour:hover,.tour:focus-visible{border-color:var(--teal);box-shadow:0 12px 30px rgba(14,159,176,.14);outline:none}
-  .tour-art{height:150px;background:linear-gradient(135deg,#e8f7f9,#d4eef3);position:relative;display:grid;place-items:center;overflow:hidden}
-  .tour-art .mini{width:78%;background:#fff;border-radius:10px;box-shadow:0 8px 20px rgba(11,23,48,.12);padding:10px}
-  .mini i{display:block;height:7px;border-radius:4px;background:#dbe7ec;margin:6px 0}
-  .mini i:nth-child(1){width:55%;background:var(--teal)}.mini i:nth-child(2){width:90%}.mini i:nth-child(3){width:70%}
-  .play{position:absolute;right:12px;bottom:12px;width:38px;height:38px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:14px;box-shadow:0 6px 14px rgba(14,159,176,.4)}
-  .tour-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
-  .tour-tag{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--teal-dark)}
-  .tour h3{color:var(--ink);font-size:18px;line-height:1.3}
-  .tour p{font-size:14px}
-  .tour-meta{margin-top:auto;padding-top:8px;font-size:12.5px;color:var(--muted);font-weight:600}
-  .empty{display:none;text-align:center;padding:40px 0;color:var(--muted)}
-  .note{text-align:center;font-size:12.5px;color:var(--muted);padding:0 0 40px}
-  .cta{background:#fff;border-top:1px solid var(--line);text-align:center;padding:46px 0}
+  .tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .tabs .container{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+  .tab{flex:0 0 auto;border:0;background:none;font-weight:700;font-size:15px;font-family:inherit;color:var(--ink);padding:18px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+  .tab:hover{color:var(--teal-dark)}
+  .tab.on{color:var(--teal-dark);border-bottom-color:var(--teal)}
+  .panel{margin:30px auto 20px;background:linear-gradient(135deg,#e6f6f8,#d6edf2);border-radius:26px;padding:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:30px;align-items:start}
+  .ph1{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ph1 h2{font-size:clamp(24px,3vw,34px);color:var(--ink);line-height:1.15}
+  .of{background:#fff;color:var(--teal-dark);font-weight:700;font-size:13px;border-radius:99px;padding:4px 13px}
+  .panel h3{font-size:24px;color:var(--ink);margin:22px 0 8px}
+  .panel .desc{font-size:16.5px;min-height:96px}
+  .pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .pill2{display:inline-flex;align-items:center;gap:9px;border:0;background:#fff;border-radius:99px;padding:8px 16px 8px 8px;font-weight:700;font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer;transition:.15s}
+  .pill2 b{width:26px;height:26px;border-radius:50%;background:var(--teal-soft);color:var(--teal-dark);display:grid;place-items:center;font-size:12.5px}
+  .pill2:hover{box-shadow:0 4px 12px rgba(14,159,176,.25)}
+  .pill2.on{background:var(--teal);color:#fff}
+  .pill2.on b{background:rgba(255,255,255,.25);color:#fff}
+  .pn{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+  .win{background:var(--navy);border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(11,23,48,.25);min-width:0}
+  .win .bar2{display:flex;align-items:center;gap:7px;padding:12px 16px;color:#e4f2f6;font-weight:600;font-size:14px}
+  .win .bar2 i{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .win .bar2 span{margin-left:8px}
+  .win .body{background:#f3f7fa;padding:22px;min-height:330px;display:grid;place-items:center}
+  .cta{background:#fff;border-top:1px solid var(--line);text-align:center;padding:46px 0;margin-top:30px}
   .cta h2{color:var(--ink);font-size:26px;margin-bottom:8px}
   .cta .row{margin-top:18px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  /* tour player */
-  .ov{position:fixed;inset:0;background:rgba(7,18,36,.62);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
-  .ov.open{display:flex}
-  .dlg{background:#fff;border-radius:18px;width:min(960px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;grid-template-columns:340px 1fr;animation:pop .22s ease}
-  @keyframes pop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  .side{padding:28px 26px;display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--line);min-width:0}
-  .side .count{font-size:12.5px;font-weight:700;color:var(--teal-dark);letter-spacing:.05em;text-transform:uppercase}
-  .side h3{font-size:22px;line-height:1.25;color:var(--ink)}
-  .side p{font-size:15px}
-  .dots{display:flex;gap:6px;margin-top:4px}
-  .dots b{height:5px;flex:1;border-radius:3px;background:#dbe7ec}
-  .dots b.on{background:var(--teal)}
-  .nav2{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
-  .stage{background:linear-gradient(135deg,#eef8fa,#dcecf1);padding:26px;display:grid;place-items:center;min-height:360px;min-width:0;position:relative}
-  .x{position:absolute;right:12px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:2}
-  .scr{width:100%;max-width:470px;background:#fff;border-radius:14px;box-shadow:0 16px 40px rgba(11,23,48,.16);overflow:hidden;animation:pop .3s ease}
-  .scr .top{background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:9px 14px;display:flex;justify-content:space-between}
+  .note{text-align:center;font-size:12.5px;color:var(--muted);padding:0 0 4px}
+  .scr{width:100%;max-width:520px;background:#fff;border-radius:12px;box-shadow:0 10px 26px rgba(11,23,48,.12);overflow:hidden;animation:pop .28s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .scr .top{background:var(--teal);color:#fff;font-size:12px;font-weight:700;padding:9px 14px;display:flex;justify-content:space-between}
   .scr .in{padding:16px}
   .scr table{width:100%;border-collapse:collapse;font-size:13px}
-  .scr th{text-align:left;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .scr th{text-align:left;font-size:11.5px;color:#fff;background:var(--teal);text-transform:uppercase;letter-spacing:.04em;padding:8px}
   .scr td{padding:9px 8px;border-bottom:1px solid #eef2f6;color:var(--ink)}
   .pill{display:inline-block;margin-top:12px;background:var(--teal-soft);color:var(--teal-dark);font-weight:700;font-size:12px;border-radius:99px;padding:3px 12px}
   .st{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;font-size:13.5px;color:var(--ink);font-weight:600}
@@ -89,13 +76,12 @@
   .cal span{padding:7px 0;border-radius:6px;background:var(--paper);color:var(--ink)}
   .cal .h{background:none;color:var(--muted);font-weight:700;font-size:11px}
   .cal .a{background:#fde4e0;color:#b4382a}.cal .o{background:#eef2f6;color:var(--muted)}.cal .hd{background:#fdf0d5;color:#9a6200}
-  .ph{max-width:230px;margin:0 auto;border:6px solid var(--navy);border-radius:26px;padding:0;overflow:hidden;background:#fff}
-  .ph .in{padding:14px}.ph .big{font-size:26px;font-weight:800;color:var(--ink);margin:4px 0 10px}
-  .ph .ln{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #eef2f6}
-  .jr td:last-child,.jr th:last-child{text-align:right}
-  .ill{text-align:center;font-size:11.5px;color:var(--muted);margin-top:10px;padding:0 0 12px}
-  @media(max-width:860px){.grid{grid-template-columns:1fr 1fr}.dlg{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}.stage{min-height:300px;padding:44px 14px 18px}}
-  @media(max-width:560px){.grid{grid-template-columns:1fr}.nav .btn-outline{display:none}}
+  .scr.phn{max-width:230px;border:6px solid var(--navy);border-radius:26px}
+  .phn .big{font-size:26px;font-weight:800;color:var(--ink);margin:4px 0 10px}
+  .phn .ln{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #eef2f6}
+  .ill{text-align:center;font-size:11.5px;color:var(--muted);padding:0 0 12px}
+  @media(max-width:900px){.panel{grid-template-columns:1fr;padding:22px 16px}.panel .desc{min-height:0}}
+  @media(max-width:560px){.nav .btn-outline{display:none}.win .body{padding:12px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 {% include "partials/styles_link.html" %}
@@ -113,29 +99,26 @@
 
 <section class="hero"><div class="container">
   <span class="tag">Take a tour</span>
-  <h1>Interactive Product Tours</h1>
-  <p>See how Namma Payroll works in a few short steps, with no sign-up. Pick a tour, click through, and book a demo when you are ready.</p>
+  <h1>Take a tour of Namma Payroll</h1>
+  <p>Employee setup, attendance, leave, payroll, compliance, settlement and reports in one platform. Click through each area, with no sign-up.</p>
+
 </div></section>
 
-<div class="container tools"><div class="tools-box">
-  <input id="q" type="search" placeholder="Search tours, e.g. loan, shift, payslip" aria-label="Search tours">
-  <div class="chips" id="chips" role="group" aria-label="Filter by product">
-    <button type="button" class="chip on" data-p="">All</button>
-    {% for p in products %}<button type="button" class="chip" data-p="{{ p }}">{{ p }}</button>{% endfor %}
-  </div>
-</div></div>
+<nav class="tabs" id="tabs" aria-label="Tour sections"><div class="container">
+{% for t in tabs %}  <button type="button" class="tab{% if forloop.first %} on{% endif %}" data-id="{{ t.id }}">{{ t.name }}</button>
+{% endfor %}</div></nav>
 
 <main class="container">
-  <div class="grid" id="grid">
-  {% for t in tours %}
-    <button type="button" class="tour" data-id="{{ t.id }}" data-p="{{ t.product }}" data-text="{{ t.tag|lower }} {{ t.title|lower }} {{ t.summary|lower }}">
-      <div class="tour-art"><div class="mini"><i></i><i></i><i></i><i></i></div><span class="play" aria-hidden="true">&#9654;</span></div>
-      <div class="tour-body"><span class="tour-tag">{{ t.tag }}</span><h3>{{ t.title }}</h3><p>{{ t.summary }}</p><span class="tour-meta">{{ t.steps|length }} steps &middot; about 1 minute</span></div>
-    </button>
-  {% endfor %}
-  </div>
-  <div class="empty" id="empty">No tour matches your search. Try another word or choose All.</div>
-  <p class="note">Screens in these tours show sample data for illustration.</p>
+  <section class="panel" id="panel">
+    <div>
+      <div class="ph1"><h2 id="ph"></h2><span class="of" id="po"></span></div>
+      <h3 id="pt"></h3><p class="desc" id="pd"></p>
+      <div class="pills" id="pp"></div>
+      <div class="pn"><button type="button" class="btn btn-outline" id="bp">Back</button><button type="button" class="btn btn-primary" id="bn">Next</button></div>
+    </div>
+    <div class="win"><div class="bar2"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wn"></span></div><div class="body" id="sc"></div></div>
+  </section>
+  <p class="note">Screens in this tour show sample data for illustration.</p>
 </main>
 
 <section class="cta"><div class="container">
@@ -144,50 +127,19 @@
   <div class="row"><a class="btn btn-primary" href="{% url 'request_demo' %}">Book a demo</a><a class="btn btn-outline" href="{% url 'company_register' %}">Register your company</a></div>
 </div></section>
 
-<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="dlg">
-  <div class="side">
-    <span class="count" id="dc"></span><h3 id="dt"></h3><p id="dp"></p>
-    <div class="dots" id="dd"></div>
-    <div class="nav2"><button type="button" class="btn btn-outline" id="bp">Back</button><button type="button" class="btn btn-primary" id="bn">Next</button></div>
-  </div>
-  <div class="stage"><button type="button" class="x" id="bx" aria-label="Close tour">&times;</button><div id="sc"></div></div>
-</div></div>
-
-{{ tours|json_script:"tour-data" }}
+{{ tabs|json_script:"tour-data" }}
 <script>
 (function(){
   var DATA = JSON.parse(document.getElementById('tour-data').textContent);
   var DEMO = "{% url 'request_demo' %}";
   var $ = function(i){return document.getElementById(i)};
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-  /* ---- search + filter ---- */
-  var cards = [].slice.call(document.querySelectorAll('.tour')), prod = '';
-  function filt(){
-    var q = $('q').value.trim().toLowerCase(), n = 0;
-    cards.forEach(function(c){
-      var ok = (!prod || c.dataset.p === prod) && (!q || c.dataset.text.indexOf(q) > -1);
-      c.style.display = ok ? '' : 'none'; if (ok) n++;
-    });
-    $('empty').style.display = n ? 'none' : 'block';
-  }
-  $('q').addEventListener('input', filt);
-  [].forEach.call(document.querySelectorAll('.chip'), function(b){
-    b.addEventListener('click', function(){
-      [].forEach.call(document.querySelectorAll('.chip'), function(x){x.classList.remove('on')});
-      b.classList.add('on'); prod = b.dataset.p; filt();
-    });
-  });
-  /* ---- screens ---- */
   function screen(s){
     var h = '<div class="scr"><div class="top"><span>Namma Payroll</span><span>Sample</span></div><div class="in">';
-    if (s.type === 'table' || s.type === 'journal'){
-      if (s.type === 'journal'){
-        h += '<table class="jr"><tr><th>Ledger</th><th>Debit</th><th>Credit</th></tr><tr><td>Salary expense</td><td>31,90,000</td><td></td></tr><tr><td>Bank</td><td></td><td>29,27,187</td></tr><tr><td>Statutory payable</td><td></td><td>2,62,813</td></tr></table><span class="pill">Balanced</span>';
-      } else {
-        h += '<table><tr>' + s.head.map(function(x){return '<th>'+esc(x)+'</th>'}).join('') + '</tr>' +
-          s.rows.map(function(r){return '<tr>'+r.map(function(x){return '<td>'+esc(x)+'</td>'}).join('')+'</tr>'}).join('') + '</table>';
-        if (s.chip) h += '<span class="pill">' + esc(s.chip) + '</span>';
-      }
+    if (s.type === 'table'){
+      h += '<table><tr>' + s.head.map(function(x){return '<th>'+esc(x)+'</th>'}).join('') + '</tr>' +
+        s.rows.map(function(r){return '<tr>'+r.map(function(x){return '<td>'+esc(x)+'</td>'}).join('')+'</tr>'}).join('') + '</table>';
+      if (s.chip) h += '<span class="pill">' + esc(s.chip) + '</span>';
     } else if (s.type === 'steps'){
       h += s.items.map(function(i){var c = i[1]==='Done'?'d':(i[1]==='Pending'?'p':''); return '<div class="st"><span>'+esc(i[0])+'</span>'+(i[1]?'<em class="'+c+'">'+esc(i[1])+'</em>':'')+'</div>'}).join('');
     } else if (s.type === 'form'){
@@ -199,45 +151,33 @@
       for (var i=1;i<=28;i++) d += '<span class="'+(cls[i]||'')+'">'+i+'</span>';
       h += '<div class="cal">' + d + '</div><span class="pill">Absent days become loss of pay</span>';
     } else if (s.type === 'phone'){
-      h = '<div class="scr ph"><div class="top"><span>My payslip</span><span>Sample</span></div><div class="in"><span class="tour-meta">' + esc(s.title) + '</span><div class="big">' + esc(s.amount) + '</div>' +
-        s.lines.map(function(l){return '<div class="ln"><span>'+esc(l)+'</span><span>&#8250;</span></div>'}).join('') + '</div>';
-      return h + '</div>';
+      return '<div class="scr phn"><div class="top"><span>' + esc(s.title) + '</span><span>Sample</span></div><div class="in"><div class="big">' + esc(s.amount) + '</div>' +
+        s.lines.map(function(l){return '<div class="ln"><span>'+esc(l)+'</span><span>&#8250;</span></div>'}).join('') + '</div><div class="ill">Sample data for illustration</div></div>';
     }
     return h + '</div><div class="ill">Sample data for illustration</div></div>';
   }
-  /* ---- player ---- */
-  var cur = null, idx = 0, opener = null;
+  var ti = 0, ii = 0;
   function show(){
-    var t = cur, s = t.steps[idx], last = idx === t.steps.length - 1;
-    $('dc').textContent = t.tag + ' - Step ' + (idx+1) + ' of ' + t.steps.length;
-    $('dt').textContent = s.title; $('dp').textContent = s.text;
-    $('dd').innerHTML = t.steps.map(function(_, i){return '<b class="'+(i<=idx?'on':'')+'"></b>'}).join('');
-    $('sc').innerHTML = screen(s.screen);
-    $('bp').style.visibility = idx ? 'visible' : 'hidden';
+    var t = DATA[ti], it = t.items[ii];
+    $('ph').textContent = t.heading; $('po').textContent = (ii+1) + ' of ' + t.items.length;
+    $('pt').textContent = it.title; $('pd').textContent = it.text; $('wn').textContent = it.name;
+    $('pp').innerHTML = t.items.map(function(x, i){return '<button type="button" class="pill2'+(i===ii?' on':'')+'" data-i="'+i+'"><b>'+(i+1)+'</b>'+esc(x.title)+'</button>'}).join('');
+    $('sc').innerHTML = screen(it.screen);
+    var last = ti === DATA.length - 1 && ii === t.items.length - 1;
+    $('bp').style.visibility = (ti || ii) ? 'visible' : 'hidden';
     $('bn').textContent = last ? 'Book a demo' : 'Next';
+    [].forEach.call(document.querySelectorAll('.tab'), function(b, i){ b.classList.toggle('on', i === ti); });
+    try { history.replaceState(null, '', '#' + t.id); } catch(e) {}
   }
-  function open(id, from){
-    cur = DATA.filter(function(t){return t.id === id})[0]; if (!cur) return;
-    idx = 0; opener = from; show(); $('ov').classList.add('open'); $('bn').focus();
-    try { history.replaceState(null, '', '#' + id); } catch(e) {}
-  }
-  function close(){
-    $('ov').classList.remove('open');
-    try { history.replaceState(null, '', location.pathname); } catch(e) {}
-    if (opener) opener.focus();
-  }
-  cards.forEach(function(c){ c.addEventListener('click', function(){ open(c.dataset.id, c); }); });
-  $('bx').addEventListener('click', close);
-  $('ov').addEventListener('click', function(e){ if (e.target === $('ov')) close(); });
-  $('bp').addEventListener('click', function(){ if (idx > 0){ idx--; show(); } });
-  $('bn').addEventListener('click', function(){ if (idx < cur.steps.length - 1){ idx++; show(); } else { location.href = DEMO; } });
-  document.addEventListener('keydown', function(e){
-    if (!$('ov').classList.contains('open')) return;
-    if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowRight' && idx < cur.steps.length - 1){ idx++; show(); }
-    else if (e.key === 'ArrowLeft' && idx > 0){ idx--; show(); }
-  });
-  if (location.hash.length > 1) open(location.hash.slice(1), null);
+  $('pp').addEventListener('click', function(e){ var b = e.target.closest('.pill2'); if (b){ ii = +b.dataset.i; show(); } });
+  [].forEach.call(document.querySelectorAll('.tab'), function(b, i){ b.addEventListener('click', function(){ ti = i; ii = 0; show(); }); });
+  function next(){ if (ii < DATA[ti].items.length - 1) ii++; else if (ti < DATA.length - 1){ ti++; ii = 0; } else { location.href = DEMO; return; } show(); }
+  function prev(){ if (ii > 0) ii--; else if (ti > 0){ ti--; ii = DATA[ti].items.length - 1; } show(); }
+  $('bn').addEventListener('click', next); $('bp').addEventListener('click', prev);
+  document.addEventListener('keydown', function(e){ if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); });
+  var h = location.hash.slice(1);
+  DATA.forEach(function(t, i){ if (t.id === h) ti = i; });
+  show();
 })();
 </script>
 </body>
