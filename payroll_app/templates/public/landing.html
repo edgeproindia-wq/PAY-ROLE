@@ -108,6 +108,36 @@
   @media(max-width:560px){.grid4{grid-template-columns:1fr}.hero{padding-top:44px}.kp{grid-template-columns:1fr 1fr}.nav-actions .btn-outline{display:none}.head h2{font-size:27px}}
   @media(prefers-reduced-motion:reduce){.showcase-row{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 </style>
+<style id="suiteCss">
+  .su-eco{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:34px}
+  .su-eco>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px}
+  .su-eco b{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:var(--teal-soft);color:var(--teal-dark);font-weight:800;margin-bottom:14px}
+  .su-eco h3{font-size:19px;color:var(--ink);margin-bottom:8px}.su-eco p{font-size:15px}
+  .su-row{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:34px}
+  .su-card{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,.06);min-width:0}
+  .su-img{height:230px;position:relative;overflow:hidden}
+  .su-b1{background:linear-gradient(135deg,#053b44,#0e9fb0 60%,#67e8f9)}
+  .su-b2{background:linear-gradient(135deg,#0c1e4a,#2563eb 58%,#7dd3fc)}
+  .su-b3{background:linear-gradient(135deg,#2e1065,#7c3aed 58%,#e9b5fb)}
+  .su-b4{background:linear-gradient(135deg,#3b1d03,#d97706 58%,#fde68a)}
+  .su-glow{position:absolute;width:220px;height:220px;border-radius:50%;filter:blur(40px);opacity:.4;background:#fff;right:-60px;top:-60px}
+  .su-glass{position:absolute;background:rgba(255,255,255,.95);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:12px}
+  .su-lbl{font-size:10px;color:#64748b;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+  .su-big{font-size:20px;font-weight:800;color:#0f172a;line-height:1.2}.su-pos{color:#15803d;font-size:11px;font-weight:700}
+  .su-chip{position:absolute;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700}
+  .su-body{padding:22px}.su-pill{display:inline-block;border:1px solid #cfe9ee;background:var(--teal-soft);color:var(--teal-dark);border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+  .su-body h3{font-size:22px;color:var(--ink);margin:14px 0 8px}.su-body p{font-size:14.5px;line-height:1.6}
+  .su-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .su-av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:800;color:#fff;margin-right:-6px;border:2px solid #fff}
+  .su-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px}.su-cal i{height:13px;border-radius:3px;background:#dcfce7}
+  .su-cal i.a{background:#fecaca}.su-cal i.h{background:#fde68a}.su-cal i.w{background:#e2e8f0}
+  .su-phone{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:116px;height:230px;border-radius:22px;background:#0b1220;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+  .su-phone .scr{background:#fff;border-radius:17px;height:100%;padding:10px}
+  .su-ln{height:7px;border-radius:4px;background:#e2e8f0;margin:6px 0}
+  .su-note{margin:14px 0 26px;font-size:12.5px;color:var(--muted)}
+  @media(max-width:1100px){.su-row{grid-template-columns:1fr 1fr}}
+  @media(max-width:760px){.su-row,.su-eco{grid-template-columns:1fr}}
+</style>
 {% include "partials/styles_link.html" %}
 {% include "partials/pwa_head.html" %}
 </head>
@@ -138,6 +168,15 @@
   </div>
 </div></section>
 
+
+<section class="section" id="ecosystem"><div class="container">
+  <div class="head showcase-row"><h2>Everything connected, nothing re-typed</h2><p>Attendance, shifts, loans and salary structure flow straight into the monthly payroll, then into payslips, bank files and accounting.</p></div>
+  <div class="su-eco showcase-row">
+    <div><b>1</b><h3>Configured to your rules</h3><p>Pay components, PF, ESI and PT settings, shifts and allowances are set once per company and reused every month.</p></div>
+    <div><b>2</b><h3>Guided monthly run</h3><p>Draft, validate, approve, release and publish payslips in clear steps, with a preview before anything is saved.</p></div>
+    <div><b>3</b><h3>Secure by design</h3><p>Role-based access, separate company data, admin approval for new companies and a full audit trail.</p></div>
+  </div>
+</div></section>
 
 <section class="section" id="features"><div class="container">
   <div class="head showcase-row"><h2>Everything your payroll team needs</h2><p>From the monthly run to the payslip in your employee's hand.</p></div>
@@ -172,7 +211,29 @@
 </div></section>
 
 <section class="section alt" id="modules"><div class="container">
-  <div class="head showcase-row"><h2>A complete payroll suite</h2><p>Everything below is part of the platform.</p></div>
+  <div class="head showcase-row"><h2>A complete payroll suite</h2><p>Everything below is part of the platform.</p></div>
+  <div class="su-row showcase-row" aria-hidden="true">
+    <div class="su-card"><div class="su-img su-b1"><div class="su-glow"></div>
+      <div class="su-glass" style="left:18px;top:16px;width:236px"><div class="su-lbl">Net payroll &middot; this month</div><div class="su-big">&#8377;29,27,187</div><div class="su-pos">&#9650; 118 employees processed</div>
+        <svg viewBox="0 0 200 54" width="212" height="54" style="margin-top:6px"><defs><linearGradient id="suG1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0e9fb0" stop-opacity=".35"/><stop offset="1" stop-color="#0e9fb0" stop-opacity="0"/></linearGradient></defs><path d="M0 44 L25 38 L50 40 L75 28 L100 31 L125 20 L150 24 L175 10 L200 14 L200 54 L0 54Z" fill="url(#suG1)"/><path d="M0 44 L25 38 L50 40 L75 28 L100 31 L125 20 L150 24 L175 10 L200 14" fill="none" stroke="#0e9fb0" stroke-width="2.5"/></svg></div>
+      <div class="su-glass" style="right:14px;bottom:12px;width:150px"><div class="su-lbl">Statutory</div><div style="margin-top:6px;font-size:12px;font-weight:700;line-height:1.8;color:#0f172a"><span class="su-dot" style="background:#16a34a"></span> PF &nbsp; <span class="su-dot" style="background:#0ea5e9"></span> ESI<br><span class="su-dot" style="background:#f59e0b"></span> PT &nbsp; <span class="su-dot" style="background:#8b5cf6"></span> TDS</div></div></div>
+      <div class="su-body"><span class="su-pill">Payroll &amp; compliance</span><h3>Monthly Payroll</h3><p>Salary structures, arrears, loans, insurance, PF, ESI, PT and TDS worked out by one payroll engine, with a preview before you create the run.</p></div></div>
+    <div class="su-card"><div class="su-img su-b2"><div class="su-glow"></div>
+      <div class="su-glass" style="left:18px;top:14px;width:250px"><div class="su-lbl">Attendance &middot; December</div><div class="su-cal"><i></i><i></i><i></i><i class="h"></i><i></i><i class="w"></i><i class="w"></i><i></i><i></i><i class="a"></i><i></i><i></i><i class="w"></i><i class="w"></i><i></i><i></i><i></i><i class="h"></i><i></i><i class="w"></i><i class="w"></i></div>
+        <div style="font-size:11px;margin-top:8px;color:#475569"><span class="su-dot" style="background:#86efac"></span> Present &nbsp;<span class="su-dot" style="background:#fecaca"></span> Absent &nbsp;<span class="su-dot" style="background:#fde68a"></span> Half</div></div>
+      <div class="su-glass" style="right:14px;bottom:12px;width:170px"><div class="su-lbl">Night shift</div><div style="font-size:13px;font-weight:800;margin-top:2px;color:#0f172a">22:00 - 06:00</div><div class="su-pos">Shift allowance per day</div></div></div>
+      <div class="su-body"><span class="su-pill">Time &amp; attendance</span><h3>Attendance &amp; Shifts</h3><p>Attendance import or biometric sync, shift assignment with allowances, leave and overtime flowing straight into pay.</p></div></div>
+    <div class="su-card"><div class="su-img su-b3"><div class="su-glow"></div>
+      <div class="su-phone"><div class="scr"><div class="su-lbl" style="font-size:8px">Payslip &middot; sample</div><div class="su-big" style="font-size:15px;margin:4px 0">&#8377;29,200</div><div class="su-pos" style="font-size:9px">Net pay</div><div class="su-ln"></div><div class="su-ln" style="width:80%"></div><div class="su-ln" style="width:65%"></div><div style="margin-top:8px;height:26px;border-radius:8px;background:#0e9fb0;color:#fff;font-size:9px;font-weight:800;display:grid;place-items:center">Download PDF</div><div style="margin-top:8px"><span class="su-av" style="background:#7c3aed">A</span><span class="su-av" style="background:#0ea5e9">S</span><span class="su-av" style="background:#f59e0b">B</span></div></div></div>
+      <span class="su-chip" style="left:16px;top:28px">Leave</span><span class="su-chip" style="right:16px;top:70px">Payslips</span><span class="su-chip" style="left:20px;bottom:34px">Profile</span></div>
+      <div class="su-body"><span class="su-pill">Employee self-service</span><h3>Employee Portal</h3><p>Payslips, leave, attendance and profile on one home page that employees can open on phone or desktop.</p></div></div>
+    <div class="su-card"><div class="su-img su-b4"><div class="su-glow"></div>
+      <div class="su-glass" style="left:16px;top:12px;width:236px"><div class="su-lbl">Bank payment batch</div><div class="su-big" style="font-size:17px">&#8377;29,27,187.35</div>
+        <div style="font-size:11px;margin-top:6px;line-height:1.9;color:#0f172a"><span class="su-dot" style="background:#16a34a"></span> Validated &nbsp; <span class="su-dot" style="background:#16a34a"></span> Approved<br><span class="su-dot" style="background:#f59e0b"></span> File ready &nbsp; <span class="su-dot" style="background:#cbd5e1"></span> Reconciled</div></div>
+      <div class="su-glass" style="right:14px;bottom:10px;width:160px"><div class="su-lbl">Salary journal</div><div style="font-size:11px;margin-top:6px;line-height:1.8;color:#0f172a"><b>Dr</b> Salary expense<br><b>Cr</b> Salary payable<br><b>Cr</b> PF payable</div></div></div>
+      <div class="su-body"><span class="su-pill">Payments &amp; accounts</span><h3>Bank Files &amp; Accounting</h3><p>Approved bank payment files, reconciliation and salary journals, ready for your accounts team.</p></div></div>
+  </div>
+  <p class="su-note">Sample data for illustration</p>
   <div class="mods showcase-row"><span>Organisation setup</span><span>Employee master</span><span>Attendance &amp; payable days</span><span>Salary structure &amp; CTC</span><span>Monthly payroll</span><span>Statutory compliance</span><span>Arrears &amp; adjustments</span><span>Loans &amp; advances</span><span>Payslips</span><span>Bank payments</span><span>Full &amp; final settlement</span><span>Reports</span><span>Users &amp; roles</span><span>Notifications</span></div>
 </div></section>
 
