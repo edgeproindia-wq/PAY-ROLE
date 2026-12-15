@@ -677,7 +677,14 @@ def email_status():
     user_set = bool(getattr(settings, 'EMAIL_HOST_USER', ''))
     pass_set = bool(getattr(settings, 'EMAIL_HOST_PASSWORD', ''))
     smtp = 'smtp' in backend.lower()
-    if not smtp:
+    # brevo-status: the Brevo backend sends real email through the Brevo API (no SMTP host needed)
+    import os as _os
+    brevo = 'brevo' in backend.lower()
+    if brevo and _os.environ.get('BREVO_API_KEY'):
+        state, tone, note = 'Configured (Brevo)', 'badge-success', 'Emails go out through the Brevo API. Use the test button to confirm that a real email arrives.'
+    elif brevo:
+        state, tone, note = 'Not configured', 'badge-danger', 'BREVO_API_KEY is not set on the server, so emails will fail.'
+    elif not smtp:
         state, tone, note = 'Emails are not sent', 'badge-danger', f'The email backend is "{backend or "not set"}", which does not send real email.'
     elif not host:
         state, tone, note = 'Not configured', 'badge-danger', 'EMAIL_HOST is empty, so the server has nowhere to send email. Payslip emails will fail until it is set.'
@@ -689,6 +696,9 @@ def email_status():
             ('TLS', 'on' if getattr(settings, 'EMAIL_USE_TLS', False) else 'off'), ('SSL', 'on' if getattr(settings, 'EMAIL_USE_SSL', False) else 'off'),
             ('Username', 'set' if user_set else 'empty'), ('Password', 'set' if pass_set else 'empty'),
             ('From address', str(getattr(settings, 'DEFAULT_FROM_EMAIL', '') or 'not set'))]
+    if brevo:
+        rows = [('Backend', backend), ('Brevo API key', 'set' if _os.environ.get('BREVO_API_KEY') else 'empty'),
+                ('From address', str(getattr(settings, 'DEFAULT_FROM_EMAIL', '') or 'not set'))]
     return {'state': state, 'tone': tone, 'note': note, 'rows': rows}
 
 
