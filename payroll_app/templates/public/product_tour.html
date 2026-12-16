@@ -131,7 +131,7 @@
   .shot img{display:block;width:100%;height:auto}
   .shot .ill{background:#fff;padding:6px 0}
   .win .body.appb{padding:0;display:block;background:#f3f5f8}
-  .app{display:grid;grid-template-columns:168px minmax(0,1fr);min-height:390px}
+  .app{display:block;min-height:390px}
   .sb{background:#fff;border-right:1px solid #e5e9f0;padding:12px 8px;font-size:11.5px;min-width:0}
   .sb b{display:block;font-size:9.5px;letter-spacing:.08em;color:#94a3b8;margin:4px 8px 8px}
   .sb span{display:block;padding:7px 10px;border-radius:7px;color:#334155;font-weight:600;margin-bottom:2px}
@@ -253,9 +253,8 @@
   }
   function frame(t, it, idx){
     if (it.img) return '<div class="shot"><img src="' + esc(it.img) + '" alt="' + esc(it.title) + ' screen" loading="lazy"><div class="ill">Sample data for illustration</div></div>';
-    var sb = '<b>PAYROLL</b>' + DATA.map(function(m){ return '<span class="' + (m.id === t.id ? 'on' : '') + '">' + esc(m.name) + '</span>'; }).join('');
     var sub = t.items.map(function(x, i){ return '<i class="' + (i === idx ? 'on' : '') + '">' + esc(x.title) + '</i>'; }).join('');
-    return '<div class="app"><aside class="sb">' + sb + '</aside><div class="mn"><h4>' + esc(t.heading) + '</h4><small>' + esc(it.title) + ' - sample data</small><div class="sub">' + sub + '</div><div class="card2">' + screen(it.screen) + '</div></div></div>';
+    return '<div class="app"><div class="mn"><h4>' + esc(t.heading) + '</h4><small>' + esc(it.title) + ' - sample data</small><div class="sub">' + sub + '</div><div class="card2">' + screen(it.screen) + '</div></div></div>';
   }
   var DUR = 6000, FOCUSID = "{{ focus.id }}";
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
