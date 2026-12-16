@@ -8,11 +8,11 @@ class ProductTourTests(TestCase):
         r = self.client.get(reverse('product_tour'))
         self.assertEqual(r.status_code, 200)
         b = r.content.decode()
-        self.assertIn('Take a tour of Namma Payroll', b)
-        self.assertIn('Sample data for illustration', b)
-        self.assertIn('tour-data', b)
+        self.assertIn('Interactive Product Tours', b)
+        self.assertIn('id="q"', b)
+        self.assertNotIn('id="panel"', b)
         for t in ('Payroll Setup', 'Attendance', 'Leave', 'Pay Processing', 'Benefits', 'Tax &amp; Compliance', 'Settlement &amp; Payments', 'Reports', 'Dashboards'):
-            self.assertIn('>%s</button>' % t, b, t)
+            self.assertIn('%s - Overview' % t, b, t)
         self.assertNotIn('{%', b)
         self.assertNotIn('{{', b)
 
@@ -20,7 +20,6 @@ class ProductTourTests(TestCase):
         b = self.client.get(reverse('product_tour')).content.decode()
         self.assertEqual(b.count('class="ovc"'), 9)
         self.assertIn(reverse('product_tour_detail', args=['setup']), b)
-        self.assertIn('Tour overview', b)
         self.assertIn('Pay Processing - Overview', b)
 
     def test_each_card_opens_its_own_tour_page(self):
@@ -35,8 +34,10 @@ class ProductTourTests(TestCase):
         self.assertEqual(self.client.get('/tour/nothing-here/').status_code, 404)
 
     def test_autoplay_controls(self):
-        b = self.client.get(reverse('product_tour')).content.decode()
+        b = self.client.get(reverse('product_tour_detail', args=['leave'])).content.decode()
         self.assertIn('id="pl"', b)
+        self.assertIn('Sample data for illustration', b)
+        self.assertIn('tour-data', b)
         self.assertIn('pfill', b)
 
     def test_no_banned_wording(self):
@@ -56,3 +57,13 @@ class ProductTourTests(TestCase):
         b = self.client.get(reverse('landing')).content.decode()
         self.assertIn(reverse('product_tour'), b)
         self.assertIn('Take a tour', b)
+
+    def test_screenshots_exist_and_are_used(self):
+        import os
+        from django.conf import settings
+        from payroll_app.product_tour import SHOTS
+        self.assertGreaterEqual(len(SHOTS), 20)
+        for k in SHOTS:
+            self.assertTrue(os.path.exists(os.path.join(settings.BASE_DIR, 'static', 'tour', k + '.webp')), k)
+        b = self.client.get(reverse('product_tour_detail', args=['setup'])).content.decode()
+        self.assertIn('/static/tour/setup-0.webp', b)

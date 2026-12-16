@@ -1,7 +1,7 @@
 """Public 'Take a tour' page: payroll-only guided tour with tabs and step pills (own content, no login)."""
 from django.http import Http404
-from django.http import Http404
 from django.shortcuts import render
+from django.templatetags.static import static
 from django.urls import path
 
 
@@ -140,15 +140,34 @@ for _t in TABS:
     _t['headline'], _t['summary'] = OVERVIEW[_t['id']]
 
 
+# Real screenshots of the app (sample data), stored as static/tour/<tab>-<n>.webp. Steps without one use the drawn screen.
+SHOTS = set('attendance-1 attendance-2 attendance-3 attendance-4 attendance-5 benefits-0 benefits-1 benefits-2 dashboards-0 dashboards-1 dashboards-2 dashboards-3 leave-0 leave-1 leave-3 processing-0 processing-1 processing-2 processing-3 reports-2 setup-0 setup-1 setup-2 setup-3 setup-4 tax-0 tax-1 tax-2 tax-3'.split())
+
+
+def _tabs():
+    out = []
+    for t in TABS:
+        t2 = dict(t)
+        t2['items'] = []
+        for i, it in enumerate(t['items']):
+            it2 = dict(it)
+            if '%s-%d' % (t['id'], i) in SHOTS:
+                it2['img'] = static('tour/%s-%d.webp' % (t['id'], i))
+            t2['items'].append(it2)
+        out.append(t2)
+    return out
+
+
 def product_tour(request):
-    return render(request, 'public/product_tour.html', {'tabs': TABS, 'cards': TABS, 'focus': None})
+    return render(request, 'public/product_tour.html', {'tabs': _tabs(), 'cards': _tabs(), 'focus': None})
 
 
 def product_tour_detail(request, tab_id):
-    focus = next((t for t in TABS if t['id'] == tab_id), None)
+    tabs = _tabs()
+    focus = next((t for t in tabs if t['id'] == tab_id), None)
     if focus is None:
         raise Http404('No such tour')
-    others = [t for t in TABS if t['id'] != tab_id]
+    others = [t for t in tabs if t['id'] != tab_id]
     return render(request, 'public/product_tour.html', {'tabs': [focus], 'cards': others, 'focus': focus})
 
 

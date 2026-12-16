@@ -97,6 +97,32 @@
   .ovc p{font-size:15px}
   @media(max-width:900px){.ovg{grid-template-columns:1fr 1fr}}
   @media(max-width:560px){.ovg{grid-template-columns:1fr}}
+  .srch{max-width:640px;margin:22px auto 0;display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:4px 16px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .srch span{color:var(--teal-dark);font-size:22px}
+  .srch input{flex:1;min-width:0;width:auto;border:0!important;box-shadow:none!important;outline:0;border-radius:0;font:inherit;font-size:16px;padding:12px 0;background:transparent;color:var(--ink)}
+  .shot img{display:block;width:100%;height:auto}
+  .shot .ill{background:#fff;padding:6px 0}
+  .win .body.appb{padding:0;display:block;background:#f3f5f8}
+  .app{display:grid;grid-template-columns:168px minmax(0,1fr);min-height:390px}
+  .sb{background:#fff;border-right:1px solid #e5e9f0;padding:12px 8px;font-size:11.5px;min-width:0}
+  .sb b{display:block;font-size:9.5px;letter-spacing:.08em;color:#94a3b8;margin:4px 8px 8px}
+  .sb span{display:block;padding:7px 10px;border-radius:7px;color:#334155;font-weight:600;margin-bottom:2px}
+  .sb span.on{background:#1f9d55;color:#fff}
+  .mn{padding:14px 16px 6px;min-width:0}
+  .mn h4{font-size:17px;color:#0f172a;margin:0;line-height:1.2}
+  .mn small{display:block;color:#64748b;font-size:11px;margin-top:2px}
+  .sub{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .sub i{font-style:normal;font-size:11px;padding:5px 11px;border-radius:99px;background:#fff;border:1px solid #e5e9f0;color:#334155}
+  .sub i.on{background:#167a3d;color:#fff;border-color:#167a3d}
+  .card2{background:#fff;border:1px solid #e5e9f0;border-radius:10px;padding:12px;animation:pop .28s ease}
+  .app .scr{box-shadow:none;border-radius:0;max-width:none;background:none;animation:none}
+  .app .scr .top{display:none}.app .scr .in{padding:0}
+  .app .scr th{background:#1f9d55}
+  .app .pill{background:#e4f5ea;color:#167a3d}
+  .app .fb,.app .scr.phn .top{background:#1f9d55}
+  .app .bars i{background:linear-gradient(#1f9d55,#8fd6aa)}
+  .app .ill{padding:8px 0 4px}
+  @media(max-width:640px){.app{grid-template-columns:1fr}.sb{display:none}}
   @media(max-width:900px){.panel{grid-template-columns:1fr;padding:22px 16px}.panel .desc{min-height:0}}
   @media(max-width:560px){.nav .btn-outline{display:none}.win .body{padding:12px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -119,17 +145,16 @@
   <h1>{{ focus.heading }}</h1>
   <p>{{ focus.summary }}</p>
   <p style="margin-top:14px"><a href="{% url 'product_tour' %}" style="color:#bfeaf1;font-weight:600">&#8592; All tours</a></p>{% else %}<span class="tag">Take a tour</span>
-  <h1>Take a tour of Namma Payroll</h1>
-  <p>Employee setup, attendance, leave, payroll, compliance, settlement and reports in one platform. Click through each area, with no sign-up.</p>
+  <h1>Interactive Product Tours</h1>
+  <p>Explore walkthroughs across Namma Payroll modules. Open a tour to see the platform screens, one step at a time. No sign-up needed.</p>
+  <div class="srch"><span aria-hidden="true">&#9906;</span><input type="search" id="q" placeholder="Search tours by keyword, for example leave, tax or reports" aria-label="Search tours" autocomplete="off"></div>
   {% endif %}
 </div></section>
 
-{% if not focus %}<nav class="tabs" id="tabs" aria-label="Tour sections"><div class="container">
-{% for t in tabs %}  <button type="button" class="tab{% if forloop.first %} on{% endif %}" data-id="{{ t.id }}">{{ t.name }}</button>
-{% endfor %}</div></nav>{% endif %}
+
 
 <main class="container">
-  <section class="panel" id="panel">
+{% if focus %}  <section class="panel" id="panel">
     <div>
       <div class="ph1"><h2 id="ph"></h2><span class="of" id="po"></span></div>
       <h3 id="pt"></h3><p class="desc" id="pd"></p>
@@ -139,9 +164,9 @@
     <div class="win"><div class="bar2"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wn"></span></div><div class="body" id="sc"></div></div>
   </section>
   <p class="note">Screens in this tour show sample data for illustration.</p>
-  <h2 class="ovh" style="padding:0">{% if focus %}More tours{% else %}Tour overview{% endif %}</h2>
+  <h2 class="ovh" style="padding:0">More tours</h2>{% else %}  <p class="note" id="nores" hidden>No tour matches your search.</p>{% endif %}
   <div class="ovg">
-{% for t in cards %}    <a class="ovc" href="{% url 'product_tour_detail' t.id %}"><div class="ovt"><span>{{ t.name }} - Overview</span><em>Overview</em></div><h3>{{ t.headline }}<i aria-hidden="true">&#8599;</i></h3><p>{{ t.summary }}</p></a>
+{% for t in cards %}    <a class="ovc" data-s="{{ t.name|lower }} {{ t.headline|lower }} {{ t.summary|lower }}" href="{% url 'product_tour_detail' t.id %}"><div class="ovt"><span>{{ t.name }} - Overview</span><em>Overview</em></div><h3>{{ t.headline }}<i aria-hidden="true">&#8599;</i></h3><p>{{ t.summary }}</p></a>
 {% endfor %}  </div>
 </main>
 
@@ -158,6 +183,15 @@
   var DEMO = "{% url 'request_demo' %}", ALL = "{% url 'product_tour' %}", FOCUS = {% if focus %}true{% else %}false{% endif %};
   var $ = function(i){return document.getElementById(i)};
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  if (!FOCUS){
+    var q = $('q'), cs = document.querySelectorAll('.ovc'), nr = $('nores');
+    q.addEventListener('input', function(){
+      var v = q.value.trim().toLowerCase(), n = 0;
+      [].forEach.call(cs, function(c){ var ok = !v || c.getAttribute('data-s').indexOf(v) > -1; c.style.display = ok ? '' : 'none'; if (ok) n++; });
+      nr.hidden = n > 0;
+    });
+    return;
+  }
   function screen(s){
     var h = '<div class="scr"><div class="top"><span>Namma Payroll</span><span>Sample</span></div><div class="in">';
     if (s.type === 'table'){
@@ -180,6 +214,12 @@
     }
     return h + '</div><div class="ill">Sample data for illustration</div></div>';
   }
+  function frame(t, it, idx){
+    if (it.img) return '<div class="shot"><img src="' + esc(it.img) + '" alt="' + esc(it.title) + ' screen" loading="lazy"><div class="ill">Sample data for illustration</div></div>';
+    var sb = '<b>PAYROLL</b>' + DATA.map(function(m){ return '<span class="' + (m.id === t.id ? 'on' : '') + '">' + esc(m.name) + '</span>'; }).join('');
+    var sub = t.items.map(function(x, i){ return '<i class="' + (i === idx ? 'on' : '') + '">' + esc(x.title) + '</i>'; }).join('');
+    return '<div class="app"><aside class="sb">' + sb + '</aside><div class="mn"><h4>' + esc(t.heading) + '</h4><small>' + esc(it.title) + ' - sample data</small><div class="sub">' + sub + '</div><div class="card2">' + screen(it.screen) + '</div></div></div>';
+  }
   var ti = 0, ii = 0, DUR = 6000, timer = null, playing = true, hover = false, built = -1;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) playing = false;
@@ -195,7 +235,8 @@
     $('pt').textContent = it.title; $('pd').textContent = it.text; $('wn').textContent = it.name;
     [].forEach.call($('pp').children, function(b, i){ b.classList.remove('on'); if (i === ii){ void b.offsetWidth; b.classList.add('on'); } });
     $('pp').style.setProperty('--dur', DUR + 'ms');
-    $('sc').innerHTML = screen(it.screen);
+    $('sc').innerHTML = frame(t, it, ii);
+    $('sc').className = 'body appb';
     var last = ti === DATA.length - 1 && ii === t.items.length - 1;
     $('bp').style.visibility = (ti || ii) ? 'visible' : 'hidden';
     $('bn').textContent = last ? (FOCUS ? 'All tours' : 'Book a demo') : 'Next';
