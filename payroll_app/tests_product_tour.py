@@ -13,14 +13,14 @@ class ProductTourTests(TestCase):
         self.assertIn('id="mf"', b)
         self.assertIn('container wide', b)
         self.assertNotIn('id="panel"', b)
-        for t in ('Payroll Setup', 'Attendance', 'Leave', 'Pay Processing', 'Benefits', 'Tax &amp; Compliance', 'Settlement &amp; Payments', 'Reports', 'Dashboards'):
+        for t in ('Payroll Setup', 'Attendance', 'Leave', 'Pay Processing', 'Benefits', 'Tax &amp; Compliance', 'Settlement &amp; Payments', 'Reports', 'Dashboards', 'Organisation Setup', 'Salary Structure', 'Accounting', 'Integrations', 'Security &amp; Admin'):
             self.assertIn('%s - Overview' % t, b, t)
         self.assertNotIn('{%', b)
         self.assertNotIn('{{', b)
 
     def test_overview_cards(self):
         b = self.client.get(reverse('product_tour')).content.decode()
-        self.assertEqual(b.count('class="ovc"'), 9)
+        self.assertEqual(b.count('class="ovc"'), 14)
         self.assertIn(reverse('product_tour_detail', args=['setup']), b)
         self.assertIn('Pay Processing - Overview', b)
 
@@ -31,8 +31,8 @@ class ProductTourTests(TestCase):
             self.assertEqual(r.status_code, 200, tab['id'])
             b = r.content.decode()
             self.assertIn(escape(tab['heading']), b)
-            self.assertEqual(b.count('class="ovc"'), 8, tab['id'])
-            self.assertEqual(b.count('<a class="tab'), 9, tab['id'])
+            self.assertEqual(b.count('class="ovc"'), 13, tab['id'])
+            self.assertEqual(b.count('<a class="tab'), 14, tab['id'])
             self.assertIn('aria-current="page"', b)
             self.assertNotIn('{%', b)
         self.assertEqual(self.client.get('/tour/nothing-here/').status_code, 404)
@@ -51,7 +51,7 @@ class ProductTourTests(TestCase):
 
     def test_every_tab_has_items(self):
         from payroll_app.product_tour import TABS
-        self.assertEqual(len(TABS), 9)
+        self.assertEqual(len(TABS), 14)
         for t in TABS:
             self.assertGreaterEqual(len(t['items']), 3, t['id'])
             for it in t['items']:

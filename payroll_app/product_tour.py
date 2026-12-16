@@ -125,6 +125,69 @@ TABS = [
     ]},
 ]
 
+TABS += [
+    {'id': 'company', 'name': 'Organisation Setup', 'heading': 'Organisation & Payroll Configuration', 'items': [
+        I('Company Profile', 'Keep the legal name, PAN, PF and ESI registration numbers and the payslip logo in one place. They print on every payslip.',
+          F([['Company name', 'Sample Company Pvt Ltd'], ['PAN', 'AAAAA0000A'], ['PF code', 'SAMPLE/00001'], ['ESI code', '00000000000000001']], 'Save profile')),
+        I('Branch Master', 'Add each branch with its city so reports and costs can be split branch by branch.',
+          T(['Branch', 'City', 'Employees'], [['Head Office', 'City A', '82'], ['Branch 1', 'City B', '41'], ['Branch 2', 'City C', '27']], 'Active')),
+        I('Departments and Cost Centres', 'Create departments, designations, cost centres and projects once. Employees pick from these lists.',
+          T(['Department', 'Cost centre', 'Employees'], [['Detailing', 'CC-101', '96'], ['Accounts', 'CC-201', '8'], ['HR', 'CC-301', '5']], 'Master list')),
+        I('Financial Year and Payroll Calendar', 'Set the financial year and the pay cycle, with the attendance cut-off and pay date for each month.',
+          T(['Month', 'Cut-off', 'Pay date'], [['Oct 2026', '25 Oct', '01 Nov'], ['Nov 2026', '25 Nov', '01 Dec'], ['Dec 2026', '25 Dec', '01 Jan']], 'FY 2026-27')),
+        I('Statutory Rates', 'PF, ESI and professional tax rates are dated rows. When the law changes you add a new row, nothing else changes.',
+          T(['Rate', 'Value', 'Effective from'], [['PF employee', '12%', '01 Apr 2025'], ['ESI employee', '0.75%', '01 Apr 2025'], ['PF wage ceiling', '15,000', '01 Apr 2025']], 'Dated')),
+    ]},
+    {'id': 'salary', 'name': 'Salary Structure', 'heading': 'Salary Structure & CTC', 'items': [
+        I('Structure Templates', 'Build a template once, such as Staff or Manager, and apply it to many employees.',
+          T(['Template', 'Basic', 'HRA', 'Special'], [['Staff', '50%', '20%', 'Balance'], ['Manager', '45%', '20%', 'Balance']], 'Reusable')),
+        I('CTC Breakup', 'Enter the annual CTC and see the monthly breakup, employer contribution and take-home worked out for you.',
+          K([['Annual CTC', '4,20,000'], ['Monthly gross', '33,000'], ['Employer PF', '1,800']], [90, 60, 45, 30, 20])),
+        I('Gross, Employer and Net Estimate', 'Check gross salary, employer contributions and the estimated net salary before the first payroll.',
+          T(['Item', 'Monthly', 'Annual'], [['Gross salary', '33,000', '3,96,000'], ['Employer PF', '1,800', '21,600'], ['Net estimate', '29,200', '3,50,400']], 'Estimate')),
+        I('Increment Management', 'Plan an increment for one employee or a group, with the date it starts.',
+          T(['Employee', 'Old gross', 'New gross', 'From'], [['EMP-001', '30,000', '33,000', '01 Apr'], ['EMP-002', '28,000', '30,800', '01 Apr']], 'Planned')),
+        I('Salary Structure History', 'Every revision stays on record with its effective date, so old months are never rewritten.',
+          T(['Effective from', 'Gross', 'Note'], [['01 Apr 2025', '28,000', 'Opening'], ['01 Apr 2026', '30,800', 'Increment']], 'History kept')),
+    ]},
+    {'id': 'accounting', 'name': 'Accounting', 'heading': 'Accounting Integration', 'items': [
+        I('Salary Expense Journal', 'After payroll is approved, the salary journal is prepared for you, ready to post in your accounts.',
+          T(['Account', 'Debit', 'Credit'], [['Salary expense', '10,00,000', ''], ['Salary payable', '', '8,70,000'], ['PF payable', '', '1,30,000']], 'Balanced')),
+        I('Ledger Mapping', 'Map each pay item and statutory liability to the right ledger once. Every journal then uses the same mapping.',
+          T(['Pay item', 'Ledger'], [['Basic', 'Salary expense'], ['PF employee', 'PF payable'], ['Professional tax', 'PT payable']], 'Mapped')),
+        I('Branch-wise Cost Allocation', 'Split the salary cost by branch, department or project for management reports.',
+          T(['Branch', 'Cost', 'Share'], [['Head Office', '5,40,000', '54%'], ['Branch 1', '2,80,000', '28%'], ['Branch 2', '1,80,000', '18%']], 'Month cost')),
+        I('Employee Ledgers', 'See each employee ledger with salary, recoveries and payments, so loans and advances tie to the books.',
+          T(['Date', 'Entry', 'Amount'], [['01 Dec', 'Salary payable', '29,200'], ['01 Dec', 'Loan recovery', '-2,500']], 'Ledger')),
+        I('Export and Reconciliation', 'Export the entries for your accounting software and tick them off against what was posted.',
+          S([['Journal prepared', 'Done'], ['Exported to accounts', 'Done'], ['Reconciled with books', 'Pending']])),
+    ]},
+    {'id': 'integrations', 'name': 'Integrations', 'heading': 'Integrations & Data Import', 'items': [
+        I('Employee and Attendance Import', 'Bring employees, attendance, leave and joining or exit updates in from Excel or CSV, with a check before saving.',
+          T(['File', 'Rows', 'Result'], [['employees.xlsx', '120', 'Ready'], ['attendance.csv', '3,600', 'Ready'], ['leave.csv', '48', '2 to fix']], 'Preview first')),
+        I('Biometric Integration', 'Connect a biometric machine so punches reach attendance without typing.',
+          S([['Device registered', 'Done'], ['Punches received today', 'Done'], ['Unmatched IDs to review', 'Pending']])),
+        I('Bank Integration', 'Prepare the salary payment file for your bank and track the status of each payment.',
+          S([['Payment file prepared', 'Done'], ['Approved by owner', 'Done'], ['Bank status updated', 'Pending']])),
+        I('Email Integration', 'Payslips and notices go out from your company sender address, with the delivery status shown.',
+          F([['Sender name', 'Sample Company HR'], ['Reply to', 'hr@samplecompany.example'], ['Status', 'Connected']], 'Send test email')),
+        I('CSV, Excel and API Access', 'Export data as CSV, Excel or PDF, and connect other systems through secure access.',
+          T(['Export', 'Format'], [['Payroll register', 'Excel'], ['Bank file', 'CSV'], ['Payslips', 'PDF']], 'Available')),
+    ]},
+    {'id': 'admin', 'name': 'Security & Admin', 'heading': 'Users, Security & Automation', 'items': [
+        I('User Accounts', 'Create logins for payroll staff and employees. Each user belongs to one company.',
+          T(['User', 'Role', 'Status'], [['owner.sample', 'Owner', 'Active'], ['payroll.sample', 'Payroll admin', 'Active'], ['emp.sample', 'Employee', 'Active']], 'Company users')),
+        I('Role-Based Access', 'Each role opens only its own pages, and the server checks it again, not only the menu.',
+          T(['Role', 'Can'], [['Owner', 'Approve payroll'], ['Payroll admin', 'Prepare payroll'], ['Employee', 'View own data']], 'Enforced')),
+        I('Notifications and Announcements', 'Send an announcement to everyone and see alerts for payslips, approvals and shift changes.',
+          T(['Notice', 'When'], [['Holiday list published', 'Today'], ['Payroll approved', 'Yesterday']], 'Sent')),
+        I('Grievances and Requests', 'Employees raise a grievance or request and see its status. The company replies in one place.',
+          T(['Request', 'Status'], [['Salary query', 'Open'], ['Bank change', 'Resolved']], 'Tracked')),
+    ]},
+]
+_ORDER = ['company', 'setup', 'salary', 'attendance', 'leave', 'processing', 'benefits', 'tax', 'settlement', 'accounting', 'reports', 'integrations', 'dashboards', 'admin']
+TABS.sort(key=lambda t: _ORDER.index(t['id']))
+
 OVERVIEW = {
     'setup': ('Set up once. Reuse every month.', 'Employee master, salary structures, pay components, revisions with effective dates, loans and advances, all in one place.'),
     'attendance': ('Shifts and attendance that feed pay.', 'Create and assign shifts, import punches, correct the month calendar and review shift allowance before payroll.'),
@@ -134,6 +197,11 @@ OVERVIEW = {
     'tax': ('PF, ESI, PT and TDS, worked out.', 'Statutory rules, deductions on every line, investment declarations and tax documents.'),
     'settlement': ('From last pay to bank file.', 'Full and final settlement, approved payment batches, bank files and reconciliation.'),
     'reports': ('Reports you can trust to tie out.', 'Payroll summaries, cost reports, payslip history, exports and a full audit trail.'),
+    'company': ('Your organisation, configured once.', 'Company profile, branches, departments, cost centres, financial year, payroll calendar and dated statutory rates.'),
+    'salary': ('CTC to take-home, worked out.', 'Structure templates, CTC breakup, employer cost, net estimate, increments and full salary history.'),
+    'accounting': ('Payroll that posts to your books.', 'Salary journals, ledger mapping, branch-wise cost, employee ledgers and reconciliation.'),
+    'integrations': ('Bring your data in. Send it out.', 'Excel and CSV imports, biometric punches, bank files, email delivery and exports.'),
+    'admin': ('The right access for every user.', 'User accounts, role-based access, notifications, announcements and employee requests.'),
     'dashboards': ('One view for owners and employees.', 'Owner dashboard, employee self-service on phone or desktop, notifications and role-based access.'),
 }
 for _t in TABS:
