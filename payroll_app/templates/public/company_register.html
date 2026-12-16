@@ -119,14 +119,24 @@ body{display:block;padding:0}
   .field-head a,.foot a,.topbar .tb-links a{color:#179042}
   @media(max-width:900px){.wrap{grid-template-columns:1fr!important}.checks,.tiles{display:none}.left{padding:28px 20px!important}.left h1{font-size:28px!important;margin-top:18px!important}.card{padding:20px 14px!important}.cardin{padding:24px 18px}}
 </style>
+<style id="authNavCss">
+.anav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:66px;padding:0 clamp(16px,4vw,64px);background:#fff;border-bottom:1px solid #e5e9f0;position:sticky;top:0;z-index:20}
+.anav-logo img{height:38px;width:auto;display:block}
+.anav nav{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.anav nav a{font:600 14.5px Inter,system-ui,Arial,sans-serif;color:#0f172a;text-decoration:none;padding:9px 14px;border-radius:10px;white-space:nowrap}
+.anav nav a:hover{color:#179042}
+.anav nav a.anav-o{border:1.5px solid #179042;color:#179042}
+.anav nav a.anav-b{background:#179042;color:#fff;border:1.5px solid #179042}
+.anav nav a.anav-b:hover{background:#12753a;color:#fff}
+body .wrap{min-height:calc(100vh - 66px);min-height:calc(100dvh - 66px)}
+body .page .wrap{min-height:calc(100vh - 66px)}
+@media(max-width:720px){.anav nav a{padding:8px 14px;font-size:13.5px}.anav-logo img{height:32px}}
+</style>
 {% include "partials/pwa_head.html" %}
 {% include "partials/styles_link.html" %}
 </head>
 <body>
-<header class="topbar">
-  <a href="{% url 'login' %}"><img src="{% static 'img/namma-payroll-logo.png' %}" alt="Namma Payroll"></a>
-  <nav class="tb-links"><span>Already registered?</span><a class="tb-btn" href="{% url 'login' %}">Sign in</a></nav>
-</header>
+<header class="anav" id="authNav"><a class="anav-logo" href="{% url 'landing' %}"><img src="{% static 'img/namma-payroll-logo.png' %}" alt="Namma Payroll"></a><nav aria-label="Site"><a class="anav-b" href="{% url 'landing' %}">Home</a></nav></header>
 <div class="page">
 <main class="wrap">
   <section class="left">
