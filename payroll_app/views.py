@@ -838,6 +838,23 @@ def employee_master_export_csv(request):
     return response
 
 
+def _company_code_prefix(company):
+    """Employee code prefix for a company: letters before the digits of its latest employee code, else built from the company name (NKP -> NKP, Namma Kanakkupillai Pvt Ltd -> NK)."""
+    if company is None:
+        return 'EPRO'
+    import re as _re
+    last = Employee.objects.filter(company=company).exclude(employee_code='').order_by('-id').first()
+    if last:
+        m = _re.match(r'^[A-Za-z]+', last.employee_code or '')
+        if m:
+            return m.group(0).upper()[:10]
+    skip = {'PRIVATE', 'PVT', 'LIMITED', 'LTD', 'LLP', 'INDIA', 'THE', 'AND', 'OF'}
+    words = [w for w in _re.findall(r'[A-Za-z]+', company.name or '') if w.upper() not in skip]
+    if len(words) == 1:
+        return words[0].upper()[:6]
+    return (''.join(w[0] for w in words[:4]).upper()) or 'EMP'
+
+
 @company_owner_required
 def employee_master(request):
     company = get_user_company(request)
@@ -854,7 +871,7 @@ def employee_master(request):
     company_qs = Company.objects.filter(status='APPROVED') if is_admin else None
     if request.method == 'POST':
         post_data = request.POST.copy()
-        prefix = (post_data.get('code_prefix') or 'EPRO').strip().upper()
+        prefix = (post_data.get('code_prefix') or _company_code_prefix(company)).strip().upper()
         number = post_data.get('employee_code', '')
         post_data['employee_code'] = f'{prefix}{number}'
         form = EmployeeForm(post_data, company_queryset=company_qs)
@@ -881,7 +898,7 @@ def employee_master(request):
     paginator = Paginator(all_employees, PAGE_SIZE)
     employees = paginator.get_page(request.GET.get('page'))
     return render(request, 'Employee Master.html', {
-        'employees': employees, 'form': form, 'existing_codes': existing_codes, 'number_options': number_options,
+        'employees': employees, 'form': form, 'existing_codes': existing_codes, 'number_options': number_options, 'default_prefix': _company_code_prefix(company),
     })
 
 

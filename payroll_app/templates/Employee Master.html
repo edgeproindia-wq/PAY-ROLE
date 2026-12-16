@@ -145,7 +145,7 @@
         <div class="form-grid">
           <div class="field">
             <label>Employee Code Prefix</label>
-            <input type="text" name="code_prefix" value="EPRO" maxlength="10" required>
+            <input type="text" name="code_prefix" value="{{ default_prefix|default:'EPRO' }}" maxlength="10" required>
           </div>
           <div class="field">
             <label>Employee Number</label>
