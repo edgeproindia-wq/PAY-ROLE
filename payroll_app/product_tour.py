@@ -168,7 +168,7 @@ def product_tour_detail(request, tab_id):
     if focus is None:
         raise Http404('No such tour')
     others = [t for t in tabs if t['id'] != tab_id]
-    return render(request, 'public/product_tour.html', {'tabs': [focus], 'cards': others, 'focus': focus})
+    return render(request, 'public/product_tour.html', {'tabs': [focus], 'cards': others, 'focus': focus, 'all_tabs': tabs})
 
 
 urlpatterns = [

@@ -10,6 +10,8 @@ class ProductTourTests(TestCase):
         b = r.content.decode()
         self.assertIn('Interactive Product Tours', b)
         self.assertIn('id="q"', b)
+        self.assertIn('id="mf"', b)
+        self.assertIn('container wide', b)
         self.assertNotIn('id="panel"', b)
         for t in ('Payroll Setup', 'Attendance', 'Leave', 'Pay Processing', 'Benefits', 'Tax &amp; Compliance', 'Settlement &amp; Payments', 'Reports', 'Dashboards'):
             self.assertIn('%s - Overview' % t, b, t)
@@ -30,6 +32,8 @@ class ProductTourTests(TestCase):
             b = r.content.decode()
             self.assertIn(escape(tab['heading']), b)
             self.assertEqual(b.count('class="ovc"'), 8, tab['id'])
+            self.assertEqual(b.count('<a class="tab'), 9, tab['id'])
+            self.assertIn('aria-current="page"', b)
             self.assertNotIn('{%', b)
         self.assertEqual(self.client.get('/tour/nothing-here/').status_code, 404)
 
