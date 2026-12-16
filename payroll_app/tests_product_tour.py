@@ -1,5 +1,6 @@
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.html import escape
 
 
 class ProductTourTests(TestCase):
@@ -18,8 +19,20 @@ class ProductTourTests(TestCase):
     def test_overview_cards(self):
         b = self.client.get(reverse('product_tour')).content.decode()
         self.assertEqual(b.count('class="ovc"'), 9)
+        self.assertIn(reverse('product_tour_detail', args=['setup']), b)
         self.assertIn('Tour overview', b)
         self.assertIn('Pay Processing - Overview', b)
+
+    def test_each_card_opens_its_own_tour_page(self):
+        from payroll_app.product_tour import TABS
+        for tab in TABS:
+            r = self.client.get(reverse('product_tour_detail', args=[tab['id']]))
+            self.assertEqual(r.status_code, 200, tab['id'])
+            b = r.content.decode()
+            self.assertIn(escape(tab['heading']), b)
+            self.assertEqual(b.count('class="ovc"'), 8, tab['id'])
+            self.assertNotIn('{%', b)
+        self.assertEqual(self.client.get('/tour/nothing-here/').status_code, 404)
 
     def test_autoplay_controls(self):
         b = self.client.get(reverse('product_tour')).content.decode()

@@ -115,15 +115,18 @@
 </div></header>
 
 <section class="hero"><div class="container">
-  <span class="tag">Take a tour</span>
+  {% if focus %}<span class="tag">{{ focus.name }} - tour</span>
+  <h1>{{ focus.heading }}</h1>
+  <p>{{ focus.summary }}</p>
+  <p style="margin-top:14px"><a href="{% url 'product_tour' %}" style="color:#bfeaf1;font-weight:600">&#8592; All tours</a></p>{% else %}<span class="tag">Take a tour</span>
   <h1>Take a tour of Namma Payroll</h1>
   <p>Employee setup, attendance, leave, payroll, compliance, settlement and reports in one platform. Click through each area, with no sign-up.</p>
-
+  {% endif %}
 </div></section>
 
-<nav class="tabs" id="tabs" aria-label="Tour sections"><div class="container">
+{% if not focus %}<nav class="tabs" id="tabs" aria-label="Tour sections"><div class="container">
 {% for t in tabs %}  <button type="button" class="tab{% if forloop.first %} on{% endif %}" data-id="{{ t.id }}">{{ t.name }}</button>
-{% endfor %}</div></nav>
+{% endfor %}</div></nav>{% endif %}
 
 <main class="container">
   <section class="panel" id="panel">
@@ -136,9 +139,9 @@
     <div class="win"><div class="bar2"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wn"></span></div><div class="body" id="sc"></div></div>
   </section>
   <p class="note">Screens in this tour show sample data for illustration.</p>
-  <h2 class="ovh" style="padding:0">Tour overview</h2>
+  <h2 class="ovh" style="padding:0">{% if focus %}More tours{% else %}Tour overview{% endif %}</h2>
   <div class="ovg">
-{% for t in tabs %}    <button type="button" class="ovc" data-id="{{ t.id }}"><div class="ovt"><span>{{ t.name }} - Overview</span><em>Overview</em></div><h3>{{ t.headline }}<i aria-hidden="true">&#8599;</i></h3><p>{{ t.summary }}</p></button>
+{% for t in cards %}    <a class="ovc" href="{% url 'product_tour_detail' t.id %}"><div class="ovt"><span>{{ t.name }} - Overview</span><em>Overview</em></div><h3>{{ t.headline }}<i aria-hidden="true">&#8599;</i></h3><p>{{ t.summary }}</p></a>
 {% endfor %}  </div>
 </main>
 
@@ -152,7 +155,7 @@
 <script>
 (function(){
   var DATA = JSON.parse(document.getElementById('tour-data').textContent);
-  var DEMO = "{% url 'request_demo' %}";
+  var DEMO = "{% url 'request_demo' %}", ALL = "{% url 'product_tour' %}", FOCUS = {% if focus %}true{% else %}false{% endif %};
   var $ = function(i){return document.getElementById(i)};
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
   function screen(s){
@@ -195,7 +198,7 @@
     $('sc').innerHTML = screen(it.screen);
     var last = ti === DATA.length - 1 && ii === t.items.length - 1;
     $('bp').style.visibility = (ti || ii) ? 'visible' : 'hidden';
-    $('bn').textContent = last ? 'Book a demo' : 'Next';
+    $('bn').textContent = last ? (FOCUS ? 'All tours' : 'Book a demo') : 'Next';
     [].forEach.call(document.querySelectorAll('.tab'), function(b, i){ b.classList.toggle('on', i === ti); });
     $('panel').classList.toggle('paused', !playing || hover);
     $('pl').textContent = playing ? 'Pause' : 'Play';
@@ -210,11 +213,10 @@
     if (ii < DATA[ti].items.length - 1) ii++; else { ti = (ti + 1) % DATA.length; ii = 0; }
     show();
   }
-  function next(){ if (ii < DATA[ti].items.length - 1) ii++; else if (ti < DATA.length - 1){ ti++; ii = 0; } else { location.href = DEMO; return; } show(); }
+  function next(){ if (ii < DATA[ti].items.length - 1) ii++; else if (ti < DATA.length - 1){ ti++; ii = 0; } else { location.href = FOCUS ? ALL : DEMO; return; } show(); }
   function prev(){ if (ii > 0) ii--; else if (ti > 0){ ti--; ii = DATA[ti].items.length - 1; } show(); }
   $('pp').addEventListener('click', function(e){ var b = e.target.closest('.pill2'); if (b){ ii = +b.dataset.i; show(); } });
   [].forEach.call(document.querySelectorAll('.tab'), function(b, i){ b.addEventListener('click', function(){ ti = i; ii = 0; show(); }); });
-  [].forEach.call(document.querySelectorAll('.ovc'), function(c){ c.addEventListener('click', function(){ DATA.forEach(function(t, i){ if (t.id === c.dataset.id){ ti = i; ii = 0; } }); show(); document.getElementById('tabs').scrollIntoView({behavior:'smooth'}); }); });
   $('bn').addEventListener('click', next); $('bp').addEventListener('click', prev);
   $('pl').addEventListener('click', function(){ playing = !playing; show(); });
   $('panel').addEventListener('mouseenter', function(){ hover = true; $('panel').classList.add('paused'); clearTimeout(timer); });

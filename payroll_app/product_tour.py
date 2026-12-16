@@ -1,4 +1,6 @@
 """Public 'Take a tour' page: payroll-only guided tour with tabs and step pills (own content, no login)."""
+from django.http import Http404
+from django.http import Http404
 from django.shortcuts import render
 from django.urls import path
 
@@ -139,7 +141,18 @@ for _t in TABS:
 
 
 def product_tour(request):
-    return render(request, 'public/product_tour.html', {'tabs': TABS})
+    return render(request, 'public/product_tour.html', {'tabs': TABS, 'cards': TABS, 'focus': None})
 
 
-urlpatterns = [path('tour/', product_tour, name='product_tour')]
+def product_tour_detail(request, tab_id):
+    focus = next((t for t in TABS if t['id'] == tab_id), None)
+    if focus is None:
+        raise Http404('No such tour')
+    others = [t for t in TABS if t['id'] != tab_id]
+    return render(request, 'public/product_tour.html', {'tabs': [focus], 'cards': others, 'focus': focus})
+
+
+urlpatterns = [
+    path('tour/', product_tour, name='product_tour'),
+    path('tour/<slug:tab_id>/', product_tour_detail, name='product_tour_detail'),
+]
