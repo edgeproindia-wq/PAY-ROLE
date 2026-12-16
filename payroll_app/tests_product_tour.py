@@ -21,6 +21,11 @@ class ProductTourTests(TestCase):
         self.assertIn('Tour overview', b)
         self.assertIn('Pay Processing - Overview', b)
 
+    def test_autoplay_controls(self):
+        b = self.client.get(reverse('product_tour')).content.decode()
+        self.assertIn('id="pl"', b)
+        self.assertIn('pfill', b)
+
     def test_no_banned_wording(self):
         b = self.client.get(reverse('product_tour')).content.decode().lower()
         for w in ('trusted by', 'testimonial', 'customers love', 'goodbooks', 'preserve-3d', 'perspective', 'rotatex', 'translatez', 'translate3d'):
