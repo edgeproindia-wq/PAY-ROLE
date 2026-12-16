@@ -31,12 +31,12 @@
   .tab{flex:0 0 auto;border:0;background:none;font-weight:700;font-size:15px;font-family:inherit;color:var(--ink);padding:18px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
   .tab:hover{color:var(--teal-dark)}
   .tab.on{color:var(--teal-dark);border-bottom-color:var(--teal)}
-  .panel{margin:30px auto 20px;background:linear-gradient(135deg,#e6f6f8,#d6edf2);border-radius:26px;padding:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:30px;align-items:start}
+  .tpn{margin:30px auto 20px;background:linear-gradient(135deg,#e6f6f8,#d6edf2);border-radius:26px;padding:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:30px;align-items:start}
   .ph1{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .ph1 h2{font-size:clamp(24px,3vw,34px);color:var(--ink);line-height:1.15}
   .of{background:#fff;color:var(--teal-dark);font-weight:700;font-size:13px;border-radius:99px;padding:4px 13px}
-  .panel h3{font-size:24px;color:var(--ink);margin:22px 0 8px}
-  .panel .desc{font-size:16.5px;min-height:96px}
+  .tpn h3{font-size:24px;color:var(--ink);margin:22px 0 8px}
+  .tpn .desc{font-size:16.5px;min-height:96px}
   .pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   .pill2{display:inline-flex;align-items:center;gap:9px;border:0;background:#fff;border-radius:99px;padding:8px 16px 8px 8px;font-weight:700;font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer;transition:.15s}
   .pill2 b{width:26px;height:26px;border-radius:50%;background:var(--teal-soft);color:var(--teal-dark);display:grid;place-items:center;font-size:12.5px}
@@ -110,7 +110,24 @@
   .container.wide,.container.wide.container{max-width:none;padding:0 34px}
   .container.wide .ovg{padding-top:18px}
   @media(max-width:700px){.sbar{flex-direction:column;align-items:stretch;padding:14px}.sbar select{width:100%!important;flex:0 0 auto;min-width:0}.container.wide{padding:0 16px}}
-  @media(min-width:1500px){.container{max-width:1560px;padding:0 36px}.ovh{max-width:1560px}.ovg{gap:26px}.ovc{padding:28px 30px}.ovc h3{font-size:24px}.ovc p{font-size:17px;line-height:1.6}.ovt span{font-size:14px}.ovt em{font-size:15px}.hero h1{font-size:58px;max-width:900px}.hero p{font-size:20px}.srch{max-width:760px}.panel{padding:46px;gap:44px}.panel .desc{font-size:18px}.cta h2{font-size:34px}.container.wide{max-width:none;padding:0 34px}}
+  @media(min-width:1500px){.container{max-width:1560px;padding:0 36px}.ovh{max-width:1560px}.ovg{gap:26px}.ovc{padding:28px 30px}.ovc h3{font-size:24px}.ovc p{font-size:17px;line-height:1.6}.ovt span{font-size:14px}.ovt em{font-size:15px}.hero h1{font-size:58px;max-width:900px}.hero p{font-size:20px}.srch{max-width:760px}.tpn{padding:46px;gap:44px}.tpn .desc{font-size:18px}.cta h2{font-size:34px}.container.wide{max-width:none;padding:0 34px}}
+
+  html{scroll-behavior:smooth}
+  .msec{padding:54px 0;scroll-margin-top:62px}
+  .msec .tpn{margin:0}
+  .msec.light{background:#eef8fa}
+  .msec.dark{background:linear-gradient(160deg,#071a33,#0b3a4d 70%,#0b4f60)}
+  .msec.dark .tpn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}
+  .msec.dark .ph1 h2,.msec.dark .tpn h3{color:#fff}
+  .msec.dark .desc{color:#cfe7ee}
+  .msec.dark .of{background:rgba(255,255,255,.14);color:#fff}
+  .msec.dark .pill2{background:rgba(255,255,255,.1);color:#fff}
+  .msec.dark .pill2 b{background:rgba(255,255,255,.18);color:#fff}
+  .msec.dark .pill2.on{background:var(--teal)}
+  .msec.dark .btn-outline{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+  .msec.dark .pn .btn-outline{color:#fff!important;border-color:rgba(255,255,255,.4)!important;background:transparent!important}
+  .msec.dark .btn-outline:hover{border-color:#fff;color:#fff}
+  @media(max-width:900px){.msec{padding:34px 0}}
   .shot img{display:block;width:100%;height:auto}
   .shot .ill{background:#fff;padding:6px 0}
   .win .body.appb{padding:0;display:block;background:#f3f5f8}
@@ -134,7 +151,7 @@
   .app .bars i{background:linear-gradient(#1f9d55,#8fd6aa)}
   .app .ill{padding:8px 0 4px}
   @media(max-width:640px){.app{grid-template-columns:1fr}.sb{display:none}}
-  @media(max-width:900px){.panel{grid-template-columns:1fr;padding:22px 16px}.panel .desc{min-height:0}}
+  @media(max-width:900px){.tpn{grid-template-columns:1fr;padding:22px 16px}.tpn .desc{min-height:0}}
   @media(max-width:560px){.nav .btn-outline{display:none}.win .body{padding:12px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -152,9 +169,9 @@
 </div></header>
 
 <section class="hero"><div class="container">
-  {% if focus %}<span class="tag">{{ focus.name }} - tour</span>
-  <h1>{{ focus.heading }}</h1>
-  <p>{{ focus.summary }}</p>
+  {% if focus %}<span class="tag">Product tour</span>
+  <h1>Everything payroll, in one platform</h1>
+  <p>Scroll through every area of Namma Payroll, or pick one from the tabs below.</p>
   <p style="margin-top:14px"><a href="{% url 'product_tour' %}" style="color:#bfeaf1;font-weight:600">&#8592; All tours</a></p>{% else %}<span class="tag">Take a tour</span>
   <h1>Interactive Product Tours</h1>
   <p>Explore walkthroughs across Namma Payroll modules. Open a tour to see the platform screens, one step at a time. No sign-up needed.</p>
@@ -164,26 +181,30 @@
 
 
 {% if focus %}<nav class="tabs" id="tabs" aria-label="Tour modules"><div class="container">
-{% for t in all_tabs %}  <a class="tab{% if t.id == focus.id %} on{% endif %}" href="{% url 'product_tour_detail' t.id %}"{% if t.id == focus.id %} aria-current="page"{% endif %}>{{ t.name }}</a>
+{% for t in all_tabs %}  <a class="tab{% if t.id == focus.id %} on{% endif %}" data-id="{{ t.id }}" href="#m-{{ t.id }}">{{ t.name }}</a>
 {% endfor %}</div></nav>{% endif %}
-<main class="container{% if not focus %} wide{% endif %}">
-{% if focus %}  <section class="panel" id="panel">
+{% if focus %}{% for t in all_tabs %}
+<section class="msec {% if forloop.counter0|divisibleby:2 %}light{% else %}dark{% endif %}" id="m-{{ t.id }}" data-i="{{ forloop.counter0 }}"><div class="container">
+  <div class="tpn">
     <div>
-      <div class="ph1"><h2 id="ph"></h2><span class="of" id="po"></span></div>
-      <h3 id="pt"></h3><p class="desc" id="pd"></p>
-      <div class="pills" id="pp"></div>
-      <div class="pn"><button type="button" class="btn btn-outline" id="bp">Back</button><button type="button" class="btn btn-primary" id="bn">Next</button><button type="button" class="btn btn-outline" id="pl">Pause</button></div>
+      <div class="ph1"><h2 class="ph">{{ t.heading }}</h2><span class="of po"></span></div>
+      <h3 class="pt"></h3><p class="desc pd"></p>
+      <div class="pills pp"></div>
+      <div class="pn"><button type="button" class="btn btn-outline bp">Back</button><button type="button" class="btn btn-primary bn">Next</button><button type="button" class="btn btn-outline pl">Pause</button></div>
     </div>
-    <div class="win"><div class="bar2"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wn"></span></div><div class="body" id="sc"></div></div>
-  </section>
-  <p class="note">Screens in this tour show sample data for illustration.</p>
-  <h2 class="ovh" style="padding:0">More tours</h2>{% else %}  <div class="sbar"><div class="sbox"><span aria-hidden="true">&#9906;</span><input type="search" id="q" placeholder="Search tours by keyword or module, for example leave, tax or reports" aria-label="Search tours" autocomplete="off"></div>
+    <div class="win"><div class="bar2"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="wn"></span></div><div class="body sc"></div></div>
+  </div>
+</div></section>
+{% endfor %}
+<p class="note" style="padding:22px 0 0">Screens in this tour show sample data for illustration.</p>
+{% else %}<main class="container wide">
+  <div class="sbar"><div class="sbox"><span aria-hidden="true">&#9906;</span><input type="search" id="q" placeholder="Search tours by keyword or module, for example leave, tax or reports" aria-label="Search tours" autocomplete="off"></div>
   <select id="mf" aria-label="Filter by module"><option value="">All modules</option>{% for t in cards %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
-  <p class="note" id="nores" hidden>No tour matches your search.</p>{% endif %}
+  <p class="note" id="nores" hidden>No tour matches your search.</p>
   <div class="ovg">
 {% for t in cards %}    <a class="ovc" data-id="{{ t.id }}" data-s="{{ t.name|lower }} {{ t.headline|lower }} {{ t.summary|lower }}" href="{% url 'product_tour_detail' t.id %}"><div class="ovt"><span>{{ t.name }} - Overview</span><em>Overview</em></div><h3>{{ t.headline }}<i aria-hidden="true">&#8599;</i></h3><p>{{ t.summary }}</p></a>
 {% endfor %}  </div>
-</main>
+</main>{% endif %}
 
 <section class="cta"><div class="container">
   <h2>Want to see it with your own data?</h2>
@@ -236,53 +257,59 @@
     var sub = t.items.map(function(x, i){ return '<i class="' + (i === idx ? 'on' : '') + '">' + esc(x.title) + '</i>'; }).join('');
     return '<div class="app"><aside class="sb">' + sb + '</aside><div class="mn"><h4>' + esc(t.heading) + '</h4><small>' + esc(it.title) + ' - sample data</small><div class="sub">' + sub + '</div><div class="card2">' + screen(it.screen) + '</div></div></div>';
   }
-  var ti = 0, ii = 0, DUR = 6000, timer = null, playing = true, hover = false, built = -1;
+  var DUR = 6000, FOCUSID = "{{ focus.id }}";
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) playing = false;
-  function buildPills(){
-    var t = DATA[ti];
-    $('pp').innerHTML = t.items.map(function(x, i){return '<button type="button" class="pill2" style="--i:'+i+'" data-i="'+i+'"><b>'+(i+1)+'</b>'+esc(x.title)+'</button>'}).join('');
-    built = ti;
-  }
-  function show(){
-    var t = DATA[ti], it = t.items[ii];
-    if (built !== ti) buildPills();
-    $('ph').textContent = t.heading; $('po').textContent = (ii+1) + ' of ' + t.items.length;
-    $('pt').textContent = it.title; $('pd').textContent = it.text; $('wn').textContent = it.name;
-    [].forEach.call($('pp').children, function(b, i){ b.classList.remove('on'); if (i === ii){ void b.offsetWidth; b.classList.add('on'); } });
-    $('pp').style.setProperty('--dur', DUR + 'ms');
-    $('sc').innerHTML = frame(t, it, ii);
-    $('sc').className = 'body appb';
-    var last = ti === DATA.length - 1 && ii === t.items.length - 1;
-    $('bp').style.visibility = (ti || ii) ? 'visible' : 'hidden';
-    $('bn').textContent = last ? (FOCUS ? 'All tours' : 'Book a demo') : 'Next';
-    [].forEach.call(document.querySelectorAll('button.tab'), function(b, i){ b.classList.toggle('on', i === ti); });
-    $('panel').classList.toggle('paused', !playing || hover);
-    $('pl').textContent = playing ? 'Pause' : 'Play';
-    try { history.replaceState(null, '', '#' + DATA[ti].id); } catch(e) {}
-    schedule();
-  }
-  function schedule(){
-    clearTimeout(timer);
-    if (playing && !hover && !document.hidden) timer = setTimeout(auto, DUR);
-  }
-  function auto(){
-    if (ii < DATA[ti].items.length - 1) ii++; else { ti = (ti + 1) % DATA.length; ii = 0; }
+  function initSection(el, ti){
+    var t = DATA[ti], ii = 0, timer = null, playing = !reduce, hover = false, vis = false;
+    var q = function(c){ return el.querySelector(c); }, pp = q('.pp'), panel = q('.tpn');
+    pp.innerHTML = t.items.map(function(x, i){return '<button type="button" class="pill2" style="--i:'+i+'" data-i="'+i+'"><b>'+(i+1)+'</b>'+esc(x.title)+'</button>'}).join('');
+    function show(){
+      var it = t.items[ii];
+      q('.po').textContent = (ii+1) + ' of ' + t.items.length;
+      q('.pt').textContent = it.title; q('.pd').textContent = it.text; q('.wn').textContent = it.name;
+      [].forEach.call(pp.children, function(b, i){ b.classList.remove('on'); if (i === ii){ void b.offsetWidth; b.classList.add('on'); } });
+      pp.style.setProperty('--dur', DUR + 'ms');
+      var sc = q('.sc'); sc.innerHTML = frame(t, it, ii); sc.className = 'body appb sc';
+      q('.bp').style.visibility = ii ? 'visible' : 'hidden';
+      q('.bn').textContent = ii === t.items.length - 1 ? 'Replay' : 'Next';
+      panel.classList.toggle('paused', !playing || hover);
+      q('.pl').textContent = playing ? 'Pause' : 'Play';
+      schedule();
+    }
+    function schedule(){ clearTimeout(timer); if (playing && !hover && vis && !document.hidden) timer = setTimeout(function(){ ii = (ii + 1) % t.items.length; show(); }, DUR); }
+    pp.addEventListener('click', function(e){ var b = e.target.closest('.pill2'); if (b){ ii = +b.dataset.i; show(); } });
+    q('.bn').addEventListener('click', function(){ ii = (ii + 1) % t.items.length; show(); });
+    q('.bp').addEventListener('click', function(){ if (ii) { ii--; show(); } });
+    q('.pl').addEventListener('click', function(){ playing = !playing; show(); });
+    panel.addEventListener('mouseenter', function(){ hover = true; panel.classList.add('paused'); clearTimeout(timer); });
+    panel.addEventListener('mouseleave', function(){ hover = false; show(); });
     show();
+    return { el: el, setVisible: function(v){ if (vis !== v){ vis = v; schedule(); panel.classList.toggle('paused', !playing || hover || !vis); } } };
   }
-  function next(){ if (ii < DATA[ti].items.length - 1) ii++; else if (ti < DATA.length - 1){ ti++; ii = 0; } else { location.href = FOCUS ? ALL : DEMO; return; } show(); }
-  function prev(){ if (ii > 0) ii--; else if (ti > 0){ ti--; ii = DATA[ti].items.length - 1; } show(); }
-  $('pp').addEventListener('click', function(e){ var b = e.target.closest('.pill2'); if (b){ ii = +b.dataset.i; show(); } });
-  [].forEach.call(document.querySelectorAll('button.tab'), function(b, i){ b.addEventListener('click', function(){ ti = i; ii = 0; show(); }); });
-  $('bn').addEventListener('click', next); $('bp').addEventListener('click', prev);
-  $('pl').addEventListener('click', function(){ playing = !playing; show(); });
-  $('panel').addEventListener('mouseenter', function(){ hover = true; $('panel').classList.add('paused'); clearTimeout(timer); });
-  $('panel').addEventListener('mouseleave', function(){ hover = false; show(); });
-  document.addEventListener('visibilitychange', function(){ if (document.hidden) clearTimeout(timer); else show(); });
-  document.addEventListener('keydown', function(e){ if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); });
-  var h = location.hash.slice(1);
-  DATA.forEach(function(t, i){ if (t.id === h) ti = i; });
-  show();
+  var secs = [].map.call(document.querySelectorAll('.msec'), function(el, i){ return initSection(el, i); });
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ secs.forEach(function(s){ if (s.el === e.target) s.setVisible(e.isIntersecting); }); }); }, { threshold: 0.3 });
+    secs.forEach(function(s){ io.observe(s.el); });
+  } else { secs.forEach(function(s){ s.setVisible(true); }); }
+  document.addEventListener('visibilitychange', function(){ secs.forEach(function(s){ s.setVisible(false); }); onScroll(); });
+  // active tab follows the scroll position
+  var tabs = [].slice.call(document.querySelectorAll('a.tab')), box = document.querySelector('.tabs .container'), ticking = false, cur = '';
+  function setTab(id){
+    if (id === cur) return; cur = id;
+    tabs.forEach(function(a){ var on = a.getAttribute('data-id') === id; a.classList.toggle('on', on); if (on){ a.setAttribute('aria-current', 'true'); box.scrollLeft = a.offsetLeft - (box.clientWidth - a.offsetWidth) / 2; } else a.removeAttribute('aria-current'); });
+  }
+  function onScroll(){
+    ticking = false;
+    var best = secs[0];
+    secs.forEach(function(s){ if (s.el.getBoundingClientRect().top <= 140) best = s; });
+    setTab(best.el.id.slice(2));
+  }
+  window.addEventListener('scroll', function(){ if (!ticking){ ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  // open at the tour the visitor picked
+  var userMoved = false;
+  ['wheel', 'touchstart', 'keydown'].forEach(function(ev){ window.addEventListener(ev, function(){ userMoved = true; }, { passive: true }); });
+  function jump(){ if (userMoved) return; var t = document.getElementById('m-' + FOCUSID); if (t && FOCUSID !== DATA[0].id){ document.documentElement.style.scrollBehavior = 'auto'; t.scrollIntoView(); document.documentElement.style.scrollBehavior = ''; } onScroll(); }
+  setTimeout(jump, 30); window.addEventListener('load', jump);
 })();
 </script>
 </body>
