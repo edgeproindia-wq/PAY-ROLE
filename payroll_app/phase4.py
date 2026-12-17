@@ -213,8 +213,8 @@ def hr_work_hours(request):
 class ComponentForm(forms.ModelForm):
     class Meta:
         model = PayComponent
-        fields = ['employee', 'name', 'kind', 'calc_type', 'amount', 'percent', 'taxable', 'effective_from', 'effective_to']
-        widgets = {'effective_from': forms.DateInput(attrs={'type': 'date'}), 'effective_to': forms.DateInput(attrs={'type': 'date'})}
+        fields = ['employee', 'name', 'kind', 'calc_type', 'amount', 'percent', 'taxable', 'effective_from']
+        widgets = {'effective_from': forms.DateInput(attrs={'type': 'date'})}
 
     def __init__(self, company, *a, **kw):
         super().__init__(*a, **kw)
