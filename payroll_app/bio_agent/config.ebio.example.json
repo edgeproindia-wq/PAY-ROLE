@@ -1,0 +1,9 @@
+{
+  "server_url": "https://payroll-ixgj.onrender.com",
+  "api_key": "PASTE-THE-DEVICE-KEY-FROM-THE-BIOMETRIC-PAGE",
+  "sql_server": "localhost",
+  "sql_database": "eBioserverNew",
+  "sql_user": "",
+  "sql_password": "",
+  "first_run_days": 7
+}
