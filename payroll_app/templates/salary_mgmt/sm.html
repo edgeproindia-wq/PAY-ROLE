@@ -186,7 +186,12 @@ aFill();
 <div class="card"><div class="card-head"><h3>CTC breakup of one employee</h3></div>
   <form method="get" class="sm-grid"><div><label>Employee</label><select name="employee" onchange="this.form.submit()"><option value="">— choose —</option>{% for e in employees %}<option value="{{ e.pk }}" {% if emp and e.pk == emp.pk %}selected{% endif %}>{{ e.employee_code }} · {{ e.full_name }}</option>{% endfor %}</select></div></form>
   {% if emp and not data %}<p style="padding:0 18px 18px">{{ emp.full_name }} has no salary yet. Set one on <a href="{% url 'sm_assign' %}?employee={{ emp.pk }}">Salary Revision</a>.</p>{% endif %}
-  {% if data %}<div class="table-wrap"><table>
+  {% if data %}<style id="smCtcCss">
+.table-wrap table.sm-ctc{ table-layout:fixed; width:100%; min-width:560px; }
+.table-wrap table.sm-ctc th:first-child,.table-wrap table.sm-ctc td:first-child{ width:52%; text-align:left; }
+.table-wrap table.sm-ctc th.num,.table-wrap table.sm-ctc td.num{ width:24%; text-align:right; padding-left:10px; padding-right:18px; white-space:nowrap; }
+.table-wrap table.sm-ctc tr.sm-total td{ border-top:2px solid #e2e8f0; }
+</style><div class="table-wrap"><table class="sm-ctc">
     <thead><tr><th>Component</th><th class="num">Monthly</th><th class="num">Annual</th></tr></thead><tbody>
     <tr><td colspan="3"><b>Earnings</b></td></tr>{% for n, m, a in data.earnings %}<tr><td>{{ n }}</td><td class="num">{{ m }}</td><td class="num">{{ a }}</td></tr>{% endfor %}
     <tr class="sm-total"><td>Gross salary</td><td class="num">{{ data.row.gross }}</td><td class="num">{{ data.annual.gross }}</td></tr>
