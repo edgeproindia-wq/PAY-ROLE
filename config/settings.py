@@ -312,8 +312,8 @@ if STORAGE_BUCKET:
 
 # ---------------------------------------------------------------------------
 # Public website contact details (footer) - set in the environment, never in code.
-PUBLIC_CONTACT_EMAIL = os.environ.get('PUBLIC_CONTACT_EMAIL', '')
-PUBLIC_CONTACT_PHONE = os.environ.get('PUBLIC_CONTACT_PHONE', '')
+PUBLIC_CONTACT_EMAIL = os.environ.get('PUBLIC_CONTACT_EMAIL') or 'edgeproindia@gmail.com'
+PUBLIC_CONTACT_PHONE = os.environ.get('PUBLIC_CONTACT_PHONE') or '+91 91509 98099'
 
 # Shared cache on Render so login throttling counts failures across all workers.
 # The table is created by build.sh (`manage.py createcachetable`).

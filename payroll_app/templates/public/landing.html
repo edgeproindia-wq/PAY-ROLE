@@ -297,7 +297,7 @@
     <div><p style="max-width:300px">A modern payroll and HR platform built to simplify employee and salary management for growing teams.</p></div>
     <div><h4>Product</h4><a href="#features">Features</a><a href="#modules">Modules</a><a href="{% url 'request_demo' %}">Request Demo</a></div>
     <div><h4>Account</h4><a href="{% url 'login' %}">Login</a><a href="{% url 'company_register' %}">Register</a></div>
-    <div><h4>Contact</h4>{% if public_contact_email %}<a href="mailto:{{ public_contact_email }}">{{ public_contact_email }}</a>{% endif %}{% if public_contact_phone %}<a href="tel:{{ public_contact_phone }}">{{ public_contact_phone }}</a>{% endif %}</div>
+    <div><h4>Contact</h4>{% if public_contact_phone %}<a href="tel:{{ public_contact_tel }}">Call {{ public_contact_phone }}</a><a href="https://wa.me/{{ public_contact_wa }}" target="_blank" rel="noopener">WhatsApp {{ public_contact_phone }}</a><a href="sms:{{ public_contact_tel }}">SMS {{ public_contact_phone }}</a>{% endif %}{% if public_contact_email %}<a href="mailto:{{ public_contact_email }}">{{ public_contact_email }}</a>{% endif %}</div>
   </div>
   <div class="fb"><span>&copy; 2026 Namma Payroll. All rights reserved.</span><span>Privacy Policy &nbsp;&middot;&nbsp; Terms &amp; Conditions</span></div>
 </div></footer>
