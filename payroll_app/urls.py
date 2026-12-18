@@ -324,3 +324,5 @@ urlpatterns += _sap.urlpatterns
 
 from . import product_tour as _pt  # noqa: E402
 urlpatterns += _pt.urlpatterns
+from . import attendance_report as _arep  # noqa: E402
+urlpatterns += _arep.urlpatterns
