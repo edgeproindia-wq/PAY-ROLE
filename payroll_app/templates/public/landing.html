@@ -181,12 +181,16 @@
   .hx-w2 path{fill:#1f9d55}.hx-w1 path{fill:#0a4a7a}
   .bars span{background:linear-gradient(180deg,#4ade80,#1f9d55)}
 </style>
+<style id="navCall">
+  .nav-actions .nav-call{white-space:nowrap}
+  @media(max-width:560px){.nav-actions .btn-outline.nav-call{display:inline-flex}.nav-actions{gap:6px}.nav-actions .btn{padding:8px 12px}}
+</style>
 </head>
 <body>
 <header class="nav"><div class="container nav-inner">
   <a href="/" class="nav-logo"><img src="{% static 'img/namma-payroll-logo.png' %}" alt="Namma Payroll" class="nav-logo-img"></a>
   <nav class="nav-links" aria-label="Main"><a href="#features">Features</a><a href="#how">How it works</a><a href="#modules">Modules</a><a href="#security">Security</a><a href="#faq">FAQ</a></nav>
-  <div class="nav-actions"><a href="{% url 'product_tour' %}" class="btn btn-outline">&#9654; Take a tour</a><a href="{% url 'login' %}" class="btn btn-outline">Login</a><a href="{% url 'company_register' %}" class="btn btn-primary">Register</a></div>
+  <div class="nav-actions">{% if public_contact_phone %}<a href="tel:{{ public_contact_phone|cut:" " }}" class="btn btn-outline nav-call" title="Call {{ public_contact_phone }}">&#9742; Call</a>{% endif %}<a href="{% url 'product_tour' %}" class="btn btn-outline">&#9654; Take a tour</a><a href="{% url 'login' %}" class="btn btn-outline">Login</a><a href="{% url 'company_register' %}" class="btn btn-primary">Register</a></div>
 </div></header>
 
 <section class="hero hx">
