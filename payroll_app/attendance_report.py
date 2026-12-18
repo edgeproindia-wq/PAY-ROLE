@@ -98,7 +98,7 @@ def _hours(a):
     return net_hours_decimal(a)
 
 
-def build_report(company, first, last, dept='', q=''):
+def build_report(company, first, last, dept='', q='', emp_id=None):
     """(day list, rows, totals). Each row has the summary numbers and 'days': one code per day ('' before joining or after today)."""
     today = timezone.localdate()
     days = [first + datetime.timedelta(days=i) for i in range((last - first).days + 1)]
@@ -112,6 +112,8 @@ def build_report(company, first, last, dept='', q=''):
         if e.date_of_joining and e.date_of_joining > last:
             continue
         if e.pk not in recs and e.employment_status not in ('ACTIVE', 'ON_LEAVE'):
+            continue
+        if emp_id and e.pk != emp_id:
             continue
         if dept and (e.department or '') != dept:
             continue
@@ -142,7 +144,7 @@ def build_report(company, first, last, dept='', q=''):
                 code = 'H'
                 r['holiday'] += 1
             elif d < today:
-                code = '-'
+                code = '-'                    # no punch and no record: Not marked (never counted as leave)
                 r['not_marked'] += 1
             else:
                 code = ''
@@ -151,6 +153,65 @@ def build_report(company, first, last, dept='', q=''):
         rows.append(r)
     totals = {k: sum((r[k] for r in rows), Decimal('0') if k == 'hours' else 0) for k in NUMERIC}
     return days, rows, totals
+
+
+def parse_emp(company, text):
+    """The employee of this company picked in the page (None for everyone). Another company's id is ignored."""
+    try:
+        pk = int(text)
+    except (TypeError, ValueError):
+        return None
+    return Employee.objects.filter(company=company, pk=pk).first()
+
+
+def _hm(t):
+    return t.strftime('%H:%M') if t else ''
+
+
+def build_detail(company, emp, first, last):
+    """One employee, one row per day: status, check-in, check-out, hours and a note (late / early out / missing punch). Returns (rows, summary row)."""
+    today = timezone.localdate()
+    recs = {a.date: a for a in Attendance.objects.filter(employee=emp, date__gte=first, date__lte=last)}
+    rules = FastRules(company)
+    rows = []
+    for i in range((last - first).days + 1):
+        d = first + datetime.timedelta(days=i)
+        row = {'date': d, 'dow': d.strftime('%a'), 'status': '', 'cin': '', 'cout': '', 'hours': '', 'note': '', 'code': ''}
+        if emp.date_of_joining and d < emp.date_of_joining:
+            rows.append(row)
+            continue
+        rec = recs.get(d)
+        f = day_facts(emp, rec, d, rules, today)
+        if rec is not None and rec.status in STATUS_CODE:
+            row['code'] = STATUS_CODE[rec.status]
+            row['status'] = {'P': 'Present', 'HD': 'Half day', 'A': 'Absent', 'L': 'On leave'}[row['code']]
+            row['cin'], row['cout'] = _hm(rec.check_in), _hm(rec.check_out)
+            h = _hours(rec)
+            row['hours'] = f'{h:.2f}' if h is not None else ''
+            notes = []
+            if f['late']:
+                notes.append('Late %d min' % f['late_min'])
+            if f['early']:
+                notes.append('Early out %d min' % f['early_min'])
+            if f['missing']:
+                notes.append('Missing punch')
+            row['note'] = ', '.join(notes)
+        elif f['kind'] == 'WEEKLY_OFF':
+            row['code'], row['status'] = 'WO', 'Weekly off'
+        elif f['kind'] == 'HOLIDAY':
+            row['code'], row['status'] = 'H', 'Holiday'
+        elif d < today:
+            row['code'], row['status'] = '-', 'Not marked'
+        rows.append(row)
+    _days, summary_rows, _totals = build_report(company, first, last, emp_id=emp.pk)
+    return rows, (summary_rows[0] if summary_rows else None)
+
+
+DETAIL_HEAD = ['Date', 'Day', 'Status', 'Check in', 'Check out', 'Hours', 'Note']
+
+
+def detail_cells(r):
+    return [r['date'].strftime('%d %b %Y'), r['dow'], r['status'], r['cin'], r['cout'], r['hours'], r['note']]
 
 
 def _cell(key, value):
@@ -333,6 +394,111 @@ def build_pdf(company, first, last, days, rows, totals, dept=''):
     return buf.getvalue()
 
 
+def build_detail_xlsx(company, emp, first, last, rows, summary):
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    head_fill = PatternFill('solid', fgColor='15803D')
+    head_font = Font(bold=True, color='FFFFFF')
+    thin = Side(style='thin', color='D1D5DB')
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Employee'
+    ws.append([_safe(company_title(company))])
+    ws.append([f'Attendance Report - {first:%B %Y}'])
+    ws.append([f'{_safe(emp.employee_code)} - {_safe(emp.full_name)}' + (f' - {_safe(emp.department)}' if emp.department else '')])
+    ws.append([f'Generated {timezone.localtime():%d %b %Y %H:%M}'])
+    ws['A1'].font = Font(bold=True, size=14)
+    ws['A2'].font = Font(bold=True, size=12)
+    ws['A3'].font = Font(bold=True)
+    ws.append([])
+    if summary:
+        ws.append([label for _k, label in SUMMARY_COLUMNS[3:]])
+        for c in ws[ws.max_row]:
+            c.fill, c.font, c.border = head_fill, head_font, border
+            c.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+        ws.append([float(summary[k]) if isinstance(summary[k], Decimal) else summary[k] for k, _l in SUMMARY_COLUMNS[3:]])
+        for c in ws[ws.max_row]:
+            c.border = border
+            c.alignment = Alignment(horizontal='center')
+        ws.append([])
+    ws.append(DETAIL_HEAD)
+    hr = ws.max_row
+    for c in ws[hr]:
+        c.fill, c.font, c.border = head_fill, head_font, border
+        c.alignment = Alignment(horizontal='center', vertical='center')
+    for r in rows:
+        ws.append([r['date'], r['dow'], r['status'], r['cin'], r['cout'], float(r['hours']) if r['hours'] else '', _safe(r['note'])])
+        row = ws[ws.max_row]
+        row[0].number_format = 'DD MMM YYYY'
+        for c in row:
+            c.border = border
+        fill = CODE_COLORS.get(r['code'])
+        if fill:
+            row[2].fill = PatternFill('solid', fgColor=fill)
+    for i, w in enumerate([14, 11, 13, 11, 11, 11, 28, 11, 11, 11, 11, 11, 11, 11], start=1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = ws.cell(row=hr + 1, column=1)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def build_detail_pdf(company, emp, first, last, rows, summary):
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    green = colors.HexColor('#15803d')
+    name = company_title(company)
+    base = getSampleStyleSheet()['Normal']
+    n = ParagraphStyle('n', parent=base, fontName='Helvetica', fontSize=8.5, leading=11)
+    head = ParagraphStyle('h', parent=n, fontName='Helvetica-Bold', textColor=colors.white, alignment=1)
+    title = ParagraphStyle('t', parent=n, fontName='Helvetica-Bold', fontSize=14, leading=18)
+    sub = ParagraphStyle('s', parent=n, fontSize=9.5, leading=13, textColor=colors.HexColor('#4b5563'))
+    center = ParagraphStyle('c', parent=n, alignment=1)
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm, bottomMargin=14 * mm,
+                            title=f'Attendance {emp.employee_code} {first:%B %Y}')
+    W = A4[0] - 24 * mm
+    who = f'{escape(emp.employee_code)} - {escape(emp.full_name)}' + (f' | {escape(emp.department)}' if emp.department else '')
+    story = [Paragraph(escape(name), title), Paragraph(f'Attendance Report - {first:%B %Y}', sub), Paragraph(f'<b>{who}</b>', sub), Spacer(1, 3 * mm)]
+    if summary:
+        labels = [l for _k, l in SUMMARY_COLUMNS[3:]]
+        vals = [str(_cell(k, summary[k])) for k, _l in SUMMARY_COLUMNS[3:]]
+        st = Table([[Paragraph(l, ParagraphStyle('sl', parent=head, fontSize=6.5, leading=8)) for l in labels], [Paragraph(v, center) for v in vals]],
+                   colWidths=[W / len(labels)] * len(labels))
+        st.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, 0), green), ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#d1d5db')),
+                                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 3)]))
+        story += [st, Spacer(1, 4 * mm)]
+    data = [[Paragraph(h, head) for h in DETAIL_HEAD]]
+    for r in rows:
+        data.append([Paragraph(escape(str(c)), center if i != 6 else n) for i, c in enumerate(detail_cells(r))])
+    widths = [0.15, 0.08, 0.14, 0.1, 0.1, 0.09, 0.34]
+    t = Table(data, colWidths=[W * w for w in widths], repeatRows=1)
+    style = [('BACKGROUND', (0, 0), (-1, 0), green), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('TOPPADDING', (0, 0), (-1, -1), 2.5),
+             ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5), ('LINEBELOW', (0, 1), (-1, -1), 0.3, colors.HexColor('#e5e7eb'))]
+    for ri, r in enumerate(rows, start=1):
+        fill = CODE_COLORS.get(r['code'])
+        if fill:
+            style.append(('BACKGROUND', (2, ri), (2, ri), colors.HexColor('#' + fill)))
+    t.setStyle(TableStyle(style))
+    story.append(t)
+
+    def footer(canvas, d):
+        canvas.saveState()
+        canvas.setFont('Helvetica', 7.5)
+        canvas.setFillColor(colors.HexColor('#6b7280'))
+        canvas.drawString(12 * mm, 8 * mm, f'{name} - {emp.employee_code} - {first:%B %Y} (computer generated)')
+        canvas.drawRightString(A4[0] - 12 * mm, 8 * mm, f'Page {d.page}')
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    return buf.getvalue()
+
+
 # ----------------------------------------------------------------------------- the page
 @company_owner_required
 def attendance_report(request):
@@ -340,9 +506,23 @@ def attendance_report(request):
     first, last = parse_month(request.GET.get('month'))
     dept = (request.GET.get('dept') or '').strip()
     q = (request.GET.get('q') or '').strip().lower()
-    days, rows, totals = build_report(company, first, last, dept, q)
+    emp = parse_emp(company, request.GET.get('emp'))
     fmt = request.GET.get('export')
-    if fmt in ('xlsx', 'pdf'):
+    if emp:
+        rows_d, summary = build_detail(company, emp, first, last)
+        if fmt in ('xlsx', 'pdf'):
+            stem = f'Attendance_{re.sub(r"[^A-Za-z0-9_-]", "", emp.employee_code) or "employee"}_{first:%Y_%m}'
+            log_action(request, 'EXPORT', company=company, details=f'Attendance report exported ({first:%Y-%m}, {fmt}, employee {emp.employee_code})')
+            if fmt == 'xlsx':
+                resp = HttpResponse(build_detail_xlsx(company, emp, first, last, rows_d, summary),
+                                    content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                resp['Content-Disposition'] = f'attachment; filename="{stem}.xlsx"'
+                return resp
+            resp = HttpResponse(build_detail_pdf(company, emp, first, last, rows_d, summary), content_type='application/pdf')
+            resp['Content-Disposition'] = f'attachment; filename="{stem}.pdf"'
+            return resp
+    days, rows, totals = build_report(company, first, last, dept, q, emp_id=emp.pk if emp else None)
+    if not emp and fmt in ('xlsx', 'pdf'):
         stem = f'Attendance_Report_{first:%Y_%m}'
         log_action(request, 'EXPORT', company=company, details=f'Attendance report exported ({first:%Y-%m}, {fmt}, {len(rows)} employees)')
         if fmt == 'xlsx':
@@ -354,12 +534,15 @@ def attendance_report(request):
         resp['Content-Disposition'] = f'attachment; filename="{stem}.pdf"'
         return resp
     depts = sorted({d for d in Employee.objects.filter(company=company).values_list('department', flat=True) if d})
+    people = [(e.pk, f'{e.employee_code} - {e.full_name}') for e in Employee.objects.filter(company=company).order_by('employee_code')[:MAX_EMPLOYEES]]
     shown = [[(_cell(k, r[k]), k in NUMERIC) for k, _l in SUMMARY_COLUMNS] for r in rows]
     total_cells = [('Total' if i == 0 else (_cell(k, totals[k]) if k in totals else ''), k in NUMERIC) for i, (k, _l) in enumerate(SUMMARY_COLUMNS)]
-    return render(request, 'attendance_control/report.html', {
-        'month': first.strftime('%Y-%m'), 'month_label': first.strftime('%B %Y'), 'dept': dept, 'depts': depts, 'q': request.GET.get('q', ''),
-        'prev_month': (first - datetime.timedelta(days=1)).strftime('%Y-%m'), 'next_month': (last + datetime.timedelta(days=1)).strftime('%Y-%m'),
-        'cols': [(l, k in NUMERIC) for k, l in SUMMARY_COLUMNS], 'rows': shown, 'totals': total_cells, 'count': len(rows)})
+    ctx = {'month': first.strftime('%Y-%m'), 'month_label': first.strftime('%B %Y'), 'dept': dept, 'depts': depts, 'q': request.GET.get('q', ''),
+           'prev_month': (first - datetime.timedelta(days=1)).strftime('%Y-%m'), 'next_month': (last + datetime.timedelta(days=1)).strftime('%Y-%m'),
+           'cols': [(l, k in NUMERIC) for k, l in SUMMARY_COLUMNS], 'rows': shown, 'totals': total_cells, 'count': len(rows),
+           'people': people, 'emp': emp, 'emp_id': emp.pk if emp else '', 'detail_head': DETAIL_HEAD,
+           'detail': [(detail_cells(r), r['code']) for r in rows_d] if emp else []}
+    return render(request, 'attendance_control/report.html', ctx)
 
 
 urlpatterns = [path('attendance/report/', attendance_report, name='attendance_report')]

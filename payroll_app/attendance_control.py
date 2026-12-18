@@ -576,8 +576,7 @@ def build_calendar(emp, year, month):
             elif f['kind'] == 'WEEKLY_OFF':
                 c['auto_off'] = True        # the pattern still drives payroll, but the calendar names a Week off only when HR marks it
             elif d < today:
-                c['status'], c['css'] = 'Leave', 'leave'              # no attendance on a working day: the employee did not come
-                n_leave += 1
+                c['status'], c['css'] = 'Not marked', 'notmarked'     # no punch and no record: Not marked, never shown as Leave
             c['late'], c['early'], c['missing'], c['wfh'] = f['late'], f['early'], f['missing'], f['wfh']
             if f['ot'] >= rules.policy.ot_min_minutes and f['ot']:
                 c['ot'] = '%s Hrs. OT' % round(f['ot'] / 60, 1)

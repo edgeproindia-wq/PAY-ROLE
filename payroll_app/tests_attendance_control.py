@@ -204,9 +204,9 @@ class CalendarTests(Base):
         self.assertTrue(by[SUN]['auto_off'])
         self.assertEqual(data['summary']['present'], D('1.5'))
         self.assertEqual(data['summary']['absent'], D('1.5'))
-        # 1 approved CL + every past working day with no record (shown as Leave)
-        unmarked = len([c for c in data['cells'] if c['in_month'] and c['status'] == 'Leave'])
-        self.assertEqual(data['summary']['leave'], D('1') + D(unmarked))
+        # only the approved CL is leave; a past working day with no punch and no record shows Not marked, never Leave
+        unmarked = len([c for c in data['cells'] if c['in_month'] and c['status'] == 'Not marked'])
+        self.assertEqual(data['summary']['leave'], D('1'))
         self.assertTrue(unmarked > 0)
         self.assertTrue(all(len(w) == 7 for w in data['weeks']))
 

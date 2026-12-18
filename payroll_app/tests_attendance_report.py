@@ -5,7 +5,7 @@ import io
 from django.test import TestCase
 from django.urls import reverse
 
-from .attendance_report import build_report, parse_month
+from .attendance_report import build_detail, build_report, parse_month
 from .models import Attendance, AuditLog
 from .tests import make_company, make_employee, make_user
 
@@ -51,7 +51,7 @@ class CountTests(ReportBase):
         self.assertEqual(r['days'][6], 'L')
         self.assertEqual(r['days'][3], 'WO')                      # 4 Oct 2026 is a Sunday
         self.assertEqual(r['week_off'], 4)
-        self.assertEqual(r['not_marked'], 31 - 5 - 4)
+        self.assertEqual(r['not_marked'], 22)                     # no punch and no record: Not marked, never leave
         self.assertEqual(str(r['hours']), '20.00')                # 8 h + 8 h + a 4 h half day
 
     def test_other_company_is_not_in_the_report(self):
@@ -170,3 +170,64 @@ class ButtonTests(ReportBase):
         src = get_template('Attendance.html').template.source
         i = src.index('attReportTop')
         self.assertIn("request.user.role == 'COMPANY_OWNER'", src[max(0, i - 120):i])
+
+
+class OneEmployeeTests(ReportBase):
+    def setUp(self):
+        super().setUp()
+        Attendance.objects.create(employee=self.e1, date=datetime.date(2026, 10, 8), status='PRESENT', check_in=T(10, 45), check_out=T(18, 0))
+
+    def test_report_for_one_employee_only(self):
+        _d, rows, _t = self.row(emp_id=self.e1.pk)
+        self.assertEqual(set(rows), {'R1'})
+
+    def test_daily_rows_have_times_hours_and_late_note(self):
+        rows, summary = build_detail(self.co, self.e1, *parse_month(OCT))
+        self.assertEqual(len(rows), 31)
+        by = {r['date'].day: r for r in rows}
+        self.assertEqual((by[1]['status'], by[1]['cin'], by[1]['cout'], by[1]['hours']), ('Present', '09:00', '18:00', '8.00'))
+        self.assertEqual(by[6]['status'], 'Absent')
+        self.assertEqual(by[7]['status'], 'On leave')
+        self.assertEqual(by[4]['status'], 'Weekly off')
+        self.assertEqual(by[3]['status'], 'Not marked')
+        self.assertIn('Late', by[8]['note'])
+        self.assertEqual(summary['present'], 3)
+
+    def test_page_for_one_employee(self):
+        r = self.client.get(reverse('attendance_report'), {'month': OCT, 'emp': self.e1.pk})
+        self.assertContains(r, '09:00')
+        self.assertContains(r, 'Not marked')
+        self.assertContains(r, 'Check in')
+        self.assertNotContains(r, '<td>R2</td>')
+        self.assertNotContains(r, '<td style="">R2</td>')
+
+    def test_other_company_employee_is_ignored(self):
+        r = self.client.get(reverse('attendance_report'), {'month': OCT, 'emp': self.foreign.pk})
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'F1')
+        self.assertContains(r, 'R1')
+        for fmt in ('xlsx', 'pdf'):
+            self.assertIn('Attendance_Report_2026_10', self.client.get(reverse('attendance_report'), {'month': OCT, 'emp': self.foreign.pk, 'export': fmt})['Content-Disposition'])
+
+    def test_employee_excel(self):
+        r = self.client.get(reverse('attendance_report'), {'month': OCT, 'emp': self.e1.pk, 'export': 'xlsx'})
+        self.assertIn('Attendance_R1_2026_10.xlsx', r['Content-Disposition'])
+        from openpyxl import load_workbook
+        ws = load_workbook(io.BytesIO(r.content))['Employee']
+        rows = [[c.value for c in row] for row in ws.iter_rows()]
+        self.assertTrue(any(x[:1] == ['Date'] for x in rows))
+        first = next(x for x in rows if x[2] == 'Present')
+        self.assertEqual((first[3], first[4], first[5]), ('09:00', '18:00', 8.0))
+        self.assertTrue(any(x[2] == 'Not marked' for x in rows))
+
+    def test_employee_pdf_and_audit(self):
+        r = self.client.get(reverse('attendance_report'), {'month': OCT, 'emp': self.e1.pk, 'export': 'pdf'})
+        self.assertTrue(r.content.startswith(b'%PDF'))
+        self.assertIn('Attendance_R1_2026_10.pdf', r['Content-Disposition'])
+        self.assertTrue(AuditLog.objects.filter(action='EXPORT', details__contains='employee R1').exists())
+
+    def test_employee_names_with_markup_do_not_break_the_pdf(self):
+        self.e1.first_name = '<b>Bold & <i>Co'
+        self.e1.save()
+        r = self.client.get(reverse('attendance_report'), {'month': OCT, 'emp': self.e1.pk, 'export': 'pdf'})
+        self.assertTrue(r.content.startswith(b'%PDF'))

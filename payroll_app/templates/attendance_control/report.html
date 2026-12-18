@@ -3,22 +3,35 @@
 {% block content %}
 <div class="page-header"><div>
   <h1 class="page-title">Attendance Report</h1>
-  <p class="page-subtitle">{{ month_label }}: days present, half days, absent, on leave, weekly offs, holidays, late arrivals, early check-outs, missing punches and hours worked for each employee. The Excel and PDF files also have a day-by-day sheet.</p>
+  <p class="page-subtitle">{% if emp %}{{ month_label }}: day-by-day attendance of {{ emp.employee_code }} - {{ emp.full_name }} with check-in, check-out and hours.{% else %}{{ month_label }}: days present, half days, absent, on leave, weekly offs, holidays, late arrivals, early check-outs, missing punches and hours worked for each employee. The Excel and PDF files also have a day-by-day sheet.{% endif %}</p>
 </div>
 <div class="page-actions no-print">
-  <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;q={{ q|urlencode }}&amp;export=xlsx">Download Excel</a>
-  <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;q={{ q|urlencode }}&amp;export=pdf">Download PDF</a>
+  <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;q={{ q|urlencode }}&amp;emp={{ emp_id }}&amp;export=xlsx">Download Excel</a>
+  <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;q={{ q|urlencode }}&amp;emp={{ emp_id }}&amp;export=pdf">Download PDF</a>
   <a class="btn btn-outline" href="{% url 'attendance' %}">Back to Attendance</a>
 </div></div>
 <div class="card no-print" style="margin-bottom:16px;"><form class="toolbar" method="get">
-  <a class="btn btn-outline btn-sm" href="?month={{ prev_month }}&amp;dept={{ dept|urlencode }}">&larr; Previous</a>
+  <a class="btn btn-outline btn-sm" href="?month={{ prev_month }}&amp;dept={{ dept|urlencode }}&amp;emp={{ emp_id }}">&larr; Previous</a>
   <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
-  <a class="btn btn-outline btn-sm" href="?month={{ next_month }}&amp;dept={{ dept|urlencode }}">Next &rarr;</a>
+  <a class="btn btn-outline btn-sm" href="?month={{ next_month }}&amp;dept={{ dept|urlencode }}&amp;emp={{ emp_id }}">Next &rarr;</a>
+  <select name="emp" onchange="this.form.submit()" aria-label="Employee"><option value="">All employees (whole month)</option>{% for pk, label in people %}<option value="{{ pk }}" {% if pk == emp_id %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
   <select name="dept" onchange="this.form.submit()"><option value="">All departments</option>{% for d in depts %}<option value="{{ d }}" {% if d == dept %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
   <div class="search-box"><input type="text" name="q" value="{{ q }}" placeholder="Search employee, code or department..."></div>
   <button class="btn btn-outline btn-sm" type="submit">Show</button>
 </form></div>
-<div class="card" style="padding:10px 14px;margin-bottom:8px;"><span class="text-sm text-muted">Half-day and absent days come from the attendance records. Weekly off and holiday follow each employee's working calendar. A past working day with no record counts as Not marked. Late, early out and missing punch use the shift (or the standard hours) set in Attendance Rules.</span></div>
+<div class="card" style="padding:10px 14px;margin-bottom:8px;"><span class="text-sm text-muted">Half-day and absent days come from the attendance records. Weekly off and holiday follow each employee's working calendar. A past working day with no punch and no record shows as Not marked (the same as the Attendance calendar); it is never counted as leave. Late, early out and missing punch use the shift (or the standard hours) set in Attendance Rules.</span></div>
+{% if emp %}
+<div class="card" style="margin-bottom:12px"><div class="table-wrap">
+  {% if rows %}<table><thead><tr>{% for label, right in cols %}{% if forloop.counter > 3 %}<th style="text-align:right;">{{ label }}</th>{% endif %}{% endfor %}</tr></thead>
+  <tbody>{% for row in rows %}<tr>{% for text, right in row %}{% if forloop.counter > 3 %}<td style="text-align:right;">{{ text }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody></table>{% endif %}
+</div></div>
+<div class="card"><div class="table-wrap">
+  <table>
+    <thead><tr>{% for h in detail_head %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for cells, code in detail %}<tr{% if code == 'A' %} style="background:#fee2e2"{% elif code == 'L' %} style="background:#dbeafe"{% elif code == 'HD' %} style="background:#fef3c7"{% elif code == '-' %} style="background:#fff7ed"{% elif code == 'WO' or code == 'H' %} style="background:#f3f4f6"{% endif %}>{% for c in cells %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+</div></div>
+{% else %}
 <div class="card"><div class="table-wrap">
   {% if rows %}
   <table>
@@ -28,4 +41,5 @@
   </table>
   {% else %}<div class="empty-state"><div class="icon">&#128337;</div><div class="title">No employees to show</div><div class="desc">Nothing matches this month, department or search.</div></div>{% endif %}
 </div></div>
+{% endif %}
 {% endblock %}
