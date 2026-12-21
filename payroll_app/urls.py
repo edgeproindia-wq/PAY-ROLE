@@ -326,3 +326,5 @@ from . import product_tour as _pt  # noqa: E402
 urlpatterns += _pt.urlpatterns
 from . import attendance_report as _arep  # noqa: E402
 urlpatterns += _arep.urlpatterns
+from . import salary_sheet as _ssheet  # noqa: E402
+urlpatterns += _ssheet.urlpatterns

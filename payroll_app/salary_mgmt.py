@@ -178,6 +178,8 @@ def sm_components(request):
 def sm_templates(request):
     company = request.user.company
     seed_defaults(company)
+    from .salary_sheet import ensure_templates
+    ensure_templates(company)
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'add':
