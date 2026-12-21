@@ -60,11 +60,11 @@ class SalarySheetTests(TwoCompanyFixture):
         self.assertIn('Salary_', r['Content-Disposition'])
         ws = load_workbook(io.BytesIO(r.content)).active
         self.assertEqual([c.value for c in ws[2]][:8], ss.HEAD[:8])
-        self.assertEqual(ws.cell(2, 24).value, 'Total CTC')
-        self.assertNotIn('Basic', [c.value for c in ws[2]])
+        self.assertEqual(ws.cell(2, 25).value, 'Total CTC')
+        self.assertIn('Basic pay after LOP', [c.value for c in ws[2]])
         self.assertEqual(ws.cell(3, 1).value, self.a1.employee_code)
-        self.assertEqual(ws.cell(3, 11).value, '=H3-J3')
-        self.assertEqual(ws['X1'].value, '=SUM(X3:X3)')
+        self.assertEqual(ws.cell(3, 12).value, '=I3-K3')
+        self.assertEqual(ws['Y1'].value, '=SUM(Y3:Y3)')
 
     def test_run_page_has_the_button(self):
         self.client.force_login(self.ownerA)
@@ -78,3 +78,29 @@ class SalarySheetTests(TwoCompanyFixture):
         self.client.force_login(self.a1.user)
         r = self.client.get(reverse('payroll_run_download_salary_sheet', args=[self.runA.pk]))
         self.assertIn(r.status_code, (302, 403, 404))
+
+    def test_pdf_download_and_button(self):
+        self.client.force_login(self.ownerA)
+        r = self.client.get(reverse('payroll_run_download_salary_pdf', args=[self.runA.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.content.startswith(b'%PDF'))
+        self.assertIn('Salary_', r['Content-Disposition'])
+        page = self.client.get(reverse('payroll_run_detail', args=[self.runA.pk]))
+        self.assertContains(page, reverse('payroll_run_download_salary_pdf', args=[self.runA.pk]))
+
+    def test_pdf_is_blocked_for_other_company(self):
+        self.client.force_login(self.ownerA)
+        r = self.client.get(reverse('payroll_run_download_salary_pdf', args=[self.runB.pk]))
+        self.assertIn(r.status_code, (403, 404))
+
+    def test_sheet_rules_match_the_namma_file(self):
+        from types import SimpleNamespace as N
+        e = N(employee_code='E1', bank_name='HDFC Bank', bank_account_no='1', ifsc_code='', full_name='A B', department='Hosur')
+        ln = N(employee=e, basic=D('43500'), hra=D('21750'), gross_salary=D('87000'), lop_days=D('2'), pf=D('3000'), professional_tax=D('200'),
+               tds=D('0'), esi=D('0'), insurance_deduction=D('0'), other_deductions=D('0'), advance_deduction=D('0'), loan_deduction=D('0'),
+               reimbursements=D('1400'), arrears=D('0'), other_earnings=D('13392'))
+        v = ss.line_values(ln)
+        self.assertEqual(v['lop'], D('2900'))
+        self.assertEqual((v['after'], v['m'], v['n']), (D('40600'), D('20300'), D('20300')))
+        self.assertEqual((v['pf_er'], v['net']), (D('3000'), D('78000')))
+        self.assertEqual((v['actual'], v['ctc']), (D('92792'), D('84200')))
