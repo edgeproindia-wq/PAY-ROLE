@@ -2,7 +2,7 @@
 
 Deletes: every salary structure, dated salary revision and CTC assignment of the owner's company. Keeps: employees, payroll runs,
 payslips, arrears, attendance, loans, salary templates and components. An Excel backup can be downloaded first; it is in the
-Bulk Upload layout, so it can be uploaded back. Needs the owner to type DELETE ALL."""
+Bulk Upload layout, so it can be uploaded back. Needs the owner to tick the confirm box (or type DELETE ALL)."""
 import io
 
 from django.contrib import messages
@@ -34,8 +34,9 @@ def _counts(request):
 @company_owner_required
 def salary_structure_clear(request):
     if request.method == 'POST':
-        if (request.POST.get('confirm') or '').strip() != PHRASE:
-            messages.error(request, f'Nothing was deleted. Type {PHRASE} exactly to confirm.')
+        typed = ' '.join((request.POST.get('confirm') or '').upper().replace('_', ' ').split())
+        if request.POST.get('sure') != '1' and typed != PHRASE:
+            messages.error(request, 'Nothing was deleted. Tick the box (or type DELETE ALL) to confirm.')
             return redirect('salary_structure_clear')
         emps = _employees(request)
         with transaction.atomic():

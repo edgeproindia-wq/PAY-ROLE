@@ -26,6 +26,14 @@ class ClearTests(BulkBase):
         self.client.post(reverse('salary_structure_clear'), {'confirm': 'delete'})
         self.assertEqual(SalaryStructure.objects.count(), 3)
 
+    def test_tick_box_works_and_phrase_is_not_case_sensitive(self):
+        self.client.post(reverse('salary_structure_clear'), {'confirm': ' delete  all '})
+        self.assertEqual(SalaryStructure.objects.filter(employee__company=self.co).count(), 0)
+
+    def test_checkbox_clears(self):
+        self.client.post(reverse('salary_structure_clear'), {'sure': '1'})
+        self.assertEqual(SalaryStructure.objects.filter(employee__company=self.co).count(), 0)
+
     def test_right_phrase_clears_only_own_company(self):
         self.client.post(reverse('salary_structure_clear'), {'confirm': 'DELETE ALL'})
         self.assertEqual(list(SalaryStructure.objects.values_list('employee__employee_code', flat=True)), ['BKF'])

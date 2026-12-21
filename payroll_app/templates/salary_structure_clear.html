@@ -19,8 +19,8 @@
   <p style="color:#b45309;">Until you create the salary structures again, payroll cannot pay these employees. Create them before you run the next payroll.</p>
   <p><a class="btn btn-primary" href="{% url 'salary_structure_clear_backup' %}">&#8681; Download backup (Excel) first</a></p>
   <form method="post" style="margin-top:14px;">{% csrf_token %}
-    <label for="confirm">Type <b>{{ phrase }}</b> to confirm</label><br>
-    <input type="text" id="confirm" name="confirm" autocomplete="off" style="margin:6px 0 12px;padding:8px;width:220px;">
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;"><input type="checkbox" name="sure" value="1" style="width:20px;height:20px;"> I want to delete all salary structures</label>
+    <input type="hidden" name="confirm" value="">
     <br><button type="submit" class="btn btn-danger" style="background:#b91c1c;color:#fff;">Delete all salary structures</button>
   </form>
 </div>
