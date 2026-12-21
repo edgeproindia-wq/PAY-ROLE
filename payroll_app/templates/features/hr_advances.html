@@ -4,7 +4,7 @@
 <div class="fx">
   <div class="fx-card"><h1>Salary Advances</h1>
     <div class="muted">An advance is recovered from the employee's own salary every month by the amount you set, as a separate "Salary Advance Recovery" deduction, until the balance reaches zero. The balance falls only after that month's payroll is released.</div>
-    <p><a class="fx-btn" href="{% url 'hr_loans' %}">&larr; Employee loans</a></p></div>
+    <p><a class="fx-btn" href="{% url 'hr_loans' %}">&larr; Employee loans</a> <a class="fx-btn" href="{% url 'hr_advance_upload' %}">&#8679; Load advances from Excel</a></p></div>
   <div class="fx-card"><h2>Record an advance</h2>
     <form method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end">{% csrf_token %}
       <label>Employee<select name="employee" class="form-control" required><option value="">Choose...</option>{% for e in employees %}<option value="{{ e.pk }}">{{ e.employee_code }} - {{ e.full_name }}</option>{% endfor %}</select></label>

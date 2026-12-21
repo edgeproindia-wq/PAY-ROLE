@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Load advances from Excel{% endblock %}
+{% block content %}{% include "features/_ui.html" %}
+<div class="fx">
+  <div class="fx-card"><h1>Load advances from Excel</h1>
+    <div class="muted">Use your salary Excel (the one with Employee code and an "Advance salary" column). Payroll then deducts each advance from that employee's salary and pays the balance. These advances are treated as already paid, so no bank entry is posted.</div>
+    <p><a class="fx-btn" href="{% url 'hr_advances' %}">&larr; Salary advances</a></p></div>
+  <div class="fx-card">
+    <form method="post" enctype="multipart/form-data" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end">{% csrf_token %}
+      <label>Excel file (.xlsx)<input type="file" name="file" accept=".xlsx" class="form-control" required></label>
+      <label>Recover in pay month<input type="month" name="month" value="{{ month }}" class="form-control" required></label>
+      <button class="fx-btn" type="submit" name="step" value="check">Check file</button>
+      <button class="fx-btn" type="submit" name="step" value="import" onclick="return confirm('Save these advances? Payroll will deduct them.');">Import</button>
+    </form>
+    <div class="muted" style="margin-top:8px">Check file saves nothing. Optional column "Monthly recovery": when present, that amount is recovered each month instead of the whole advance at once.</div></div>
+  {% if result %}
+  <div class="fx-card fx-table"><h2>Result</h2>
+    <p>To add: <b>{{ counts.add }}</b> &middot; already imported: <b>{{ counts.skip }}</b> &middot; no advance: <b>{{ counts.blank }}</b> &middot; errors: <b>{{ counts.error }}</b></p>
+    <table><tr><th>Row</th><th>Code</th><th>Employee</th><th>Result</th></tr>
+    {% for r in result %}{% if r.status != 'blank' %}<tr><td>{{ r.line }}</td><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.msg }}</td></tr>{% endif %}{% endfor %}</table></div>
+  {% endif %}
+</div>{% endblock %}
