@@ -328,3 +328,5 @@ from . import attendance_report as _arep  # noqa: E402
 urlpatterns += _arep.urlpatterns
 from . import salary_sheet as _ssheet  # noqa: E402
 urlpatterns += _ssheet.urlpatterns
+from . import salary_structure_clear as _ssclear  # noqa: E402
+urlpatterns += _ssclear.urlpatterns
