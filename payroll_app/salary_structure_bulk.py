@@ -25,7 +25,7 @@ LIMIT = Decimal('100000000')            # the amount boxes hold up to 99,999,999
 COLUMNS = [  # key, heading, required, other accepted headings
     ('code', 'Employee ID', True, ['employee id', 'employee code', 'emp id', 'emp code', 'code', 'id']),
     ('name', 'Employee Name', False, ['employee name', 'name']),
-    ('basic', 'Basic Salary', True, ['basic salary', 'basic']),
+    ('basic', 'Basic Salary', False, ['basic salary', 'basic']),
     ('hra', 'HRA', False, ['hra', 'house rent allowance']),
     ('conveyance', 'Conveyance Allowance', False, ['conveyance allowance', 'conveyance']),
     ('special_allowance', 'Special Allowance', False, ['special allowance']),
@@ -41,6 +41,7 @@ COLUMNS = [  # key, heading, required, other accepted headings
     ('transaction_date', 'Transaction Date', False, ['transaction date']),
     ('reference_no', 'Reference Number', False, ['reference number', 'reference no', 'reference']),
     ('remarks', 'Remarks', False, ['remarks']),
+    ('gross', 'GROSS', False, ['gross', 'gross salary', 'monthly gross']),
 ]
 MONEY = ('basic', 'hra', 'conveyance', 'special_allowance')
 EXTRAS = ('other_allowance', 'bonus', 'overtime', 'reimbursement')
@@ -68,6 +69,11 @@ def read_rows(upload):
     numbered = [(i + 1, r) for i, r in enumerate(raw) if any(_cell(c) for c in r)]
     if not numbered:
         return [], 'The file is empty.'
+    code_names = ('employee id', 'employee code', 'emp id', 'emp code', 'code', 'id')
+    for n, (_ln, r) in enumerate(numbered[:10]):          # headings may sit below a totals row (Namma sheet)
+        if any(_norm(c) in code_names for c in r):
+            numbered = numbered[n:]
+            break
     header = [_norm(h) for h in numbered[0][1]]
     index = {}
     for key, label, _req, aliases in COLUMNS:
@@ -76,6 +82,9 @@ def read_rows(upload):
                 index[key] = i
                 break
     missing = [label for key, label, req, _ in COLUMNS if req and key not in index]
+    if 'basic' not in index and 'gross' not in index:
+        missing.append('Basic Salary (or GROSS)')
+    gross_mode = 'gross' in index and 'basic' not in index
     if missing:
         return [], 'Missing column(s): ' + ', '.join(missing) + '. Download the template to see the expected columns.'
     if len(numbered) - 1 > MAX_ROWS:
@@ -86,6 +95,8 @@ def read_rows(upload):
         for key, i in index.items():
             v = r[i] if i < len(r) else ''
             d[key] = _date(v) if key in ('effective_from', 'transaction_date') else _cell(v)
+        if gross_mode:
+            d['_gm'] = '1'
         rows.append((line, d))
     return rows, ''
 
@@ -128,6 +139,21 @@ def check_rows(request, rows, update_existing):
             out.append(res)
             continue
         res['name'] = e.full_name
+        if d.get('_gm'):                      # Namma sheet: Gross = Basic 50% + HRA 25% + Special (the rest); other columns are not read
+            for k in EXTRAS + FLAGS + ('hra', 'conveyance', 'special_allowance'):
+                d[k] = ''
+            try:
+                g = _amount(d.get('gross', ''))
+                if g < 0 or g >= LIMIT:
+                    raise InvalidOperation
+            except InvalidOperation:
+                res['msg'] = '"GROSS" is not a valid amount.'
+                out.append(res)
+                continue
+            if g > 0:
+                b = (g * Decimal('0.5')).quantize(Decimal('0.01'))
+                h = (g * Decimal('0.25')).quantize(Decimal('0.01'))
+                d['basic'], d['hra'], d['special_allowance'] = str(b), str(h), str(g - b - h)
         cells = [d.get(k, '') for k in MONEY + EXTRAS]
         if not any(str(c).strip() for c in cells):
             res.update(status='blank', msg='No amounts filled - ignored.')
@@ -246,6 +272,7 @@ def salary_structure_bulk_template(request):
                  'Green headings are required: Employee ID and Basic Salary. Employee Name is only to help you; it is not read.',
                  'Rows with no amounts are ignored. HRA, Conveyance, Special Allowance and the other earnings can be left empty (= 0).',
                  'PF / ESI / PT / TDS Applicable: Yes or No (empty = Yes). This is kept with the structure as a record.',
+                 'Namma sheet: a file with Employee code and GROSS (no Basic Salary column) also works. Basic = 50% of Gross, HRA = 25%, Special Allowance = the rest.',
                  'Dates: 2027-01-01 or 01-01-2027.',
                  'Employees who already have a salary structure are skipped, unless you tick "Also update" when uploading.',
                  'Other Allowance, Bonus, Overtime and Reimbursement are saved as a record; payroll pays Basic, HRA, Conveyance and Special Allowance every month.']:
