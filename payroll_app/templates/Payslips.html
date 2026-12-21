@@ -25,7 +25,7 @@
   <div class="table-wrap">
     {% if lines %}
     <table id="psTable">
-      <thead><tr><th>Payslip No.</th><th>Employee</th><th>Code</th><th>Month</th><th>Gross</th><th>Deductions</th><th>Net Pay</th><th class="no-print">Actions</th></tr></thead>
+      <thead><tr><th>Payslip No.</th><th>Employee</th><th>Code</th><th>Month</th>{% if show_sheet %}<th>Gross</th><th>Basic</th><th>Total leaves</th><th>LOP</th><th>Basic pay after LOP</th><th>HRA</th><th>Other Allowance</th><th>PF Employee</th><th>PF Employer</th><th>PT</th><th>TDS</th><th>Deduction</th><th>Net Salary</th><th>Advance salary</th><th>Reimbursement</th><th>Over Time</th><th>Actual Net</th><th>Total CTC</th>{% else %}<th>Gross</th><th>Deductions</th><th>Net Pay</th>{% endif %}<th class="no-print">Actions</th></tr></thead>
       <tbody>
         {% for l in lines %}
         <tr>
@@ -33,9 +33,11 @@
           <td><span class="cell-main"><span class="avatar-sm">{{ l.employee.first_name|first }}{{ l.employee.last_name|first }}</span><span class="cell-title">{{ l.employee.full_name }}</span></span></td>
           <td>{{ l.employee.employee_code }}</td>
           <td>{{ l.payroll_run.month }}</td>
+          {% if show_sheet %}<td>{{ l.sv.gross|floatformat:0 }}</td><td>{{ l.sv.basic|floatformat:0 }}</td><td>{{ l.sv.leaves|floatformat:"-1" }}</td><td>{{ l.sv.lop|floatformat:0 }}</td><td>{{ l.sv.after|floatformat:0 }}</td><td>{{ l.sv.m|floatformat:0 }}</td><td>{{ l.sv.n|floatformat:0 }}</td><td>{{ l.sv.pf_ee|floatformat:0 }}</td><td>{{ l.sv.pf_er|floatformat:0 }}</td><td>{{ l.sv.pt|floatformat:0 }}</td><td>{{ l.sv.tds|floatformat:0 }}</td><td>{{ l.sv.ded|floatformat:0 }}</td><td style="font-weight:700;">{{ l.sv.net|floatformat:0 }}</td><td>{{ l.sv.adv|floatformat:0 }}</td><td>{{ l.sv.reimb|floatformat:0 }}</td><td>{{ l.sv.ot|floatformat:0 }}</td><td>{{ l.sv.actual|floatformat:0 }}</td><td>{{ l.sv.ctc|floatformat:0 }}</td>{% else %}
           <td>&#8377;{{ l.gross_salary }}</td>
           <td>&#8377;{{ l.total_deductions }}</td>
           <td style="font-weight:700;color:var(--ink);">&#8377;{{ l.net_pay }}</td>
+          {% endif %}
           <td class="no-print">
             <div class="row-actions">
               <a href="{% url 'payslip_detail' l.pk %}" class="btn btn-outline btn-sm">View</a>

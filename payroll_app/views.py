@@ -1789,7 +1789,13 @@ def payslips(request):
         request, PayrollRunLine.objects.select_related('employee', 'payroll_run')
     ).filter(payroll_run__status='RELEASED')
     lines = _published_only(request, lines)
-    return render(request, 'Payslips.html', {'lines': lines})
+    show_sheet = request.user.role != 'EMPLOYEE'                # owner view: same columns as the Salary Sheet
+    if show_sheet:
+        from .salary_sheet import line_values
+        lines = list(lines)
+        for _l in lines:
+            _l.sv = line_values(_l)
+    return render(request, 'Payslips.html', {'lines': lines, 'show_sheet': show_sheet})
 
 
 def _scope_payments(request):
