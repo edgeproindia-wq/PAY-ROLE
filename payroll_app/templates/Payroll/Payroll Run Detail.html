@@ -69,23 +69,17 @@
   <div class="table-wrap">
     {% if lines %}
     <table>
-      <thead><tr><th>Employee Code</th><th>Name</th><th>Gross</th><th>LOP</th><th>Arrears</th><th>Reimb.</th><th>PF</th><th>ESI</th><th>TDS</th><th>Net Pay</th></tr></thead>
+      <thead><tr><th>Employee Code</th><th>Name</th><th>GROSS</th><th>Basic</th><th>Total leaves</th><th>LOP</th><th>Basic pay after LOP</th><th>HRA</th><th>Other Allowance</th><th>PF Employee</th><th>PF Employer</th><th>PT</th><th>TDS</th><th>Deduction</th><th>Net Salary</th><th>Advance salary</th><th>Reimbursement</th><th>Over Time</th><th>Actual Net</th><th>Total CTC</th></tr></thead>
       <tbody>
         {% for l in lines %}
         <tr>
           <td>{{ l.employee.employee_code }}</td>
           <td class="cell-title">{{ l.employee.full_name }}</td>
-          <td>&#8377;{{ l.gross_salary }}</td>
-          <td>{% if l.lop_days %}-&#8377;{{ l.lop_amount }} <span class="text-sm text-muted">({{ l.lop_days }}d)</span>{% else %}&mdash;{% endif %}</td>
-          <td>&#8377;{{ l.arrears }}</td>
-          <td>&#8377;{{ l.reimbursements }}</td>
-          <td>&#8377;{{ l.pf }}</td>
-          <td>&#8377;{{ l.esi }}</td>
-          <td>&#8377;{{ l.tds }}</td>
-          <td style="font-weight:700;color:var(--ink);">&#8377;{{ l.net_pay }}</td>
+          <td>{{ l.sv.gross|floatformat:0 }}</td><td>{{ l.sv.basic|floatformat:0 }}</td><td>{{ l.sv.leaves|floatformat:"-1" }}</td><td>{{ l.sv.lop|floatformat:0 }}</td><td>{{ l.sv.after|floatformat:0 }}</td><td>{{ l.sv.m|floatformat:0 }}</td><td>{{ l.sv.n|floatformat:0 }}</td><td>{{ l.sv.pf_ee|floatformat:0 }}</td><td>{{ l.sv.pf_er|floatformat:0 }}</td><td>{{ l.sv.pt|floatformat:0 }}</td><td>{{ l.sv.tds|floatformat:0 }}</td><td>{{ l.sv.ded|floatformat:0 }}</td><td style="font-weight:700;">{{ l.sv.net|floatformat:0 }}</td><td>{{ l.sv.adv|floatformat:0 }}</td><td>{{ l.sv.reimb|floatformat:0 }}</td><td>{{ l.sv.ot|floatformat:0 }}</td><td>{{ l.sv.actual|floatformat:0 }}</td><td>{{ l.sv.ctc|floatformat:0 }}</td>
         </tr>
         {% endfor %}
       </tbody>
+      <tfoot><tr style="font-weight:700;background:#f3f4f6;"><td colspan="2">Total</td><td>{{ totals.sheet.gross|floatformat:0 }}</td><td>{{ totals.sheet.basic|floatformat:0 }}</td><td></td><td>{{ totals.sheet.lop|floatformat:0 }}</td><td>{{ totals.sheet.after|floatformat:0 }}</td><td>{{ totals.sheet.m|floatformat:0 }}</td><td>{{ totals.sheet.n|floatformat:0 }}</td><td>{{ totals.sheet.pf_ee|floatformat:0 }}</td><td>{{ totals.sheet.pf_er|floatformat:0 }}</td><td>{{ totals.sheet.pt|floatformat:0 }}</td><td>{{ totals.sheet.tds|floatformat:0 }}</td><td>{{ totals.sheet.ded|floatformat:0 }}</td><td>{{ totals.sheet.net|floatformat:0 }}</td><td>{{ totals.sheet.adv|floatformat:0 }}</td><td>{{ totals.sheet.reimb|floatformat:0 }}</td><td>{{ totals.sheet.ot|floatformat:0 }}</td><td>{{ totals.sheet.actual|floatformat:0 }}</td><td>{{ totals.sheet.ctc|floatformat:0 }}</td></tr></tfoot>
     </table>
     {% else %}
     <div class="empty-state"><div class="icon">&#128196;</div><div class="title">No lines in this run</div></div>

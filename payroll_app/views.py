@@ -1477,6 +1477,15 @@ def payroll_run_detail(request, pk):
     run = _get_run_scoped(request, pk)
     lines = run.lines.select_related('employee')
     totals = lines.aggregate(gross=Sum('gross_salary'), deductions=Sum('total_deductions'), net=Sum('net_pay'))
+    from .salary_sheet import line_values as _sheet_values
+    lines = list(lines.order_by('employee__employee_code'))
+    _sheet_tot = {}
+    for _l in lines:
+        _l.sv = _sheet_values(_l)
+        for _k, _x in _l.sv.items():
+            if isinstance(_x, Decimal) and _k != 'leaves':
+                _sheet_tot[_k] = _sheet_tot.get(_k, 0) + _x
+    totals['sheet'] = _sheet_tot
     from .payroll_versions import history as _version_history
     return render(request, 'Payroll/Payroll Run Detail.html', {'run': run, 'lines': lines, 'totals': totals, 'versions': _version_history(run)})
 
