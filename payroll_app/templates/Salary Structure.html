@@ -61,16 +61,21 @@
   <div class="table-wrap">
     {% if structures %}
     <table id="salTable">
-      <thead><tr><th>Employee</th><th>Basic</th><th>HRA</th><th>Conveyance</th><th>Special Allowance</th><th>Gross Salary</th><th>Effective from</th><th>Reference</th><th class="no-print">Actions</th></tr></thead>
+      <thead><tr><th>Employee</th><th>Code</th><th>Gross</th><th>Basic</th><th>HRA</th><th>Other Allowance</th><th>PF Employee</th><th>PF Employer</th><th>PT</th><th>Net Salary</th><th>Total CTC</th><th>Effective from</th><th>Reference</th><th class="no-print">Actions</th></tr></thead>
       <tbody>
         {% for s in structures %}
         <tr>
           <td><span class="cell-main"><span class="avatar-sm">{{ s.employee.first_name|first }}{{ s.employee.last_name|first }}</span><span class="cell-title">{{ s.employee.full_name }}</span></span></td>
+          <td>{{ s.employee.employee_code }}</td>
+          <td style="font-weight:700;color:var(--ink);">&#8377;{{ s.gross_salary }}</td>
           <td>&#8377;{{ s.basic }}</td>
           <td>&#8377;{{ s.hra }}</td>
-          <td>&#8377;{{ s.conveyance }}</td>
-          <td>&#8377;{{ s.special_allowance }}</td>
-          <td style="font-weight:700;color:var(--ink);">&#8377;{{ s.gross_salary }}</td>
+          <td>&#8377;{{ s.sx.other }}</td>
+          <td>&#8377;{{ s.sx.pf_ee }}</td>
+          <td>&#8377;{{ s.sx.pf_er }}</td>
+          <td>&#8377;{{ s.sx.pt }}</td>
+          <td style="font-weight:700;">&#8377;{{ s.sx.net }}</td>
+          <td>&#8377;{{ s.sx.ctc }}</td>
           <td>{{ s.effective_from|date:"d M Y"|default:"&mdash;" }}</td>
           <td>{{ s.reference_no|default:"&mdash;" }}</td>
           <td class="no-print">

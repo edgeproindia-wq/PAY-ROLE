@@ -994,6 +994,9 @@ def salary_structure(request):
     all_structures = SalaryStructure.objects.filter(employee__in=employees).select_related('employee').order_by('employee__employee_code')
     paginator = Paginator(all_structures, PAGE_SIZE)
     structures = paginator.get_page(request.GET.get('page'))
+    structures.object_list = list(structures.object_list)
+    from .salary_list_cols import annotate as _sx_annotate
+    _sx_annotate(structures.object_list, request.user.company)
     chart_qs = all_structures[:15]
     chart_labels = _js([s.employee.full_name for s in chart_qs])
     chart_basic = _js([float(s.basic) for s in chart_qs])
