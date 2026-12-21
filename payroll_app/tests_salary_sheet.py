@@ -60,10 +60,11 @@ class SalarySheetTests(TwoCompanyFixture):
         self.assertIn('Salary_', r['Content-Disposition'])
         ws = load_workbook(io.BytesIO(r.content)).active
         self.assertEqual([c.value for c in ws[2]][:8], ss.HEAD[:8])
-        self.assertEqual(ws.cell(2, 25).value, 'Total CTC')
+        self.assertEqual(ws.cell(2, 24).value, 'Total CTC')
+        self.assertNotIn('Basic', [c.value for c in ws[2]])
         self.assertEqual(ws.cell(3, 1).value, self.a1.employee_code)
-        self.assertEqual(ws.cell(3, 12).value, '=I3-K3')
-        self.assertEqual(ws['Y1'].value, '=SUM(Y3:Y3)')
+        self.assertEqual(ws.cell(3, 11).value, '=H3-J3')
+        self.assertEqual(ws['X1'].value, '=SUM(X3:X3)')
 
     def test_run_page_has_the_button(self):
         self.client.force_login(self.ownerA)

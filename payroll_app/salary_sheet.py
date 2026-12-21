@@ -1,4 +1,4 @@
-"""Salary sheet in the Namma layout (Employee code ... Total CTC) for one payroll run, and the two "Namma Sheet" salary templates.
+"""Salary sheet in the Namma layout (no Basic column: Gross, LOP on Gross, HRA and Other 50/50, PF on Gross up to 25,000) for one payroll run, and the two "Namma Sheet" salary templates.
 
 Template rule (same as the sheet): Basic = 50% of Gross, HRA = 50% of Basic (25% of Gross), Other Allowance = the rest (25% of Gross).
 Monthly CTC = Gross + employer PF. PF wage ceiling 25,000 (in force from 17 Sep 2026): employer PF is 3,000 once Basic reaches 25,000.
@@ -39,8 +39,9 @@ def ensure_templates(company):
 
 
 HEAD = ['Employee code', 'Option', 'Bank Type HDFC (Yes/No/ICICI)', 'Account Number', 'IFSC (if other than HDFC)', 'Name', 'Location',
-        'GROSS', 'Basic', 'Total leaves', 'LOP', 'Basic pay after LOP', 'HRA', 'Other Allowance', 'PF Employee (12% of Basic)',
-        'PF Employer', 'PT', 'TDS', 'Deduction', 'Net Salary', 'Advance salary', 'Reimbursement', 'Over Time', 'Actual Net', 'Total CTC']
+        'GROSS', 'Total leaves', 'LOP', 'Gross after LOP', 'HRA (50%)', 'Other Allowance (50%)', 'PF Employee (12%, up to 25,000)',
+        'PF Employer (12%, up to 25,000)', 'PT', 'TDS', 'Deduction', 'Net Salary', 'Advance salary', 'Reimbursement', 'Over Time',
+        'Actual Net', 'Total CTC']
 
 
 def _bank_type(name):
@@ -69,9 +70,7 @@ def build_salary_sheet(run):
         r = first + n
         e = ln.employee
         hdfc = 'HDFC' in (e.bank_name or '').upper()
-        basic, hra = Decimal(ln.basic), Decimal(ln.hra)
         gross = Decimal(ln.gross_salary)
-        other = gross - basic - hra
         ws.cell(r, 1, e.employee_code)
         ws.cell(r, 3, _bank_type(e.bank_name))
         ws.cell(r, 4, e.bank_account_no or '').number_format = '@'
@@ -79,25 +78,24 @@ def build_salary_sheet(run):
         ws.cell(r, 6, e.full_name if not callable(getattr(e, 'full_name', None)) else e.full_name())
         ws.cell(r, 7, e.department)
         ws.cell(r, 8, float(gross))
-        ws.cell(r, 9, float(basic))
-        ws.cell(r, 10, float(ln.lop_days))
-        ws.cell(r, 11, f'=I{r}*(J{r}/30)')
-        ws.cell(r, 12, f'=I{r}-K{r}')
-        ws.cell(r, 13, f'=IF(I{r}=0,0,L{r}*{float(hra)}/I{r})')
-        ws.cell(r, 14, f'=IF(I{r}=0,0,L{r}*{float(other)}/I{r})')
-        ws.cell(r, 15, float(ln.pf))
-        ws.cell(r, 16, f'=ROUND(MIN(L{r},25000)*12%,0)')
-        ws.cell(r, 17, float(ln.professional_tax))
-        ws.cell(r, 18, float(ln.tds))
-        ws.cell(r, 19, float(Decimal(ln.esi) + Decimal(ln.insurance_deduction) + Decimal(ln.other_deductions)))
-        ws.cell(r, 20, f'=L{r}+M{r}+N{r}-O{r}-Q{r}-R{r}-S{r}')
-        ws.cell(r, 21, float(Decimal(ln.advance_deduction) + Decimal(ln.loan_deduction)))
-        ws.cell(r, 22, float(Decimal(ln.reimbursements) + Decimal(ln.arrears)))
-        ws.cell(r, 23, float(ln.other_earnings))
-        ws.cell(r, 24, f'=T{r}-U{r}+V{r}+W{r}')
-        ws.cell(r, 25, f'=L{r}+M{r}+N{r}+P{r}')
+        ws.cell(r, 9, float(ln.lop_days))
+        ws.cell(r, 10, f'=H{r}*(I{r}/30)')
+        ws.cell(r, 11, f'=H{r}-J{r}')
+        ws.cell(r, 12, f'=K{r}*50%')
+        ws.cell(r, 13, f'=K{r}*50%')
+        ws.cell(r, 14, float(ln.pf))
+        ws.cell(r, 15, f'=ROUND(MIN(K{r},25000)*12%,0)')
+        ws.cell(r, 16, float(ln.professional_tax))
+        ws.cell(r, 17, float(ln.tds))
+        ws.cell(r, 18, float(Decimal(ln.esi) + Decimal(ln.insurance_deduction) + Decimal(ln.other_deductions)))
+        ws.cell(r, 19, f'=L{r}+M{r}-N{r}-P{r}-Q{r}-R{r}')
+        ws.cell(r, 20, float(Decimal(ln.advance_deduction) + Decimal(ln.loan_deduction)))
+        ws.cell(r, 21, float(Decimal(ln.reimbursements) + Decimal(ln.arrears)))
+        ws.cell(r, 22, float(ln.other_earnings))
+        ws.cell(r, 23, f'=S{r}-T{r}+U{r}+V{r}')
+        ws.cell(r, 24, f'=L{r}+M{r}+O{r}')
     last = max(first, first + len(lines) - 1)
-    for col in 'KNOPQRSTVWXY':
+    for col in 'JKLMNOPQRSTUVWX':
         ws[f'{col}1'] = f'=SUM({col}{first}:{col}{last})'
         ws[f'{col}1'].font = Font(bold=True)
     for i in range(1, len(HEAD) + 1):
