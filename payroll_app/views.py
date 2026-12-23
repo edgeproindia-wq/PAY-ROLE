@@ -1039,8 +1039,8 @@ def attendance(request):
     else:
         form = AttendanceForm(employee_queryset=employees)
 
-    paginator = Paginator(records_qs, PAGE_SIZE)
-    records = paginator.get_page(request.GET.get('page'))
+    from .attendance_list import filtered_page as _al_page
+    records = _al_page(request, records_qs, PAGE_SIZE)
     status_counts = records_qs.values('status').annotate(c=Count('id'))
     status_map = {'PRESENT': 'Present', 'ABSENT': 'Absent', 'HALF_DAY': 'Half Day', 'LEAVE': 'On Leave'}
     chart_labels = _js([status_map.get(s['status'], s['status']) for s in status_counts])
