@@ -13,17 +13,18 @@
     <input type="month" id="trMonth" value="" onchange="location.href='?month='+this.value">
     <input type="hidden" name="month" value="{{ month }}">
     <strong>Month: {{ month }}</strong>
-    <button type="button" class="btn btn-outline btn-sm" onclick="trAll(true)">Select all</button>
-    <button type="button" class="btn btn-outline btn-sm" onclick="trAll(false)">Select none</button>
-    {% if used_count %}<button type="button" class="btn btn-outline btn-sm" onclick="trUsed()">Select employees using this template ({{ used_count }})</button>{% endif %}
-    <input type="text" id="trSearch" placeholder="Search..." onkeyup="trFilter()" style="max-width:200px">
+    <button type="button" class="btn btn-outline btn-sm" id="trSelAll">Select all ({{ ready_count }})</button>
+    <button type="button" class="btn btn-outline btn-sm" id="trSelNone">Select none</button>
+    <span class="text-sm text-muted" id="trCount"></span>
+    {% if used_count %}<button type="button" class="btn btn-outline btn-sm" id="trSelUsed">Select employees using this template ({{ used_count }})</button>{% endif %}
+    <input type="text" id="trSearch" placeholder="Search..." oninput="trFilter()" onkeyup="trFilter()" style="max-width:200px">
     <div class="toolbar-spacer"></div>
     <button class="btn btn-primary" type="submit" {% if blocked %}disabled{% endif %}>Run payroll for ticked employees</button>
   </div>
   <div class="table-wrap"><table id="trTable">
     <thead><tr><th></th><th>Code</th><th>Employee</th><th>Department</th><th>Salary structure</th><th>This template</th></tr></thead>
     <tbody>{% for r in rows %}<tr>
-      <td><input type="checkbox" name="emp" value="{{ r.pk }}" data-used="{{ r.used|yesno:'1,0' }}" {% if r.pk in ticked %}checked{% endif %}></td>
+      <td><input type="checkbox" name="emp" value="{{ r.pk }}" data-used="{{ r.used|yesno:'1,0' }}" data-has="{{ r.has|yesno:'1,0' }}" {% if not r.has %}disabled title="No salary structure"{% endif %} {% if r.pk in ticked and r.has %}checked{% endif %}></td>
       <td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.dept }}</td>
       <td>{% if r.has %}Yes{% else %}<span style="color:#b45309">None (will be left out)</span>{% endif %}</td>
       <td>{% if r.used %}Used{% else %}&mdash;{% endif %}</td></tr>{% endfor %}</tbody>
@@ -31,8 +32,19 @@
 </form></div>
 <script>
 (function(){var m=document.getElementById('trMonth');if(m){var map={January:'01',February:'02',March:'03',April:'04',May:'05',June:'06',July:'07',August:'08',September:'09',October:'10',November:'11',December:'12'};var p="{{ month }}".split(' ');if(map[p[0]])m.value=p[1]+'-'+map[p[0]];}})();
-function trAll(v){document.querySelectorAll('#trTable tbody tr').forEach(function(tr){if(tr.style.display!=='none'){tr.querySelector('input').checked=v;}});}
-function trUsed(){document.querySelectorAll('#trTable tbody input').forEach(function(i){i.checked=i.dataset.used==='1';});}
+function trBoxes(){return Array.prototype.slice.call(document.querySelectorAll('#trTable tbody input[name=emp]'));}
+function trVisible(i){return i.closest('tr').style.display!=='none';}
+function trCount(){var n=trBoxes().filter(function(i){return i.checked;}).length;var c=document.getElementById('trCount');if(c)c.textContent=n+' ticked';}
+function trAll(v){trBoxes().forEach(function(i){if(!i.disabled&&trVisible(i))i.checked=v;});trCount();}
+function trUsed(){trBoxes().forEach(function(i){i.checked=(!i.disabled&&i.dataset.used==='1');});trCount();}
 function trFilter(){var q=document.getElementById('trSearch').value.toLowerCase();document.querySelectorAll('#trTable tbody tr').forEach(function(tr){tr.style.display=tr.textContent.toLowerCase().indexOf(q)>=0?'':'none';});}
+document.addEventListener('DOMContentLoaded',function(){
+  var a=document.getElementById('trSelAll'),n=document.getElementById('trSelNone'),u=document.getElementById('trSelUsed');
+  if(a)a.addEventListener('click',function(){trAll(true);});
+  if(n)n.addEventListener('click',function(){trAll(false);});
+  if(u)u.addEventListener('click',trUsed);
+  trBoxes().forEach(function(i){i.addEventListener('change',trCount);});
+  trCount();
+});
 </script>
 {% endblock %}

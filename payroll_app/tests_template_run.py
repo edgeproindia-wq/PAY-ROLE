@@ -57,3 +57,9 @@ class TemplateRunTests(TestCase):
         self.assertEqual(self.client.get(reverse('sm_template_run', args=[t2.pk])).status_code, 404)
         self.client.force_login(make_user('tr_emp', 'EMPLOYEE', self.co))
         self.assertNotEqual(self.client.get(self.url).status_code, 200)
+
+    def test_select_all_counts_only_employees_with_a_structure(self):
+        make_employee(self.co, 'T3', 't3@r.test')                       # no salary structure
+        r = self.client.get(self.url, {'month': '2026-11'})
+        self.assertContains(r, 'Select all (2)')
+        self.assertContains(r, 'disabled title="No salary structure"')

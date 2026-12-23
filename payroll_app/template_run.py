@@ -62,7 +62,7 @@ def template_run(request, pk):
     rows = [{'pk': e.pk, 'code': e.employee_code, 'name': e.full_name, 'dept': e.department or '', 'has': e.pk in structured, 'used': e.pk in used}
             for e in emps[:1500]]
     ctx = {'template': template, 'month': month, 'rows': rows, 'run': run, 'blocked': bool(run and (run.status == 'RELEASED' or run.is_locked)),
-           'used_count': sum(1 for r in rows if r['used']), 'ticked': {int(x) for x in request.POST.getlist('emp') if x.isdigit()}}
+           'used_count': sum(1 for r in rows if r['used'] and r['has']), 'ready_count': sum(1 for r in rows if r['has']), 'ticked': {int(x) for x in request.POST.getlist('emp') if x.isdigit()}}
     return render(request, 'salary_mgmt/template_run.html', ctx)
 
 
