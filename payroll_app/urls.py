@@ -332,3 +332,5 @@ from . import salary_structure_clear as _ssclear  # noqa: E402
 urlpatterns += _ssclear.urlpatterns
 from . import advance_upload as _advup  # noqa: E402
 urlpatterns += _advup.urlpatterns
+from . import attendance_daily as _adaily  # noqa: E402
+urlpatterns += _adaily.urlpatterns

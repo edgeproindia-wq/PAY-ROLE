@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Daily Attendance Report &middot; Payroll{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1 class="page-title">Daily Attendance Report</h1>
+  <p class="page-subtitle">{{ day_label }}: every employee with status, check-in, check-out, hours and a note.</p>
+</div>
+<div class="page-actions no-print">
+  <a class="btn btn-primary" href="?day={{ day }}&amp;dept={{ dept|urlencode }}&amp;q={{ q|urlencode }}&amp;export=xlsx">Download Excel</a>
+  <a class="btn btn-primary" href="?day={{ day }}&amp;dept={{ dept|urlencode }}&amp;q={{ q|urlencode }}&amp;export=pdf">Download PDF</a>
+  <a class="btn btn-outline" href="{% url 'attendance_report' %}?month={{ month }}">Monthly report</a>
+  <a class="btn btn-outline" href="{% url 'attendance' %}">Back to Attendance</a>
+</div></div>
+<div class="card no-print" style="margin-bottom:16px;"><form class="toolbar" method="get">
+  <a class="btn btn-outline btn-sm" href="?day={{ prev_day }}&amp;dept={{ dept|urlencode }}">&larr; Previous</a>
+  <input type="date" name="day" value="{{ day }}" onchange="this.form.submit()">
+  <a class="btn btn-outline btn-sm" href="?day={{ next_day }}&amp;dept={{ dept|urlencode }}">Next &rarr;</a>
+  <select name="dept" onchange="this.form.submit()"><option value="">All departments</option>{% for d in depts %}<option value="{{ d }}" {% if d == dept %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+  <div class="search-box"><input type="text" name="q" value="{{ q }}" placeholder="Search employee, code or department..."></div>
+  <button class="btn btn-outline btn-sm" type="submit">Show</button>
+</form></div>
+<div class="card" style="padding:10px 14px;margin-bottom:8px;">{% for label, n in counts %}<span style="margin-right:14px"><strong>{{ n }}</strong> {{ label }}</span>{% endfor %}</div>
+<div class="card"><div class="table-wrap">
+  {% if rows %}<table>
+    <thead><tr>{% for h in head %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for cells, code in rows %}<tr{% if code == 'A' %} style="background:#fee2e2"{% elif code == 'L' %} style="background:#dbeafe"{% elif code == 'HD' %} style="background:#fef3c7"{% elif code == '-' %} style="background:#fff7ed"{% elif code == 'WO' or code == 'H' %} style="background:#f3f4f6"{% endif %}>{% for c in cells %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>{% else %}<div class="empty-state"><div class="title">No employees to show</div></div>{% endif %}
+</div></div>
+{% endblock %}
