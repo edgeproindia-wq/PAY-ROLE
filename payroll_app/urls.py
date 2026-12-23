@@ -334,3 +334,5 @@ from . import advance_upload as _advup  # noqa: E402
 urlpatterns += _advup.urlpatterns
 from . import attendance_daily as _adaily  # noqa: E402
 urlpatterns += _adaily.urlpatterns
+from . import template_run as _tmplrun  # noqa: E402
+urlpatterns += _tmplrun.urlpatterns

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Run payroll from template &middot; Payroll{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1 class="page-title">Run payroll: {{ template.name }}</h1>
+  <p class="page-subtitle">Tick the employees and press the button. Only they are processed for the month.</p>
+</div>
+<div class="page-actions no-print"><a class="btn btn-outline" href="{% url 'sm_templates' %}">Back to templates</a></div></div>
+{% if blocked %}<div class="card" style="padding:12px 16px;margin-bottom:12px;background:#fef2f2;color:#991b1b">{{ month }} is {% if run.is_locked %}locked{% else %}released{% endif %}, so it cannot be changed here.</div>{% elif run %}<div class="card" style="padding:12px 16px;margin-bottom:12px;background:#fffbeb">A payroll run for {{ month }} already exists. The ticked employees are added to it or recalculated. Other employees in the run are not touched.</div>{% endif %}
+<div class="card">
+<form method="post" id="trForm">{% csrf_token %}
+  <div class="toolbar no-print">
+    <input type="month" id="trMonth" value="" onchange="location.href='?month='+this.value">
+    <input type="hidden" name="month" value="{{ month }}">
+    <strong>Month: {{ month }}</strong>
+    <button type="button" class="btn btn-outline btn-sm" onclick="trAll(true)">Select all</button>
+    <button type="button" class="btn btn-outline btn-sm" onclick="trAll(false)">Select none</button>
+    {% if used_count %}<button type="button" class="btn btn-outline btn-sm" onclick="trUsed()">Select employees using this template ({{ used_count }})</button>{% endif %}
+    <input type="text" id="trSearch" placeholder="Search..." onkeyup="trFilter()" style="max-width:200px">
+    <div class="toolbar-spacer"></div>
+    <button class="btn btn-primary" type="submit" {% if blocked %}disabled{% endif %}>Run payroll for ticked employees</button>
+  </div>
+  <div class="table-wrap"><table id="trTable">
+    <thead><tr><th></th><th>Code</th><th>Employee</th><th>Department</th><th>Salary structure</th><th>This template</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td><input type="checkbox" name="emp" value="{{ r.pk }}" data-used="{{ r.used|yesno:'1,0' }}" {% if r.pk in ticked %}checked{% endif %}></td>
+      <td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.dept }}</td>
+      <td>{% if r.has %}Yes{% else %}<span style="color:#b45309">None (will be left out)</span>{% endif %}</td>
+      <td>{% if r.used %}Used{% else %}&mdash;{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</form></div>
+<script>
+(function(){var m=document.getElementById('trMonth');if(m){var map={January:'01',February:'02',March:'03',April:'04',May:'05',June:'06',July:'07',August:'08',September:'09',October:'10',November:'11',December:'12'};var p="{{ month }}".split(' ');if(map[p[0]])m.value=p[1]+'-'+map[p[0]];}})();
+function trAll(v){document.querySelectorAll('#trTable tbody tr').forEach(function(tr){if(tr.style.display!=='none'){tr.querySelector('input').checked=v;}});}
+function trUsed(){document.querySelectorAll('#trTable tbody input').forEach(function(i){i.checked=i.dataset.used==='1';});}
+function trFilter(){var q=document.getElementById('trSearch').value.toLowerCase();document.querySelectorAll('#trTable tbody tr').forEach(function(tr){tr.style.display=tr.textContent.toLowerCase().indexOf(q)>=0?'':'none';});}
+</script>
+{% endblock %}
