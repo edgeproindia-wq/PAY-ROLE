@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Payroll Integration Check &middot; Payroll{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1 class="page-title">Payroll Integration Check</h1>
+  <p class="page-subtitle">Looks at your real data and checks that attendance, advances, loans and overtime are linked to payroll and add up. It changes nothing.</p>
+</div>
+<div class="page-actions no-print"><a class="btn btn-outline" href="{% url 'payroll_combined' %}">Back to Payroll</a></div></div>
+<div class="card no-print" style="margin-bottom:12px"><form class="toolbar" method="get">
+  <select name="run" onchange="this.form.submit()" aria-label="Payroll run">{% for r in runs %}<option value="{{ r.pk }}" {% if run and r.pk == run.pk %}selected{% endif %}>{{ r.month }} ({{ r.get_status_display }})</option>{% empty %}<option>No payroll runs yet</option>{% endfor %}</select>
+  <strong>{{ counts.PASS }} passed &middot; {{ counts.CHECK }} to check &middot; {{ counts.FAIL }} failed</strong>
+</form></div>
+{% for c in checks %}
+<div class="card" style="padding:12px 16px;margin-bottom:8px;border-left:4px solid {% if c.status == 'PASS' %}#16a34a{% elif c.status == 'FAIL' %}#dc2626{% else %}#d97706{% endif %}">
+  <div><span class="badge {% if c.status == 'PASS' %}badge-success{% elif c.status == 'FAIL' %}badge-danger{% else %}badge-warn{% endif %}">{{ c.status }}</span> <strong>{{ c.title }}</strong></div>
+  {% if c.detail %}<div class="text-sm text-muted" style="margin-top:4px">{{ c.detail }}</div>{% endif %}
+  {% if c.items %}<ul class="text-sm" style="margin:6px 0 0 18px">{% for i in c.items %}<li>{{ i }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

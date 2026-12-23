@@ -336,3 +336,5 @@ from . import attendance_daily as _adaily  # noqa: E402
 urlpatterns += _adaily.urlpatterns
 from . import template_run as _tmplrun  # noqa: E402
 urlpatterns += _tmplrun.urlpatterns
+from . import payroll_check as _pcheck  # noqa: E402
+urlpatterns += _pcheck.urlpatterns
