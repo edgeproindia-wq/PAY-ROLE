@@ -106,10 +106,43 @@ def suggestions(company, device_ids):
 
 
 # --------------------------------------------------------------------------- attendance from punches
+NIGHT_CUTOFF = datetime.timedelta(hours=4)
+
+
+def _split_day(company, emp, day):
+    """Punches of one calendar day: (before 4 AM, 4 AM onwards)."""
+    start, end = local_day_bounds(day)
+    cut = start + NIGHT_CUTOFF
+    rows = list(BiometricPunch.objects.filter(company=company, employee=emp, punched_at__gte=start, punched_at__lt=end)
+                .order_by('punched_at').values_list('punched_at', flat=True))
+    return [x for x in rows if x < cut], [x for x in rows if x >= cut]
+
+
+def _open_day(main):
+    """True when the day has a check-in but no check-out yet (one punch, or punches less than a minute apart)."""
+    return bool(main) and main[-1] - main[0] < MIN_CHECKOUT_GAP
+
+
+def _shift_times(company, emp, day):
+    """Punch times that belong to this day's shift. A night shift that ends after midnight stays on the day it started:
+    if the day before is still open, punches before 4 AM are its check-out; and if this day is open, the next morning's
+    punches before 4 AM are this day's check-out."""
+    early, main = _split_day(company, emp, day)
+    _pe, prev_main = _split_day(company, emp, day - datetime.timedelta(days=1))
+    if _open_day(prev_main):
+        early = []
+    trailing = []
+    if _open_day(main):
+        trailing, _pm = _split_day(company, emp, day + datetime.timedelta(days=1))
+    return early + main + trailing
+
+
 def apply_attendance(company, pairs):
     """Work out attendance for (employee id, date) pairs from their punches. Returns counts."""
     counts = defaultdict(int)
     emps = {e.pk: e for e in Employee.objects.filter(company=company, pk__in={p[0] for p in pairs})}
+    from .attendance_control import month_locked as _locked
+    pairs = set(pairs) | {(e, d - datetime.timedelta(days=1)) for e, d in pairs if e in emps and d - datetime.timedelta(days=1) >= emps[e].date_of_joining and not _locked(company, d - datetime.timedelta(days=1))}
     for emp_id, day in sorted(pairs, key=lambda p: (p[0], p[1])):
         emp = emps.get(emp_id)
         if emp is None or day < emp.date_of_joining:
@@ -119,9 +152,7 @@ def apply_attendance(company, pairs):
         if month_locked(company, day):
             counts['locked'] += 1
             continue
-        start, end = local_day_bounds(day)
-        times = list(BiometricPunch.objects.filter(company=company, employee=emp, punched_at__gte=start, punched_at__lt=end)
-                     .order_by('punched_at').values_list('punched_at', flat=True))
+        times = _shift_times(company, emp, day)
         if not times:
             continue
         first, last = times[0], times[-1]
@@ -178,6 +209,8 @@ def ingest(company, device, raw_punches):
         summary['new'] = len(fresh)
         summary['unmapped'] = sum(1 for u, _t in fresh if u not in people)
         pairs = {(people[u].pk, t.astimezone(IST).date()) for u, t in fresh if u in people}
+        since = now - datetime.timedelta(days=2)
+        pairs |= {(e, p.astimezone(IST).date()) for e, p in BiometricPunch.objects.filter(company=company, employee__isnull=False, punched_at__gte=since).values_list('employee_id', 'punched_at')}
         for k, v in apply_attendance(company, pairs).items():
             summary['attendance_' + k] += v
     from .attendance_hours import finalize_statuses

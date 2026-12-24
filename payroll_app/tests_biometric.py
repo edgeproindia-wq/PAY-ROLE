@@ -150,7 +150,7 @@ class IngestTests(BioBase):
 
     def test_days_use_india_time(self):
         self.send([{'id': 'EPRO0076', 'time': ts(days_ago=1, hh=23, mm=59, ss=30)}, {'id': 'EPRO0076', 'time': ts(days_ago=0, hh=0, mm=0, ss=10)}])
-        self.assertEqual((self.att(self.e76, 1).check_in, self.att(self.e76, 0).check_in), (datetime.time(23, 59, 30), datetime.time(0, 0, 10)))
+        self.assertEqual(self.att(self.e76, 1).check_in, datetime.time(23, 59, 30))  # a punch just after midnight belongs to the shift that is still open
         start, end = local_day_bounds(datetime.date(2026, 11, 2))
         self.assertEqual((end - start).days, 1)
         self.assertEqual(parse_punch_time('2026-11-02T09:00:00').utcoffset(), datetime.timedelta(hours=5, minutes=30))
