@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} &middot; Payroll{% endblock %}
 {% block content %}
+<style>
+.stat-form label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:#475569;min-width:150px}
+.stat-form input:not([type=hidden]):not([type=checkbox]),.stat-form select{height:42px;box-sizing:border-box;width:100%;font:inherit;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;padding:0 12px;border:1px solid var(--border,#d5dbe3);border-radius:8px;background:var(--card,#fff);color:inherit}
+.stat-form textarea{font:inherit;font-size:14px;text-transform:none;letter-spacing:0;box-sizing:border-box}
+.stat-form .btn{height:42px;padding-top:0;padding-bottom:0}
+</style>
 <div class="page-header"><div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">{{ subtitle }}</p></div></div>
 
 <div id="statNav" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
@@ -12,7 +18,7 @@
 {% for f in forms %}
 <div class="card" style="margin-bottom:14px">
   <div class="card-header"><h3>{{ f.title }}</h3></div>
-  <form method="{{ f.method|default:'post' }}" style="display:flex;flex-wrap:wrap;gap:12px;padding:6px 16px 16px;align-items:flex-end">
+  <form class="stat-form" method="{{ f.method|default:'post' }}" style="display:flex;flex-wrap:wrap;gap:12px;padding:6px 16px 16px;align-items:flex-end">
     {% if f.method != 'get' %}{% csrf_token %}{% endif %}
     {% for k, v in f.hidden.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     {% for fld in f.fields %}
