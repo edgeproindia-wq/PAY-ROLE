@@ -474,17 +474,17 @@ def build_detail_pdf(company, emp, first, last, rows, summary):
         labels = [l for _k, l in SUMMARY_COLUMNS[3:]]
         vals = [str(_cell(k, summary[k])) for k, _l in SUMMARY_COLUMNS[3:]]
         st = Table([[Paragraph(l, ParagraphStyle('sl', parent=head, fontSize=6.5, leading=8)) for l in labels], [Paragraph(v, center) for v in vals]],
-                   colWidths=[W / len(labels)] * len(labels))
+                   colWidths=[W / len(labels)] * len(labels), rowHeights=[10 * mm, None])
         st.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, 0), green), ('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#d1d5db')),
                                 ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 3)]))
         story += [st, Spacer(1, 4 * mm)]
     data = [[Paragraph(h, head) for h in DETAIL_HEAD]]
     for r in rows:
         data.append([Paragraph(escape(str(c)), center if i != 6 else n) for i, c in enumerate(detail_cells(r))])
-    widths = [0.15, 0.08, 0.14, 0.1, 0.1, 0.09, 0.34]
+    widths = [0.14, 0.07, 0.14, 0.115, 0.115, 0.09, 0.32]  # even-columns: 'Check out' no longer wraps
     t = Table(data, colWidths=[W * w for w in widths], repeatRows=1)
     style = [('BACKGROUND', (0, 0), (-1, 0), green), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('TOPPADDING', (0, 0), (-1, -1), 2.5),
-             ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5), ('LINEBELOW', (0, 1), (-1, -1), 0.3, colors.HexColor('#e5e7eb'))]
+             ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5), ('LINEBELOW', (0, 1), (-1, -1), 0.3, colors.HexColor('#e5e7eb')), ('BOX', (0, 0), (-1, -1), 0.3, colors.HexColor('#d1d5db')), ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f9fafb')])]
     for ri, r in enumerate(rows, start=1):
         fill = CODE_COLORS.get(r['code'])
         if fill:
