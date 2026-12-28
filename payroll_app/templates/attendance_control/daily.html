@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Daily Attendance Report &middot; Payroll{% endblock %}
 {% block content %}
+<style>
+/* daily-grid: visible rows and columns */
+.table-wrap table{border-collapse:collapse;border-spacing:0;width:100%}
+.table-wrap th,.table-wrap td{border:1px solid #d5dbe5;padding:8px 12px;vertical-align:middle;white-space:nowrap}
+.table-wrap td:last-child{white-space:normal}
+.table-wrap thead th{border-color:rgba(255,255,255,.35)}
+</style>
 <div class="page-header"><div>
   <h1 class="page-title">Daily Attendance Report</h1>
   <p class="page-subtitle">{{ day_label }}: every employee with status, check-in, check-out, hours and a note.</p>

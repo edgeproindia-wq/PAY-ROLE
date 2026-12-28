@@ -41,7 +41,7 @@ class DailyTests(TestCase):
         x = self.client.get(reverse('attendance_daily'), {'day': '2026-10-01', 'export': 'xlsx'})
         from openpyxl import load_workbook
         ws = load_workbook(io.BytesIO(x.content)).active
-        self.assertEqual(ws['A6'].value, 'D1')
+        self.assertEqual((ws['A6'].value, ws['B6'].value), ('01 Oct 2026', 'D1'))
         p = self.client.get(reverse('attendance_daily'), {'day': '2026-10-01', 'export': 'pdf'})
         self.assertTrue(p.content.startswith(b'%PDF'))
 

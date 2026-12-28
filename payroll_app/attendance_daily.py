@@ -17,7 +17,7 @@ from .audit import log_action
 from .models import Attendance, Employee
 from .permissions import company_owner_required
 
-HEAD = ['Code', 'Employee', 'Department', 'Status', 'Check in', 'Check out', 'Hours', 'Note']
+HEAD = ['Date', 'Code', 'Employee', 'Department', 'Status', 'Check in', 'Check out', 'Hours', 'Note']
 LABEL = {'P': 'Present', 'HD': 'Half day', 'A': 'Absent', 'L': 'On leave', 'WO': 'Weekly off', 'H': 'Holiday', '-': 'Not marked', '': ''}
 
 
@@ -72,18 +72,18 @@ def build_day(company, day, dept='', q=''):
             notes.append('Not punched yet')
         if code in counts:
             counts[code] += 1
-        rows.append({'code': e.employee_code, 'name': e.full_name, 'dept': e.department or '', 'status': LABEL[code], 'sc': code,
+        rows.append({'date': f'{day:%d %b %Y}', 'code': e.employee_code, 'name': e.full_name, 'dept': e.department or '', 'status': LABEL[code], 'sc': code,
                      'cin': cin, 'cout': cout, 'hours': hours, 'note': ', '.join(notes)})
     return rows, counts
 
 
 def cells(r):
-    return [r['code'], r['name'], r['dept'], r['status'], r['cin'], r['cout'], r['hours'], r['note']]
+    return [r['date'], r['code'], r['name'], r['dept'], r['status'], r['cin'], r['cout'], r['hours'], r['note']]
 
 
 def build_xlsx(company, day, rows, counts, dept=''):
     from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     wb = Workbook()
     ws = wb.active
     ws.title = 'Daily'
@@ -92,6 +92,8 @@ def build_xlsx(company, day, rows, counts, dept=''):
     ws['A2'] = f'Daily Attendance Report - {day:%A, %d %B %Y}' + (f' - {dept}' if dept else '')
     ws['A3'] = '   '.join(f'{LABEL[k]}: {v}' for k, v in counts.items())
     fill = PatternFill('solid', fgColor='15803D')
+    thin = Side(style='thin', color='D1D5DB')
+    BOX = Border(left=thin, right=thin, top=thin, bottom=thin)
     for i, h in enumerate(HEAD, 1):
         c = ws.cell(row=5, column=i, value=h)
         c.font = Font(bold=True, color='FFFFFF')
@@ -99,11 +101,11 @@ def build_xlsx(company, day, rows, counts, dept=''):
         c.alignment = Alignment(horizontal='center')
     for ri, r in enumerate(rows, start=6):
         for ci, v in enumerate(cells(r), 1):
-            ws.cell(row=ri, column=ci, value=_safe(v))
+            ws.cell(row=ri, column=ci, value=_safe(v)).border = BOX
         col = CODE_COLORS.get(r['sc'])
         if col:
-            ws.cell(row=ri, column=4).fill = PatternFill('solid', fgColor=col)
-    for letter, w in zip('ABCDEFGH', (12, 28, 18, 14, 11, 11, 9, 34)):
+            ws.cell(row=ri, column=5).fill = PatternFill('solid', fgColor=col)
+    for letter, w in zip('ABCDEFGHI', (13, 12, 28, 18, 14, 11, 11, 9, 36)):
         ws.column_dimensions[letter].width = w
     ws.freeze_panes = 'A6'
     buf = io.BytesIO()
@@ -113,7 +115,7 @@ def build_xlsx(company, day, rows, counts, dept=''):
 
 def build_pdf(company, day, rows, counts, dept=''):
     from reportlab.lib import colors
-    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
@@ -126,23 +128,24 @@ def build_pdf(company, day, rows, counts, dept=''):
     sub = ParagraphStyle('s', parent=n, fontSize=9.5, leading=13, textColor=colors.HexColor('#4b5563'))
     center = ParagraphStyle('c', parent=n, alignment=1)
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=10 * mm, rightMargin=10 * mm, topMargin=12 * mm, bottomMargin=14 * mm,
+    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=10 * mm, rightMargin=10 * mm, topMargin=12 * mm, bottomMargin=14 * mm,
                             title=f'Daily Attendance {day:%d %b %Y}')
-    W = A4[0] - 20 * mm
+    W = landscape(A4)[0] - 20 * mm
     summary = '   '.join(f'{LABEL[k]}: <b>{v}</b>' for k, v in counts.items())
     story = [Paragraph(escape(name), title), Paragraph(f'Daily Attendance Report - {day:%A, %d %B %Y}' + (f' | {escape(dept)}' if dept else ''), sub),
              Paragraph(summary, sub), Spacer(1, 3 * mm)]
     data = [[Paragraph(h, head) for h in HEAD]]
     for r in rows:
-        data.append([Paragraph(escape(str(c)), n if i in (1, 2, 7) else center) for i, c in enumerate(cells(r))])
-    widths = [0.09, 0.2, 0.13, 0.11, 0.08, 0.08, 0.07, 0.24]
+        data.append([Paragraph(escape(str(c)), n if i in (2, 3, 8) else center) for i, c in enumerate(cells(r))])
+    widths = [0.09, 0.08, 0.19, 0.12, 0.1, 0.07, 0.07, 0.06, 0.22]
     t = Table(data, colWidths=[W * w for w in widths], repeatRows=1)
     style = [('BACKGROUND', (0, 0), (-1, 0), green), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('TOPPADDING', (0, 0), (-1, -1), 2.5),
              ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5), ('LINEBELOW', (0, 1), (-1, -1), 0.3, colors.HexColor('#e5e7eb'))]
     for ri, r in enumerate(rows, start=1):
         col = CODE_COLORS.get(r['sc'])
         if col:
-            style.append(('BACKGROUND', (3, ri), (3, ri), colors.HexColor('#' + col)))
+            style.append(('BACKGROUND', (4, ri), (4, ri), colors.HexColor('#' + col)))
+    style.append(('GRID', (0, 0), (-1, -1), 0.3, colors.HexColor('#d1d5db')))
     t.setStyle(TableStyle(style))
     story.append(t)
 
@@ -151,7 +154,7 @@ def build_pdf(company, day, rows, counts, dept=''):
         canvas.setFont('Helvetica', 7.5)
         canvas.setFillColor(colors.HexColor('#6b7280'))
         canvas.drawString(10 * mm, 8 * mm, f'{name} - {day:%d %b %Y} (computer generated)')
-        canvas.drawRightString(A4[0] - 10 * mm, 8 * mm, f'Page {d.page}')
+        canvas.drawRightString(landscape(A4)[0] - 10 * mm, 8 * mm, f'Page {d.page}')
         canvas.restoreState()
 
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
