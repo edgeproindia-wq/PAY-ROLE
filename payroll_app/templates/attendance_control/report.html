@@ -6,16 +6,16 @@
   <p class="page-subtitle">{% if emp %}{{ month_label }}: day-by-day attendance of {{ emp.employee_code }} - {{ emp.full_name }} with check-in, check-out and hours.{% else %}{{ month_label }}: days present, half days, absent, on leave, weekly offs, holidays, late arrivals, early check-outs, missing punches and hours worked for each employee. The Excel and PDF files also have a day-by-day sheet.{% endif %}</p>
 </div>
 <div class="page-actions no-print">
-  <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;q={{ q|urlencode }}&amp;emp={{ emp_id }}&amp;export=xlsx">Download Excel</a>
-  <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;q={{ q|urlencode }}&amp;emp={{ emp_id }}&amp;export=pdf">Download PDF</a>
+  <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;branch={{ branch }}&amp;q={{ q|urlencode }}&amp;emp={{ emp_id }}&amp;export=xlsx">Download Excel</a>
+  <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;branch={{ branch }}&amp;q={{ q|urlencode }}&amp;emp={{ emp_id }}&amp;export=pdf">Download PDF</a>
   <a class="btn btn-outline" href="{% url 'attendance' %}">Back to Attendance</a>
 </div></div>
 <div class="card no-print" style="margin-bottom:16px;"><form class="toolbar" method="get">
-  <a class="btn btn-outline btn-sm" href="?month={{ prev_month }}&amp;dept={{ dept|urlencode }}&amp;emp={{ emp_id }}">&larr; Previous</a>
+  <a class="btn btn-outline btn-sm" href="?month={{ prev_month }}&amp;dept={{ dept|urlencode }}&amp;branch={{ branch }}&amp;emp={{ emp_id }}">&larr; Previous</a>
   <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
-  <a class="btn btn-outline btn-sm" href="?month={{ next_month }}&amp;dept={{ dept|urlencode }}&amp;emp={{ emp_id }}">Next &rarr;</a>
+  <a class="btn btn-outline btn-sm" href="?month={{ next_month }}&amp;dept={{ dept|urlencode }}&amp;branch={{ branch }}&amp;emp={{ emp_id }}">Next &rarr;</a>
   <select name="emp" onchange="this.form.submit()" aria-label="Employee"><option value="">All employees (whole month)</option>{% for pk, label in people %}<option value="{{ pk }}" {% if pk == emp_id %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-  <select name="dept" onchange="this.form.submit()"><option value="">All departments</option>{% for d in depts %}<option value="{{ d }}" {% if d == dept %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+  <select name="branch" onchange="this.form.submit()"><option value="">All branches</option>{% for b in branches %}<option value="{{ b.pk }}" {% if b.pk|stringformat:"s" == branch %}selected{% endif %}>{{ b.name }}</option>{% endfor %}<option value="none" {% if branch == "none" %}selected{% endif %}>No branch set</option></select> <select name="dept" onchange="this.form.submit()"><option value="">All departments</option>{% for d in depts %}<option value="{{ d }}" {% if d == dept %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
   <div class="search-box"><input type="text" name="q" value="{{ q }}" placeholder="Search employee, code or department..."></div>
   <button class="btn btn-outline btn-sm" type="submit">Show</button>
 </form></div>

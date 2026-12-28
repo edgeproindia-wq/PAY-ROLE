@@ -98,11 +98,11 @@ def _hours(a):
     return net_hours_decimal(a)
 
 
-def build_report(company, first, last, dept='', q='', emp_id=None):
+def build_report(company, first, last, dept='', q='', emp_id=None, branch=''):
     """(day list, rows, totals). Each row has the summary numbers and 'days': one code per day ('' before joining or after today)."""
     today = timezone.localdate()
     days = [first + datetime.timedelta(days=i) for i in range((last - first).days + 1)]
-    emps_qs = Employee.objects.filter(company=company).select_related('calendar_assignment__calendar').order_by('employee_code')
+    emps_qs = Employee.objects.filter(company=company).select_related('calendar_assignment__calendar', 'org_allocation').order_by('employee_code')
     recs = defaultdict(dict)
     for a in Attendance.objects.filter(employee__company=company, date__gte=first, date__lte=last):
         recs[a.employee_id][a.date] = a
@@ -117,6 +117,11 @@ def build_report(company, first, last, dept='', q='', emp_id=None):
             continue
         if dept and (e.department or '') != dept:
             continue
+        if branch:
+            _al = getattr(e, 'org_allocation', None)
+            _bid = _al.branch_id if _al is not None else None
+            if (branch == 'none' and _bid) or (branch != 'none' and str(_bid) != branch):
+                continue
         if q and q not in f'{e.employee_code} {e.full_name} {e.department}'.lower():
             continue
         r = {'code': e.employee_code, 'name': e.full_name, 'dept': e.department or '', 'present': 0, 'half': 0, 'absent': 0, 'leave': 0, 'week_off': 0,
@@ -505,6 +510,12 @@ def attendance_report(request):
     company = request.user.company
     first, last = parse_month(request.GET.get('month'))
     dept = (request.GET.get('dept') or '').strip()
+    branch_id = (request.GET.get('branch') or '').strip()
+    branch_id = branch_id if branch_id == 'none' or branch_id.isdigit() else ''
+    from .org_models import Branch
+    branches = list(Branch.objects.filter(company=company, is_active=True).order_by('name'))
+    branch_name = 'No branch set' if branch_id == 'none' else next((b.name for b in branches if str(b.pk) == branch_id), '')
+    label = ' - '.join(x for x in (branch_name, dept) if x)
     q = (request.GET.get('q') or '').strip().lower()
     emp = parse_emp(company, request.GET.get('emp'))
     fmt = request.GET.get('export')
@@ -521,23 +532,23 @@ def attendance_report(request):
             resp = HttpResponse(build_detail_pdf(company, emp, first, last, rows_d, summary), content_type='application/pdf')
             resp['Content-Disposition'] = f'attachment; filename="{stem}.pdf"'
             return resp
-    days, rows, totals = build_report(company, first, last, dept, q, emp_id=emp.pk if emp else None)
+    days, rows, totals = build_report(company, first, last, dept, q, emp_id=emp.pk if emp else None, branch=branch_id)
     if not emp and fmt in ('xlsx', 'pdf'):
-        stem = f'Attendance_Report_{first:%Y_%m}'
+        stem = f'Attendance_Report_{first:%Y_%m}' + (('_' + re.sub(r'[^A-Za-z0-9]+', '', branch_name)) if branch_name else '')
         log_action(request, 'EXPORT', company=company, details=f'Attendance report exported ({first:%Y-%m}, {fmt}, {len(rows)} employees)')
         if fmt == 'xlsx':
-            resp = HttpResponse(build_xlsx(company, first, last, days, rows, totals, dept),
+            resp = HttpResponse(build_xlsx(company, first, last, days, rows, totals, label),
                                 content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
             resp['Content-Disposition'] = f'attachment; filename="{stem}.xlsx"'
             return resp
-        resp = HttpResponse(build_pdf(company, first, last, days, rows, totals, dept), content_type='application/pdf')
+        resp = HttpResponse(build_pdf(company, first, last, days, rows, totals, label), content_type='application/pdf')
         resp['Content-Disposition'] = f'attachment; filename="{stem}.pdf"'
         return resp
     depts = sorted({d for d in Employee.objects.filter(company=company).values_list('department', flat=True) if d})
     people = [(e.pk, f'{e.employee_code} - {e.full_name}') for e in Employee.objects.filter(company=company).order_by('employee_code')[:MAX_EMPLOYEES]]
     shown = [[(_cell(k, r[k]), k in NUMERIC) for k, _l in SUMMARY_COLUMNS] for r in rows]
     total_cells = [('Total' if i == 0 else (_cell(k, totals[k]) if k in totals else ''), k in NUMERIC) for i, (k, _l) in enumerate(SUMMARY_COLUMNS)]
-    ctx = {'month': first.strftime('%Y-%m'), 'month_label': first.strftime('%B %Y'), 'dept': dept, 'depts': depts, 'q': request.GET.get('q', ''),
+    ctx = {'branch': branch_id, 'branches': branches, 'month': first.strftime('%Y-%m'), 'month_label': first.strftime('%B %Y'), 'dept': dept, 'depts': depts, 'q': request.GET.get('q', ''),
            'prev_month': (first - datetime.timedelta(days=1)).strftime('%Y-%m'), 'next_month': (last + datetime.timedelta(days=1)).strftime('%Y-%m'),
            'cols': [(l, k in NUMERIC) for k, l in SUMMARY_COLUMNS], 'rows': shown, 'totals': total_cells, 'count': len(rows),
            'people': people, 'emp': emp, 'emp_id': emp.pk if emp else '', 'detail_head': DETAIL_HEAD,
