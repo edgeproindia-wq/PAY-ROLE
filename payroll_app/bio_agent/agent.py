@@ -60,6 +60,8 @@ def load_config(path):
     cfg.setdefault('state_file', os.path.join(base, 'state.json'))
     cfg.setdefault('log_file', os.path.join(base, 'agent.log'))
     cfg.setdefault('lock_file', os.path.join(base, 'agent.lock'))
+    cfg.setdefault('http_timeout', 60)                  # a sleeping website needs time to wake up
+    cfg.setdefault('retry_waits', [5, 15, 30])          # seconds to wait before each new try
     return cfg
 
 
@@ -136,12 +138,30 @@ class ZkReader:
 
 # --------------------------------------------------------------------------- the website
 def http_request(cfg, method, path, payload=None):
+    """Like _http_once, but a website that is waking up or briefly unreachable is tried again, waiting between tries.
+    A refused key or a rejected request is final and is not repeated."""
+    waits = list(cfg.get('retry_waits') or [])
+    for attempt in range(len(waits) + 1):
+        last = attempt == len(waits)
+        try:
+            status, body = _http_once(cfg, method, path, payload)
+            if status < 500 or last:
+                return status, body
+            log.warning('The website answered HTTP %s. Trying again in %s s (try %d of %d).', status, waits[attempt], attempt + 2, len(waits) + 1)
+        except AgentError as exc:
+            if last:
+                raise
+            log.warning('%s Trying again in %s s (try %d of %d).', exc, waits[attempt], attempt + 2, len(waits) + 1)
+        time.sleep(waits[attempt])
+
+
+def _http_once(cfg, method, path, payload=None):
     """(status, parsed json or {}). The key is only ever sent in the Authorization header and never logged."""
     data = json.dumps(payload).encode('utf-8') if payload is not None else None
     req = urllib.request.Request(cfg['server_url'] + path, data=data, method=method,
                                  headers={'Authorization': 'Bearer ' + cfg['api_key'], 'Content-Type': 'application/json', 'User-Agent': 'biometric-agent/1'})
     try:
-        with urllib.request.urlopen(req, timeout=cfg['timeout_seconds']) as resp:
+        with urllib.request.urlopen(req, timeout=cfg.get('http_timeout', cfg['timeout_seconds'])) as resp:
             return resp.status, json.loads(resp.read().decode('utf-8') or '{}')
     except urllib.error.HTTPError as exc:
         try:
@@ -172,6 +192,7 @@ def run_once(cfg, reader, post=http_request, now=None):
     for i in range(0, len(new), cfg['batch_size']):
         batch = new[i:i + cfg['batch_size']]
         payload = {'punches': [{'id': uid, 'time': ts.strftime(TIME_FORMAT)} for ts, uid in batch]}
+        t0 = time.time()
         status, body = post(cfg, 'POST', '/api/biometric/punches/', payload)
         if status == 401:
             raise AgentError('The website refused the key (401). Check api_key in the config, or add a new device on the Biometric page.')
@@ -179,7 +200,9 @@ def run_once(cfg, reader, post=http_request, now=None):
             raise AgentError('The website did not accept the punches (HTTP %s: %s).' % (status, body.get('error', 'no details')))
         save_state(cfg['state_file'], batch[-1][0])
         result['sent'] += len(batch)
-        log.info('Sent %d punch(es): %s', len(batch), {k: v for k, v in body.items() if k != 'ok'})
+        waited = max(int((datetime.datetime.now() - batch[-1][0]).total_seconds()), 0)
+        log.info('Sent %d punch(es) in %.1f s (the newest was %d s old): %s', len(batch), time.time() - t0, waited,
+                 {k: v for k, v in body.items() if k != 'ok'})
     return result
 
 

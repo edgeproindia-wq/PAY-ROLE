@@ -222,6 +222,61 @@ def ingest(company, device, raw_punches):
     return dict(summary)
 
 
+SYNC_EVERY = datetime.timedelta(minutes=1)         # how often the sync program is set to run
+SYNC_WARN = datetime.timedelta(minutes=5)          # silence longer than this is shown as a problem
+LIVE_LIMIT = 3600                                  # a punch that reached the website within an hour counts as "live"
+
+
+def _plain_seconds(n):
+    n = int(round(n))
+    if n < 60:
+        return '%d s' % n
+    m, s = divmod(n, 60)
+    if m < 60:
+        return '%d minute%s %d s' % (m, '' if m == 1 else 's', s)
+    h, m = divmod(m, 60)
+    return '%d hour%s %d minute%s' % (h, '' if h == 1 else 's', m, '' if m == 1 else 's')
+
+
+def sync_status(company, now=None):
+    """The numbers behind the sync status panel. Only this company's device and punches are looked at."""
+    now = now or timezone.now()
+    dev = BiometricDevice.objects.filter(company=company, active=True).order_by('-last_seen', '-id').first()
+    out = {'state': 'none', 'device': dev, 'last_seen': None, 'next_expected': None, 'next_overdue': False, 'silent_for': '',
+           'last_punch': None, 'last_received': None, 'live_count': 0, 'catchup_count': 0, 'avg_seconds': None, 'max_seconds': None,
+           'avg_text': '', 'max_text': '', 'label': 'No device set up yet', 'color': '#64748b'}
+    if dev is None:
+        return out
+    seen = dev.last_seen
+    out['last_seen'] = seen
+    if seen is None:
+        out.update(state='never', label='Waiting for the first contact from the sync program', color='#d97706')
+    else:
+        silent = now - seen
+        out['next_expected'] = seen + SYNC_EVERY
+        out['next_overdue'] = out['next_expected'] < now
+        out['silent_for'] = _plain_seconds(max(silent.total_seconds(), 0))
+        if silent <= SYNC_WARN:
+            out.update(state='ok', label='Connected - syncing automatically', color='#15803d')
+        else:
+            out.update(state='down', label='NOT SYNCING - no contact for ' + out['silent_for'] + '. Check the biometric PC (switched on, connected, task running).', color='#b91c1c')
+    base = BiometricPunch.objects.filter(company=company)
+    newest = base.order_by('-punched_at').values_list('punched_at', flat=True).first()
+    out['last_punch'] = newest
+    out['last_received'] = base.order_by('-received_at').values_list('received_at', flat=True).first()
+    delays = []
+    for punched, received in base.filter(received_at__gte=now - datetime.timedelta(days=1)).values_list('punched_at', 'received_at')[:5000]:
+        delays.append((received - punched).total_seconds())
+    live = [d for d in delays if 0 <= d <= LIVE_LIMIT]
+    out['live_count'] = len(live)
+    out['catchup_count'] = len([d for d in delays if d > LIVE_LIMIT])
+    if live:
+        out['avg_seconds'] = int(round(sum(live) / len(live)))
+        out['max_seconds'] = int(round(max(live)))
+        out['avg_text'], out['max_text'] = _plain_seconds(out['avg_seconds']), _plain_seconds(out['max_seconds'])
+    return out
+
+
 # --------------------------------------------------------------------------- the API used by the sync program
 def _device_from_request(request):
     header = request.META.get('HTTP_AUTHORIZATION', '')
@@ -349,7 +404,7 @@ def bio_setup(request):
         conflicts = [a for a in atts if (a.employee_id, a.date) in seen_pairs][:30]
     employees = Employee.objects.filter(company=company).order_by('employee_code')[:1000]
     return render(request, 'bio/setup.html', {
-        'devices': devices, 'new_key': new_key, 'endpoint': _public_url(request, '/api/biometric/punches/'), 'unmapped': unmapped,
+        'sync': sync_status(company), 'devices': devices, 'new_key': new_key, 'endpoint': _public_url(request, '/api/biometric/punches/'), 'unmapped': unmapped,
         'has_suggestions': any(u['suggest'] for u in unmapped), 'conflicts': conflicts, 'employees': employees,
         'recent': BiometricPunch.objects.filter(company=company).select_related('employee')[:15], 'waiting_total': sum(u['n'] for u in unmapped)})
 

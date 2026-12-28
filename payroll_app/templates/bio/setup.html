@@ -56,6 +56,24 @@
 </div>
 {% endif %}
 
+{% with s=sync %}
+<div class="card" id="syncCard" style="padding:16px;margin-bottom:16px;border-left:6px solid {{ s.color }};">
+  <strong>Sync status: {{ s.label }}</strong>
+  {% if s.state == 'ok' or s.state == 'down' %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 18px;margin-top:10px;">
+    <div><div class="text-sm text-muted">Last sync</div><div>{{ s.last_seen|date:"d M Y H:i:s" }}</div></div>
+    <div><div class="text-sm text-muted">Next sync expected</div><div>{% if s.state == 'down' %}Not running{% elif s.next_overdue %}Due now{% else %}{{ s.next_expected|date:"H:i:s" }}{% endif %}</div></div>
+    <div><div class="text-sm text-muted">Latest punch on the machine</div><div>{% if s.last_punch %}{{ s.last_punch|date:"d M Y H:i:s" }}{% else %}&mdash;{% endif %}</div></div>
+    <div><div class="text-sm text-muted">Latest punch received here</div><div>{% if s.last_received %}{{ s.last_received|date:"d M Y H:i:s" }}{% else %}&mdash;{% endif %}</div></div>
+    <div><div class="text-sm text-muted">Delay, punch to website (24 h)</div><div>{% if s.live_count %}average {{ s.avg_text }}, longest {{ s.max_text }} ({{ s.live_count }} punch{{ s.live_count|pluralize:"es" }}){% else %}&mdash;{% endif %}</div></div>
+    <div><div class="text-sm text-muted">Delivered late after a gap (24 h)</div><div>{{ s.catchup_count }} punch{{ s.catchup_count|pluralize:"es" }}</div></div>
+  </div>
+  <p class="text-sm text-muted" style="margin:10px 0 0;">The sync program checks the machine every minute and sends new punches straight away. This panel refreshes by itself every minute.</p>
+  {% endif %}
+</div>
+<script>setTimeout(function(){var a=document.activeElement;if(!a||a===document.body){location.reload();}},60000);</script>
+{% endwith %}
+
 <div class="card" style="margin-bottom:16px;"><div class="table-wrap">
   <table>
     <thead><tr><th>Device</th><th>Key starts with</th><th>Status</th><th>Last contact</th><th>Punches in 24 hours</th><th class="no-print"></th></tr></thead>
