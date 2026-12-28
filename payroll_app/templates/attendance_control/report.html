@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Attendance Report &middot; Payroll{% endblock %}
 {% block content %}
+<style>
+/* report-grid: visible rows and columns */
+.table-wrap table{border-collapse:collapse;border-spacing:0;width:100%}
+.table-wrap th,.table-wrap td{border:1px solid #d5dbe5;padding:9px 12px;vertical-align:middle}
+.table-wrap thead th{border-color:rgba(255,255,255,.35)}
+.table-wrap tbody tr:nth-child(even) td{background-color:#f6f8fb}
+.table-wrap tbody tr:hover td{background-color:#eaf6ee}
+</style>
 <div class="page-header"><div>
   <h1 class="page-title">Attendance Report</h1>
   <p class="page-subtitle">{% if emp %}{{ month_label }}: day-by-day attendance of {{ emp.employee_code }} - {{ emp.full_name }} with check-in, check-out and hours.{% else %}{{ month_label }}: days present, half days, absent, on leave, weekly offs, holidays, late arrivals, early check-outs, missing punches and hours worked for each employee. The Excel and PDF files also have a day-by-day sheet.{% endif %}</p>
