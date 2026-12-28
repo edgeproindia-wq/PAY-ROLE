@@ -280,6 +280,18 @@ def calculate_line(run, employee, period):
         tds = monthly_tds((gross + other_taxable) * 12)
 
     total_earnings = q(earned_gross + arrears_total + reimb_total + other_earn)
+    # Loan EMI and salary advance recovery can never take more than is payable after the statutory deductions. What cannot be
+    # taken this month is simply not recorded as recovered, so the balance stays true and the rest is recovered in later months.
+    _recovery_room = max(total_earnings - q(pf + esi + tds + pt + insurance + other_ded), Decimal('0'))
+    _capped = []
+    for _ln, _amt in loans:
+        _take = q(min(_amt, _recovery_room))
+        _recovery_room -= _take
+        if _take > 0:
+            _capped.append((_ln, _take))
+    loans = _capped
+    loan_total = q(sum((amount for ln, amount in loans if ln.loan_type != 'SALARY_ADVANCE'), Decimal('0')))
+    advance_total = q(sum((amount for ln, amount in loans if ln.loan_type == 'SALARY_ADVANCE'), Decimal('0')))
     total_deductions = q(pf + esi + tds + pt + loan_total + advance_total + insurance + other_ded)
     net = q(total_earnings - total_deductions)           # never hidden: a negative net pay stays negative and stops validation
 
