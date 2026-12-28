@@ -218,6 +218,9 @@ def calculate_line(run, employee, period):
         from .phase5 import unpaid_leave_days
         absent_dates = set(att.filter(status__in=['ABSENT', 'HALF_DAY']).values_list('date', flat=True))
         lop_days += unpaid_leave_days(employee, max(start, doj) if doj else start, end, absent_dates)
+        # Working days with no attendance at all (no punch, no entry, no approved leave) are loss of pay on their own.
+        from .auto_lop import auto_lop_days
+        lop_days += auto_lop_days(employee, start, end)
         lop_days = min(lop_days, Decimal(days_in_month) - not_joined_days)
         # Exit proration: days after the last working day (from the Full & Final settlement) are not paid either.
         exit_days = exit_unpaid_days(employee, start, end)
