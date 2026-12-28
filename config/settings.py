@@ -77,6 +77,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'payroll_app.credentials.ForcePasswordChangeMiddleware',
     'payroll_app.undo.UndoMiddleware',
+    'payroll_app.notify_actor.NotifyActorMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
