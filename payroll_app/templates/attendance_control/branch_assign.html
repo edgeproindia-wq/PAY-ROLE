@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Assign Branches &middot; Payroll{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1 class="page-title">Assign Branches</h1>
+  <p class="page-subtitle">Tick employees and choose their branch. The attendance list and the attendance reports then filter by branch.</p>
+</div>
+<div class="page-actions no-print">
+  <a class="btn btn-outline" href="{% url 'attendance_report' %}">Attendance report</a>
+  <a class="btn btn-outline" href="{% url 'attendance' %}">Back to Attendance</a>
+</div></div>
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:10px;border-left:4px solid {% if m.tags == 'error' %}#dc2626{% else %}#0f9d6a{% endif %}">{{ m }}</div>{% endfor %}{% endif %}
+<div class="card" style="padding:12px 16px;margin-bottom:12px">
+  {% if has_branches %}
+    {% for b, n in counts %}<span style="margin-right:16px"><strong>{{ n }}</strong> {{ b.name }}</span>{% endfor %}
+    <span><strong>{{ unset }}</strong> with no branch set</span>
+  {% else %}
+    <form method="post" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">{% csrf_token %}<input type="hidden" name="action" value="create_defaults">
+      <span>This company has no branches yet.</span><button class="btn btn-primary" type="submit">Create Head Office, Bangalore and Hubli</button></form>
+  {% endif %}
+</div>
+<div class="card no-print" style="margin-bottom:12px"><form class="toolbar" method="get">
+  <div class="search-box"><input type="text" name="q" value="{{ q }}" placeholder="Search employee, code or department..."></div>
+  <select name="cur" onchange="this.form.submit()"><option value="">Every employee</option><option value="none" {% if cur == 'none' %}selected{% endif %}>No branch set</option>{% for b in branches %}<option value="{{ b.pk }}" {% if cur == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
+  <button class="btn btn-outline btn-sm" type="submit">Show</button>
+  <div class="toolbar-spacer"></div><span class="text-sm text-muted">{{ total }} employee{{ total|pluralize }}{% if total > limit %} (first {{ limit }} shown){% endif %}</span>
+</form></div>
+{% if has_branches %}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="assign">
+<div class="card" style="padding:12px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  <label><input type="checkbox" id="brAll"> Select all shown</label>
+  <span id="brCount" class="text-sm text-muted">0 ticked</span>
+  <select name="branch"><option value="">Choose branch...</option>{% for b in branches %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}<option value="clear">Clear branch</option></select>
+  <button class="btn btn-primary" type="submit">Assign to ticked employees</button>
+</div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th style="width:36px"></th><th>Code</th><th>Employee</th><th>Department</th><th>Branch</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td><input type="checkbox" class="brRow" name="emp" value="{{ r.e.pk }}"></td><td>{{ r.e.employee_code }}</td><td>{{ r.e.full_name }}</td><td>{{ r.e.department }}</td><td>{% if r.branch %}{{ r.branch }}{% else %}<span class="text-muted">Not set</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No employees found.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+</form>
+<script>
+(function(){
+  var all=document.getElementById('brAll'), cnt=document.getElementById('brCount'), rows=function(){return document.querySelectorAll('.brRow');};
+  function upd(){var n=0;rows().forEach(function(c){if(c.checked)n++;});cnt.textContent=n+' ticked';}
+  all.addEventListener('change',function(){rows().forEach(function(c){c.checked=all.checked;});upd();});
+  rows().forEach(function(c){c.addEventListener('change',upd);});
+})();
+</script>
+{% endif %}
+{% endblock %}

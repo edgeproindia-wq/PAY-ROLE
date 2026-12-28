@@ -64,6 +64,7 @@
     {% if request.GET.employee %}<input type="hidden" name="employee" value="{{ request.GET.employee }}">{% endif %}{% if request.GET.month %}<input type="hidden" name="month" value="{{ request.GET.month }}">{% endif %}
     <div class="search-box"><input type="text" id="attSearch" name="q" value="{{ records.af.q }}" placeholder="Search employee or code..."></div>
     <input type="date" name="d" value="{{ records.af.d }}" title="Show one date" onchange="this.form.submit()">
+    <select class="filter-select" name="branch" onchange="this.form.submit()" title="Branch"><option value="">All Branches</option>{% for b in records.af.branches %}<option value="{{ b.pk }}" {% if b.pk|stringformat:"s" == records.af.branch %}selected{% endif %}>{{ b.name }}</option>{% endfor %}<option value="none" {% if records.af.branch == "none" %}selected{% endif %}>No branch set</option></select>
     <select class="filter-select" id="attStatusFilter" name="st" onchange="this.form.submit()">
       <option value="">All Status</option>
       {% for val, label in records.af.statuses %}<option value="{{ val }}" {% if val == records.af.st %}selected{% endif %}>{{ label }}</option>{% endfor %}

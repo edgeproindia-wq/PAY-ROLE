@@ -8,6 +8,7 @@
 <div class="page-actions no-print">
   <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;branch={{ branch }}&amp;q={{ q|urlencode }}&amp;emp={{ emp_id }}&amp;export=xlsx">Download Excel</a>
   <a class="btn btn-primary" href="?month={{ month }}&amp;dept={{ dept|urlencode }}&amp;branch={{ branch }}&amp;q={{ q|urlencode }}&amp;emp={{ emp_id }}&amp;export=pdf">Download PDF</a>
+  <a class="btn btn-outline" href="{% url 'branch_assign' %}">Assign branches</a>
   <a class="btn btn-outline" href="{% url 'attendance' %}">Back to Attendance</a>
 </div></div>
 <div class="card no-print" style="margin-bottom:16px;"><form class="toolbar" method="get">

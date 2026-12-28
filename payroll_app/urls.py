@@ -338,3 +338,5 @@ from . import template_run as _tmplrun  # noqa: E402
 urlpatterns += _tmplrun.urlpatterns
 from . import payroll_check as _pcheck  # noqa: E402
 urlpatterns += _pcheck.urlpatterns
+from . import branch_tools as _btools  # noqa: E402
+urlpatterns += _btools.urlpatterns
