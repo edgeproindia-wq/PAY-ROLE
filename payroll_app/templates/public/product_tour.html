@@ -7,7 +7,7 @@
 <meta name="description" content="Take a short, guided tour of Namma Payroll: payroll runs, attendance and shifts, employee self-service, compliance and bank files.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--ink:#0f172a;--body:#475569;--muted:#64748b;--line:#e5e9f0;--paper:#f6f9fb;--teal:#0e9fb0;--teal-dark:#0b7f8d;--teal-soft:#e8f7f9;--green:#12a37a;--amber:#f5a524;--navy:#0b1730}
+  :root{--ink:#0f172a;--body:#475569;--muted:#64748b;--line:#e5e9f0;--paper:#f6f9fb;--teal:#147d39;--teal-dark:#1b6635;--teal-soft:#effaf3;--green:#12a37a;--amber:#f5a524;--navy:#0f172a}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Inter',system-ui,Arial,sans-serif;color:var(--body);line-height:1.6;background:var(--paper);-webkit-font-smoothing:antialiased}
   a{text-decoration:none;color:inherit}
@@ -15,23 +15,23 @@
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 22px;border-radius:10px;font-weight:700;font-size:14.5px;cursor:pointer;border:1.5px solid transparent;transition:.15s;font-family:inherit}
   .btn-primary{background:var(--teal);color:#fff}.btn-primary:hover{background:var(--teal-dark)}
   .btn-outline{border-color:#cfe3e8;color:var(--ink);background:#fff}.btn-outline:hover{border-color:var(--teal);color:var(--teal-dark)}
-  .bar{background:var(--navy);color:#cfe7ee;font-size:13.5px}
+  .bar{background:var(--navy);color:#d7e6dc;font-size:13.5px}
   .bar .container{display:flex;justify-content:flex-end;align-items:center;gap:14px;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
   .bar a.ph{color:#fff;font-weight:600}
   .bar .btn{padding:6px 14px;font-size:13px}
   .nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
   .nav-inner{display:flex;align-items:center;justify-content:space-between;height:66px;gap:16px}
   .nav-logo-img{height:36px;display:block}
-  .hero{background:linear-gradient(160deg,#071a33,#0b3a4d 60%,#0e6f80);color:#fff;padding:54px 0 70px;text-align:center}
-  .hero .tag{display:inline-block;border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:4px 14px;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#bfeaf1}
+  .hero{background:linear-gradient(160deg,#0f172a,#14532d 60%,#147d39);color:#fff;padding:54px 0 70px;text-align:center}
+  .hero .tag{display:inline-block;border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:4px 14px;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#c9efd6}
   .hero h1{font-size:clamp(30px,4.6vw,48px);line-height:1.12;margin:16px auto 12px;max-width:760px;font-weight:800}
-  .hero p{max-width:620px;margin:0 auto;color:#cfe7ee;font-size:17px}
+  .hero p{max-width:620px;margin:0 auto;color:#d7e6dc;font-size:17px}
   .tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:67px;z-index:20}
   .tabs .container{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
   .tab{flex:0 0 auto;border:0;background:none;font-weight:700;font-size:15px;font-family:inherit;color:var(--ink);padding:18px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
   .tab:hover{color:var(--teal-dark)}
   .tab.on{color:var(--teal-dark);border-bottom-color:var(--teal)}
-  .tpn{margin:30px auto 20px;background:linear-gradient(135deg,#e6f6f8,#d6edf2);border-radius:26px;padding:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:30px;align-items:start}
+  .tpn{margin:30px auto 20px;background:linear-gradient(135deg,#effaf3,#dff3e6);border-radius:26px;padding:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:30px;align-items:start}
   .ph1{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .ph1 h2{font-size:clamp(24px,3vw,34px);color:var(--ink);line-height:1.15}
   .of{background:#fff;color:var(--teal-dark);font-weight:700;font-size:13px;border-radius:99px;padding:4px 13px}
@@ -40,7 +40,7 @@
   .pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   .pill2{display:inline-flex;align-items:center;gap:9px;border:0;background:#fff;border-radius:99px;padding:8px 16px 8px 8px;font-weight:700;font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer;transition:.15s}
   .pill2 b{width:26px;height:26px;border-radius:50%;background:var(--teal-soft);color:var(--teal-dark);display:grid;place-items:center;font-size:12.5px}
-  .pill2:hover{box-shadow:0 4px 12px rgba(14,159,176,.25)}
+  .pill2:hover{box-shadow:0 4px 12px rgba(20,125,57,.25)}
   .pill2.on{background:var(--teal);color:#fff}
   .pill2.on b{background:rgba(255,255,255,.25);color:#fff}
   .pill2{position:relative;overflow:hidden;animation:pillin .45s ease both;animation-delay:calc(var(--i) * 110ms)}
@@ -88,7 +88,7 @@
   .ovh{max-width:1180px;margin:40px auto 10px;font-size:26px;color:var(--ink);padding:0 24px}
   .ovg{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:10px 0 30px}
   .ovc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;text-align:left;cursor:pointer;font-family:inherit;color:inherit;transition:.15s;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%}
-  .ovc:hover,.ovc:focus-visible{border-color:var(--teal);box-shadow:0 10px 26px rgba(14,159,176,.14);outline:none}
+  .ovc:hover,.ovc:focus-visible{border-color:var(--teal);box-shadow:0 10px 26px rgba(20,125,57,.14);outline:none}
   .ovt{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .ovt span{background:var(--teal-soft);color:var(--teal-dark);font-weight:700;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;border-radius:8px;padding:5px 12px}
   .ovt em{font-style:normal;color:var(--muted);font-weight:600;font-size:14px}
@@ -115,11 +115,11 @@
   html{scroll-behavior:smooth}
   .msec{padding:54px 0;scroll-margin-top:132px}
   .msec .tpn{margin:0}
-  .msec.light{background:#eef8fa}
-  .msec.dark{background:linear-gradient(160deg,#071a33,#0b3a4d 70%,#0b4f60)}
+  .msec.light{background:#f1faf4}
+  .msec.dark{background:linear-gradient(160deg,#0f172a,#14432a 70%,#166534)}
   .msec.dark .tpn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}
   .msec.dark .ph1 h2,.msec.dark .tpn h3{color:#fff}
-  .msec.dark .desc{color:#cfe7ee}
+  .msec.dark .desc{color:#d7e6dc}
   .msec.dark .of{background:rgba(255,255,255,.14);color:#fff}
   .msec.dark .pill2{background:rgba(255,255,255,.1);color:#fff}
   .msec.dark .pill2 b{background:rgba(255,255,255,.18);color:#fff}
@@ -172,7 +172,7 @@
   {% if focus %}<span class="tag">Product tour</span>
   <h1>Everything payroll, in one platform</h1>
   <p>Scroll through every area of Namma Payroll, or pick one from the tabs below.</p>
-  <p style="margin-top:14px"><a href="{% url 'product_tour' %}" style="color:#bfeaf1;font-weight:600">&#8592; All tours</a></p>{% else %}<span class="tag">Take a tour</span>
+  <p style="margin-top:14px"><a href="{% url 'product_tour' %}" style="color:#c9efd6;font-weight:600">&#8592; All tours</a></p>{% else %}<span class="tag">Take a tour</span>
   <h1>Interactive Product Tours</h1>
   <p>Explore walkthroughs across Namma Payroll modules. Open a tour to see the platform screens, one step at a time. No sign-up needed.</p>
   {% endif %}
