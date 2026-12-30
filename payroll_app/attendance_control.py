@@ -85,7 +85,7 @@ def day_facts(emp, rec, day, rules, today=None):
     kind = rules.kind(emp, day)
     f = {'kind': kind, 'late': False, 'early': False, 'late_min': 0, 'early_min': 0, 'missing': False, 'ot': 0, 'wfh': False, 'worked': None}
     if rec is None:
-        f['label'] = {'HOLIDAY': 'Holiday', 'WEEKLY_OFF': 'Weekly off'}.get(kind, 'Not marked' if day < today else '')
+        f['label'] = {'HOLIDAY': 'Holiday', 'WEEKLY_OFF': 'Weekly off'}.get(kind, 'Absent' if day < today else '')
         return f
     f['label'] = rec.get_status_display()
     f['wfh'] = (rec.remarks or '').upper().startswith(WFH_TAG)
@@ -576,7 +576,8 @@ def build_calendar(emp, year, month):
             elif f['kind'] == 'WEEKLY_OFF':
                 c['auto_off'] = True        # the pattern still drives payroll, but the calendar names a Week off only when HR marks it
             elif d < today:
-                c['status'], c['css'] = 'Not marked', 'notmarked'     # no punch and no record: Not marked, never shown as Leave
+                c['status'], c['css'] = 'Absent', 'absent'            # a past working day with no punch and no record reads Absent (display only; payroll still uses the saved records)
+                n_absent += 1
             c['late'], c['early'], c['missing'], c['wfh'] = f['late'], f['early'], f['missing'], f['wfh']
             if f['ot'] >= rules.policy.ot_min_minutes and f['ot']:
                 c['ot'] = '%s Hrs. OT' % round(f['ot'] / 60, 1)

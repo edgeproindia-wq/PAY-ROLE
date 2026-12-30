@@ -28,8 +28,8 @@ class CalendarDisplayTests(TestCase):
             if c['auto_off']:
                 self.assertEqual(c['status'], '')
 
-    def test_no_punch_past_working_day_reads_not_marked(self):
-        self.assertEqual(cell(self.e, WORK)['status'], 'Not marked')
+    def test_no_punch_past_working_day_reads_absent(self):
+        self.assertEqual(cell(self.e, WORK)['status'], 'Absent')
 
     def test_before_joining_stays_blank(self):
         self.e.date_of_joining = datetime.date(2026, 11, 20)
@@ -42,8 +42,8 @@ class CalendarDisplayTests(TestCase):
         c = cell(self.e, WORK)
         self.assertEqual((c['status'], c['css']), ('Week off', 'weekoff'))
         Attendance.objects.filter(employee=self.e, date=WORK).delete()
-        self.assertEqual(build_calendar(self.e, 2026, 11)['summary']['leave'], before)     # no record now: Not marked, not leave
-        self.assertEqual(cell(self.e, WORK)['status'], 'Not marked')
+        self.assertEqual(build_calendar(self.e, 2026, 11)['summary']['leave'], before)     # no record now: Absent, not leave
+        self.assertEqual(cell(self.e, WORK)['status'], 'Absent')
 
 
 class MarkDayTests(TestCase):
